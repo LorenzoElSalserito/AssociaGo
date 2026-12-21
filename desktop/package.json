@@ -45,7 +45,7 @@
     "bootstrap": "^5.3.3",
     "clsx": "^2.1.0",
     "cross-env": "^7.0.3",
-    "date-fns": "^3.3.1",
+    "date-fns": "^4.4.0",
     "i18next": "^23.8.2",
     "lucide-react": "^0.330.0",
     "react-bootstrap": "^2.10.2",
