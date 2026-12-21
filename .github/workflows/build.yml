@@ -32,7 +32,7 @@ jobs:
         run: ./gradlew bootJar -x test
 
       - name: Upload backend artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-jar
           path: build/libs/*.jar
@@ -108,7 +108,7 @@ jobs:
         run: npm run verify:packaging
 
       - name: Upload Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AssociaGo-${{ matrix.os }}
           path: |
@@ -134,7 +134,7 @@ jobs:
           git archive --format=tar.gz --prefix="AssociaGo-${VERSION}/" HEAD -o "AssociaGo-${VERSION}-source.tar.gz"
 
       - name: Upload source archives
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: source-code
           path: |
