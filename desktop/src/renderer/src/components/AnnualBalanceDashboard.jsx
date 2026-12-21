@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Badge, Spinner, Row, Col, Modal, Form } from 'react-bootstrap';
+import { Card, Button, Table, Spinner, Row, Col, Modal, Form } from 'react-bootstrap';
 import { Plus, Trash2, Download, CheckCircle, FileText, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import { translateBalanceStatus } from '../utils/enumTranslations';
+import { confirmAction, notify } from '../feedback';
+import { formatMoney } from '../utils/format';
 
-const SIGNER_LABELS = { president: 'President', secretary: 'Secretary', treasurer: 'Treasurer' };
+import StatusChip from './StatusChip';
+import { saveBlob } from '../utils/download';
+const SIGNER_LABELS = { president: 'common.president', secretary: 'common.secretary', treasurer: 'common.treasurer' };
 
 const AnnualBalanceDashboard = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
@@ -48,7 +52,7 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
             setShowComputeForm(false);
             fetchBalances();
             selectBalance(result);
-        } catch (e) { alert(e.message); }
+        } catch (e) { notify.error(e.message); }
     };
 
     const handleApprove = async () => {
@@ -57,28 +61,25 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
             const updated = await associago.balances.getById(selectedBalance.id);
             setSelectedBalance(updated);
             fetchBalances();
-        } catch (e) { alert(e.message); }
+        } catch (e) { notify.error(e.message); }
     };
 
     const handleDownloadPdf = async () => {
         try {
-            const blob = await associago.balances.downloadPdf(selectedBalance.id);
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `bilancio_${selectedBalance.year}.pdf`;
-            a.click();
-            URL.revokeObjectURL(url);
-        } catch (e) { alert(e.message); }
+            saveBlob(await associago.balances.downloadPdf(selectedBalance.id), `bilancio_${selectedBalance.year}.pdf`);
+        } catch (e) { notify.error(e.message); }
     };
 
-    const handleDelete = async (id) => {
-        if (!confirm(t('Are you sure?'))) return;
+    const handleDelete = async (balance) => {
+        const id = balance.id;
+        // DESIGN_BRIEF §8.5: an approved balance is legal data, so the year must be typed to delete it.
+        const approved = balance.status === 'APPROVED';
+        if (!(await confirmAction({ title: t('confirm.balance.title', { name: balance.title }), message: t(approved ? 'confirm.approvedBalanceConsequence' : 'confirm.cannotUndo'), confirmLabel: t('confirm.balance.action'), danger: true, requireTyped: approved ? String(balance.year) : undefined }))) return;
         try {
             await associago.balances.delete(id);
             if (selectedBalance?.id === id) { setSelectedBalance(null); setLines([]); }
             fetchBalances();
-        } catch (e) { alert(e.message); }
+        } catch (e) { notify.error(e.message); }
     };
 
     const incomeLines = lines.filter(l => l.section === 'INCOME');
@@ -90,19 +91,19 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                 <div className="d-flex justify-content-between align-items-center mb-4">
                     <div>
                         <Button variant="link" className="p-0 mb-1" onClick={() => { setSelectedBalance(null); setLines([]); }}>
-                            &larr; {t('Back to Balances')}
+                            &larr; {t('balance.backToBalances')}
                         </Button>
                         <h2 className="fw-bold mb-1">{selectedBalance.title || t('balance.titleWithYear', { year: selectedBalance.year })}</h2>
-                        <Badge bg={selectedBalance.status === 'APPROVED' ? 'success' : 'info'} className="me-2">{translateBalanceStatus(selectedBalance.status, t)}</Badge>
+                        <StatusChip domain="balance" value={selectedBalance.status}>{translateBalanceStatus(selectedBalance.status, t)}</StatusChip>
                         {selectedBalance.checksum && <small className="text-muted">SHA-256: {selectedBalance.checksum?.substring(0, 16)}...</small>}
                     </div>
                     <div className="d-flex gap-2">
                         <Button variant="outline-primary" size="sm" onClick={handleDownloadPdf}>
-                            <Download size={16} className="me-1" />{t('Download PDF')}
+                            <Download size={16} className="me-1" />{t('common.downloadPdf')}
                         </Button>
                         {selectedBalance.status !== 'APPROVED' && (
                             <Button variant="success" size="sm" onClick={handleApprove} disabled={missingSigners.length > 0}>
-                                <CheckCircle size={16} className="me-1" />{t('Approve')}
+                                <CheckCircle size={16} className="me-1" />{t('common.approve')}
                             </Button>
                         )}
                     </div>
@@ -111,28 +112,28 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                 {missingSigners.length > 0 && (
                     <div className="alert alert-warning d-flex align-items-center mb-4">
                         <AlertTriangle size={18} className="me-2" />
-                        {t('Missing signers')}: {missingSigners.map(role => t(SIGNER_LABELS[String(role).toLowerCase()] || role)).join(', ')}
+                        {t('balance.missingSigners')}: {missingSigners.map(role => t(SIGNER_LABELS[String(role).toLowerCase()] || role)).join(', ')}
                     </div>
                 )}
 
                 <Row className="mb-4">
                     <Col md={4}>
                         <Card className="border-0 shadow-sm text-center p-3">
-                            <div className="text-muted small">{t('Total Income')}</div>
-                            <div className="fw-bold text-success fs-4">&euro; {(selectedBalance.totalIncome || 0).toLocaleString(i18n.language, { minimumFractionDigits: 2 })}</div>
+                            <div className="text-muted small">{t('common.totalIncome')}</div>
+                            <div className="fw-bold text-success fs-4">{formatMoney(selectedBalance.totalIncome, i18n.language)}</div>
                         </Card>
                     </Col>
                     <Col md={4}>
                         <Card className="border-0 shadow-sm text-center p-3">
-                            <div className="text-muted small">{t('Total Expenses')}</div>
-                            <div className="fw-bold text-danger fs-4">&euro; {(selectedBalance.totalExpenses || 0).toLocaleString(i18n.language, { minimumFractionDigits: 2 })}</div>
+                            <div className="text-muted small">{t('common.totalExpenses')}</div>
+                            <div className="fw-bold text-danger fs-4">{formatMoney(selectedBalance.totalExpenses, i18n.language)}</div>
                         </Card>
                     </Col>
                     <Col md={4}>
                         <Card className={`border-0 shadow-sm text-center p-3`}>
-                            <div className="text-muted small">{t('Net Result')}</div>
+                            <div className="text-muted small">{t('balance.netResult')}</div>
                             <div className={`fw-bold fs-4 ${(selectedBalance.netResult || 0) >= 0 ? 'text-success' : 'text-danger'}`}>
-                                &euro; {(selectedBalance.netResult || 0).toLocaleString(i18n.language, { minimumFractionDigits: 2 })}
+                                {formatMoney(selectedBalance.netResult, i18n.language)}
                             </div>
                         </Card>
                     </Col>
@@ -142,7 +143,7 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                     <Col md={6}>
                         <Card className="border-0 shadow-sm mb-4">
                             <Card.Header className="bg-success bg-opacity-10 border-0">
-                                <h5 className="mb-0 text-success">{t('Income')}</h5>
+                                <h5 className="mb-0 text-success">{t('common.income')}</h5>
                             </Card.Header>
                             <Card.Body className="p-0">
                                 <Table hover className="mb-0">
@@ -150,7 +151,7 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                                         {incomeLines.map(line => (
                                             <tr key={line.id} className={line.subtotal ? 'fw-bold bg-light' : ''}>
                                                 <td className="ps-4">{line.label}</td>
-                                                <td className="text-end pe-4">&euro; {(line.amount || 0).toLocaleString(i18n.language, { minimumFractionDigits: 2 })}</td>
+                                                <td className="text-end pe-4">{formatMoney(line.amount, i18n.language)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -161,7 +162,7 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                     <Col md={6}>
                         <Card className="border-0 shadow-sm mb-4">
                             <Card.Header className="bg-danger bg-opacity-10 border-0">
-                                <h5 className="mb-0 text-danger">{t('Expenses')}</h5>
+                                <h5 className="mb-0 text-danger">{t('common.expenses')}</h5>
                             </Card.Header>
                             <Card.Body className="p-0">
                                 <Table hover className="mb-0">
@@ -169,7 +170,7 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                                         {expenseLines.map(line => (
                                             <tr key={line.id} className={line.subtotal ? 'fw-bold bg-light' : ''}>
                                                 <td className="ps-4">{line.label}</td>
-                                                <td className="text-end pe-4">&euro; {(line.amount || 0).toLocaleString(i18n.language, { minimumFractionDigits: 2 })}</td>
+                                                <td className="text-end pe-4">{formatMoney(line.amount, i18n.language)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -186,11 +187,10 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
         <div className="fade-in">
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h2 className="fw-bold text-dark mb-1">{t('Annual Balance')}</h2>
-                    <p className="text-muted mb-0">{t('Annual financial statements')}</p>
+                    <p className="text-muted mb-0">{t('balance.annualFinancialStatements')}</p>
                 </div>
                 <Button variant="primary" onClick={() => setShowComputeForm(true)}>
-                    <Plus size={18} className="me-2" />{t('Compute Balance')}
+                    <Plus size={18} className="me-2" />{t('balance.computeBalance')}
                 </Button>
             </div>
 
@@ -202,11 +202,11 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                         <Table hover responsive className="mb-0 align-middle">
                             <thead className="bg-light">
                                 <tr>
-                                    <th className="border-0 ps-4">{t('Year')}</th>
-                                    <th className="border-0">{t('Title')}</th>
-                                    <th className="border-0">{t('Status')}</th>
-                                    <th className="border-0 text-end">{t('Net Result')}</th>
-                                    <th className="border-0 text-end pe-4">{t('Actions')}</th>
+                                    <th className="border-0 ps-4">{t('common.year')}</th>
+                                    <th className="border-0">{t('common.title')}</th>
+                                    <th className="border-0">{t('common.status')}</th>
+                                    <th className="border-0 text-end">{t('balance.netResult')}</th>
+                                    <th className="border-0 text-end pe-4">{t('common.actions')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -221,19 +221,19 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                                             </div>
                                         </td>
                                         <td>{b.title}</td>
-                                        <td><Badge bg={b.status === 'APPROVED' ? 'success' : 'info'} className="fw-normal">{translateBalanceStatus(b.status, t)}</Badge></td>
+                                        <td><StatusChip domain="balance" value={b.status}>{translateBalanceStatus(b.status, t)}</StatusChip></td>
                                         <td className={`text-end ${(b.netResult || 0) >= 0 ? 'text-success' : 'text-danger'}`}>
-                                            &euro; {(b.netResult || 0).toLocaleString(i18n.language, { minimumFractionDigits: 2 })}
+                                            {formatMoney(b.netResult, i18n.language)}
                                         </td>
                                         <td className="text-end pe-4" onClick={e => e.stopPropagation()}>
-                                            <Button variant="light" size="sm" className="text-danger" onClick={() => handleDelete(b.id)}>
-                                                <Trash2 size={16} />
+                                            <Button aria-label={t('common.delete')} title={t('common.delete')} variant="light" size="sm" className="ag-icon-btn text-danger" onClick={() => handleDelete(b)}>
+                                                <Trash2 aria-hidden="true" size={16} />
                                             </Button>
                                         </td>
                                     </tr>
                                 ))}
                                 {balances.length === 0 && (
-                                    <tr><td colSpan="5" className="text-center py-5 text-muted">{t('No balances computed yet.')}</td></tr>
+                                    <tr><td colSpan="5" className="text-center py-5 text-muted">{t('balance.noBalancesComputedYet')}</td></tr>
                                 )}
                             </tbody>
                         </Table>
@@ -243,18 +243,18 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
 
             <Modal show={showComputeForm} onHide={() => setShowComputeForm(false)}>
                 <Modal.Header closeButton>
-                    <Modal.Title>{t('Compute Annual Balance')}</Modal.Title>
+                    <Modal.Title>{t('balance.computeAnnualBalance')}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form.Group>
-                        <Form.Label>{t('Year')}</Form.Label>
-                        <Form.Control type="number" value={computeYear} onChange={e => setComputeYear(parseInt(e.target.value))} />
+                        <Form.Label htmlFor="annual-balance-dashboard-field">{t('common.year')}</Form.Label>
+                        <Form.Control id="annual-balance-dashboard-field" type="number" value={computeYear} onChange={e => setComputeYear(parseInt(e.target.value))} />
                     </Form.Group>
-                    <p className="text-muted mt-3 small">{t('This will compute the balance from all registered transactions for the selected year.')}</p>
+                    <p className="text-muted mt-3 small">{t('balance.computeHint')}</p>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowComputeForm(false)}>{t('Cancel')}</Button>
-                    <Button variant="primary" onClick={handleCompute}>{t('Compute')}</Button>
+                    <Button variant="secondary" onClick={() => setShowComputeForm(false)}>{t('common.cancel')}</Button>
+                    <Button variant="primary" onClick={handleCompute}>{t('balance.compute')}</Button>
                 </Modal.Footer>
             </Modal>
         </div>

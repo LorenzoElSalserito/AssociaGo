@@ -61,7 +61,9 @@ class AuditTrailTests {
         Long memberId = member.getId();
         userService.deleteById(memberId);
 
-        // Transactions carry their own association, which wins over the header.
+        // Transactions carry their own association. Writing one for another association
+        // than the request's is refused (S-05), so this one is written as that association.
+        asRequestFor(other);
         Transaction tx = new Transaction();
         tx.setAssociationId(other.getId());
         tx.setDate(LocalDate.now());
@@ -73,6 +75,7 @@ class AuditTrailTests {
         Long txId = transactionRepository.save(tx).getId();
         transactionRepository.deleteById(txId);
 
+        asRequestFor(association);
         Association changed = associationService.findById(association.getId()).orElseThrow();
         changed.setPassword("another-secret");
         changed.setDbPassword("db-secret");
@@ -81,6 +84,8 @@ class AuditTrailTests {
         changed.setCity("Bologna");
         associationService.update(association.getId(), changed);
 
+        // The checks read both associations' logs, as an internal job would: no request scope.
+        RequestContextHolder.resetRequestAttributes();
         List<AuditEntry> mine = auditService.search(association.getId(), null, null, null, null, 0, 100).getContent();
         List<AuditEntry> members = entries(mine, "User", memberId);
         assertThat(members).extracting(AuditEntry::getAction).containsExactlyInAnyOrder("CREATE", "UPDATE", "DELETE");
@@ -111,9 +116,14 @@ class AuditTrailTests {
             assertThat(String.valueOf(e.getDescription())).doesNotContain("secret").doesNotContain("root");
         });
 
-        // The log must never block deleting the association it belongs to.
+        // The log never blocks deleting the association and outlives it (append-only, S-02):
+        // its entries keep the association id and the name it had.
+        long before = auditService.countByAssociation(other.getId());
+        assertThat(before).isPositive();
         associationService.delete(other.getId());
-        assertThat(auditService.countByAssociation(other.getId())).isZero();
+        assertThat(auditService.countByAssociation(other.getId())).isGreaterThanOrEqualTo(before);
+        assertThat(auditService.getByAssociation(other.getId(), 0, 100).getContent())
+                .allSatisfy(e -> assertThat(e.getAssociationLabel()).isEqualTo(other.getName()));
     }
 
     private static List<AuditEntry> entries(List<AuditEntry> entries, String type, Long id) {

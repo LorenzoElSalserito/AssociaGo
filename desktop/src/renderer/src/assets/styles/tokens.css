@@ -1,57 +1,194 @@
+/* Suite scales (DESIGN_BRIEF §3.4–3.9, suite contract §2): same in both themes. */
+:root {
+  /* Page widths (DESIGN_BRIEF DS-LAY-001): data pages and dashboards; settings, forms and reading. */
+  --ag-page-max: 1440px;
+  --ag-page-max-narrow: 960px;
+  --ag-space-1: 0.25rem;
+  --ag-space-2: 0.5rem;
+  --ag-space-3: 0.75rem;
+  --ag-space-4: 1rem;
+  --ag-space-5: 1.25rem;
+  --ag-space-6: 1.5rem;
+  --ag-space-8: 2rem;
+  --ag-space-12: 3rem;
+  --ag-space-16: 4rem;
+  --ag-radius-sm: 4px;
+  --ag-radius-md: 6px;
+  --ag-radius-lg: 8px;
+  --ag-radius-xl: 12px;
+  --ag-radius-full: 9999px;
+  --ag-duration-instant: 80ms;
+  --ag-duration-fast: 130ms;
+  --ag-duration-base: 200ms;
+  --ag-duration-slow: 280ms;
+  --ag-ease-out: cubic-bezier(.2, .75, .25, 1);
+  --ag-ease-in: cubic-bezier(.4, 0, 1, 1);
+  --ag-ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ag-motion-distance: 6px;
+  --ag-border-width: 1px;
+  --ag-border-width-strong: 2px;
+  --ag-border-width-accent: 3px;
+  --ag-font-sans: 'Outfit', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ag-font-size-xs: 0.8125rem;
+  --ag-font-size-sm: 0.875rem;
+  --ag-font-size-md: 1rem;
+  --ag-font-size-lg: 1.125rem;
+  --ag-font-size-xl: 1.25rem;
+  --ag-font-size-2xl: 1.5rem;
+  --ag-font-size-3xl: 1.875rem;
+  --ag-focus-width: 3px;
+  --ag-focus-offset: 2px;
+  --ag-z-sticky: 10;
+  --ag-z-header: 20;
+  --ag-z-nav: 30;
+  --ag-z-dropdown: 1000;
+  --ag-z-drawer: 1045;
+  --ag-z-modal-backdrop: 1050;
+  --ag-z-modal: 1055;
+  --ag-z-popover: 1070;
+  --ag-z-tooltip: 1080;
+  --ag-z-toast: 1090;
+  --ag-z-skip-link: 2000;
+  --ag-z-splash: 3000;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ag-motion-distance: 0px;
+    --ag-duration-instant: 0ms;
+    --ag-duration-base: 100ms;
+    --ag-duration-slow: 120ms;
+  }
+}
 :root, [data-bs-theme="light"] {
   color-scheme: light;
-  --brand-navy: #172b4d;
-  --brand-primary: #3156ad;
-  --brand-hover: #25458f;
-  --primary-color: #3156ad;
-  --primary-gradient: #3156ad;
-  --primary-rgb: 49, 86, 173;
-  --body-bg: #f4f6fa;
+  /* B-41 (AUD-05): warning as text needs its own AA colour; the yellow stays for fills. */
+  --ag-color-warning-text: #8a5300;
+  --ag-color-warning-subtle: #fdf3dc;
+  --ag-color-text-placeholder: #5f6b80;
+  --ag-color-selection-bg: #e6ecf8;
+  /* DESIGN_BRIEF §3.2.2–§3.2.3, §3.6: semantic colours and elevation (B-42/B-44 first users). */
+  --ag-color-primary-subtle: #e6ecf8;
+  --ag-color-on-brand: #ffffff;
+  --ag-color-success-text: #18745b;
+  --ag-color-success-subtle: #e3f3ed;
+  --ag-color-danger-text: #b52b3a;
+  --ag-color-danger-subtle: #fbe9eb;
+  --ag-color-info-text: #236c91;
+  --ag-color-info-subtle: #e3f0f7;
+  --ag-color-neutral-text: #434f67;
+  --ag-color-neutral-subtle: #ebeff5;
+  --ag-shadow-2: 0 4px 12px rgb(11 37 89 / 10%);
+  --ag-shadow-3: 0 12px 32px rgb(11 37 89 / 18%);
+  --brand-navy: #0b2559;
+  --brand-primary: #1d4bb0;
+  --brand-hover: #163a8a;
+  --primary-color: #1a44a0;
+  --primary-gradient: #1d4bb0;
+  --primary-rgb: 26, 68, 160;
+  --body-bg: #f3f5f9;
   --card-bg: #ffffff;
-  --surface-muted: #edf1f7;
+  --surface-muted: #ebeff5;
   --input-bg: #ffffff;
-  --text-color: #1c2738;
-  --text-muted: #536277;
-  --border-color: #d8e0ea;
-  --control-border: #8290a4;
+  --text-color: #0f1b33;
+  --text-muted: #434f67;
+  --border-color: #d5dce7;
+  --control-border: #7d8aa0;
   --success-color: #18745b;
   --success-rgb: 24, 116, 91;
   --danger-color: #b52b3a;
   --danger-rgb: 181, 43, 58;
   --info-color: #236c91;
   --info-rgb: 35, 108, 145;
-  --secondary-color: #536277;
+  --secondary-color: #434f67;
   --warning-color: #edc66b;
-  --card-shadow: 0 1px 2px rgb(23 43 77 / 4%);
-  --overlay-shadow: 0 12px 32px rgb(10 25 46 / 18%);
+  --card-shadow: 0 1px 2px rgb(11 37 89 / 5%);
+  --overlay-shadow: 0 12px 32px rgb(11 37 89 / 18%);
   --card-border-radius: 8px;
   --btn-border-radius: 6px;
+  /* Institutional accent (suite §Shell §1): gold for marks and seals, never as text on light grounds. */
+  --ag-color-gold: #f4b400;
+  --ag-color-gold-text: #7a5600;
+  --ag-color-gold-subtle: #fdf4d9;
+  --ag-sidebar-bg: #0b2559;
+  --ag-sidebar-hover: #13306b;
+  --ag-sidebar-active: #16367a;
+  --ag-sidebar-border: #1f3a72;
+  --ag-commandbar-bg: #ffffff;
   --chart-secondary: #69839e;
 }
 [data-bs-theme="dark"] {
   color-scheme: dark;
-  --body-bg: #101a29;
-  --card-bg: #19273a;
-  --surface-muted: #24354b;
-  --input-bg: #142033;
-  --text-color: #edf2fa;
-  --text-muted: #b2bfd1;
-  --border-color: #35475f;
-  --control-border: #788da8;
-  --primary-color: #a2bdff;
-  --primary-rgb: 162, 189, 255;
+  --ag-color-warning-text: #f0c870;
+  --ag-color-warning-subtle: #43361a;
+  --ag-color-text-placeholder: #94a3b8;
+  --ag-color-selection-bg: #1b2d55;
+  --ag-color-primary-subtle: #1b2d55;
+  --ag-color-success-text: #86d5b6;
+  --ag-color-success-subtle: #173b33;
+  --ag-color-danger-text: #ffa3ad;
+  --ag-color-danger-subtle: #4a2229;
+  --ag-color-info-text: #8dcde9;
+  --ag-color-info-subtle: #17384a;
+  --ag-color-neutral-text: #aab6cb;
+  --ag-color-neutral-subtle: #1a2742;
+  --ag-shadow-2: 0 4px 12px rgb(0 0 0 / 30%);
+  --ag-shadow-3: 0 12px 32px rgb(0 0 0 / 35%);
+  --body-bg: #0a1222;
+  --card-bg: #111c31;
+  --surface-muted: #1a2742;
+  --input-bg: #0d1729;
+  --text-color: #eef2f9;
+  --text-muted: #aab6cb;
+  --border-color: #2c3b57;
+  --control-border: #6f7f9c;
+  --primary-color: #9ab8ff;
+  --primary-rgb: 154, 184, 255;
   --success-color: #86d5b6;
   --success-rgb: 134, 213, 182;
   --danger-color: #ffa3ad;
   --danger-rgb: 255, 163, 173;
   --info-color: #8dcde9;
   --info-rgb: 141, 205, 233;
-  --secondary-color: #b2bfd1;
+  --secondary-color: #aab6cb;
   --card-shadow: none;
   --overlay-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+  --ag-color-gold: #f2c14e;
+  --ag-color-gold-text: #f2c14e;
+  --ag-color-gold-subtle: #3a2f12;
+  --ag-sidebar-bg: #0f2147;
+  --ag-sidebar-hover: #172e5e;
+  --ag-sidebar-active: #1c3a78;
+  --ag-sidebar-border: #2c3b57;
+  --ag-commandbar-bg: #111c31;
   --chart-secondary: #7793b2;
 }
 :root, [data-bs-theme] {
+  /* Rail: flat institutional navy field in both themes (suite §Shell §2.1); per-theme fills above. */
+  --ag-sidebar-text: #eef2fa;
+  --ag-sidebar-muted: #a9b8d6;
+  --ag-sidebar-link: #d6def0;
+  --ag-sidebar-scroll: #4a6396;
+  --ag-sidebar-active-border: transparent;
+  --ag-sidebar-accent: #f4b400;
+  /* White tile behind the original colour brand mark on navy grounds (rail, sign-in header, startup window), as in LibrePM. */
+  --ag-logo-tile: #ffffff;
+  --ag-sidebar-focus: #f4b400;
+  /* Solid fills with white text (buttons, badges): AA in both themes. */
+  --ag-color-success-solid: #18745b;
+  --ag-color-danger-solid: #b52b3a;
+  --ag-color-info-solid: #236c91;
+  --ag-color-info-solid-hover: #1a5573;
+  --ag-color-neutral-solid: #536277;
+  --ag-color-neutral-solid-hover: #45526a;
+  --ag-color-neutral-solid-active: #3b475c;
+  --ag-color-on-warning: #0f1b33;
+  --ag-color-on-solid: #ffffff;
+  /* Paper: previews of printed documents stay white in both themes, like the PDF (AUD-14). */
+  --ag-color-paper: #ffffff;
+  --ag-color-on-paper: #0f1b33;
+  --ag-color-on-paper-muted: #434f67;
+  --ag-color-paper-accent: #1d4bb0;
+  --ag-color-paper-border: #d5dbe5;
   --bs-body-bg: var(--body-bg);
   --bs-body-color: var(--text-color);
   --bs-emphasis-color: var(--text-color);
@@ -71,5 +208,7 @@
   --bs-link-hover-color-rgb: var(--primary-rgb);
   --bs-border-radius: 6px;
   --bs-border-radius-lg: 8px;
-  --bs-font-sans-serif: 'Segoe UI', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --bs-warning-text-emphasis: var(--ag-color-warning-text);
+  --bs-warning-bg-subtle: var(--ag-color-warning-subtle);
+  --bs-font-sans-serif: var(--ag-font-sans);
 }

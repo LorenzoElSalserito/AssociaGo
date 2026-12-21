@@ -4,7 +4,7 @@ The **Annual Balance** page calculates a year's financial statement from the tra
 
 ## 13.1 Statement list
 
-The table shows **Year**, **Title**, **Status** and **Net Result** (green if positive, red if negative). Click a row to open the statement. The **trash** icon deletes it, after the **Are you sure?** confirmation.
+The table shows **Year**, **Title**, **Status** and **Net Result** (green if positive, red if negative). Click a row to open the statement. The **trash** icon deletes it, after confirming with **Delete balance**. An approved statement is the document the meeting approved: to delete it you must also type its year in the confirmation dialog.
 
 ## 13.2 Calculating a statement
 

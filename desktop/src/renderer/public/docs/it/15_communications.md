@@ -4,21 +4,22 @@ La pagina **Comunicazioni** (barra laterale, gruppo **Governance**) serve a prep
 
 ## 15.1 Modelli
 
-Nella scheda **Modelli** premi **Nuovo Modello** e compila:
+Nella scheda **Modelli** premi **Nuovo modello** e compila:
 - **Nome** (obbligatorio, senza il pulsante **Crea** resta disattivato);
 - **Oggetto**;
-- **Corpo (HTML)**: il testo del messaggio. Puoi usare i segnaposto `{{name}}` (nome e cognome del destinatario) e `{{associationName}}` (nome dell'associazione).
+- **Testo del messaggio**: il messaggio, scritto con i pulsanti di formattazione sopra il campo: titolo, grassetto, corsivo, elenco puntato e numerato, collegamento (solo indirizzi web o e-mail) e togli formattazione. **Inserisci campo** aggiunge `{{name}}` (nome e cognome del destinatario) o `{{associationName}}` (nome dell'associazione) nella posizione del cursore; vengono compilati all'invio. Il testo incollato arriva senza formattazione e dal testo Alt+F10 porta ai pulsanti.
 
-La tabella mostra **Nome Modello** e **Oggetto**. Le azioni di ogni riga sono modifica (matita, poi **Salva**) ed eliminazione (cestino, con conferma).
+La tabella mostra **Nome modello** e **Oggetto**. Le azioni di ogni riga sono modifica (matita, poi **Salva**) ed eliminazione (cestino, con conferma).
 
 ## 15.2 Creare un messaggio
 
-Nella scheda **Messaggi** premi **Nuovo Messaggio**.
-- **Applica Modello**: compare solo se esiste almeno un modello e solo per i nuovi messaggi. Copia oggetto e corpo del modello nel messaggio.
+Nella scheda **Messaggi** premi **Nuovo messaggio**.
+- **Applica modello**: compare solo se esiste almeno un modello e solo per i nuovi messaggi. Copia oggetto e corpo del modello nel messaggio.
 - **Oggetto** (obbligatorio).
-- **Nome Mittente** ed **Email Mittente**. L'email diventa il mittente del messaggio; se la lasci vuota si usa `noreply@associago.local`. Il nome mittente viene salvato ma non compare nell'email.
-- **Filtro Segmento**: campo di testo libero. Se contiene la parola `active` il messaggio va solo ai soci con iscrizione attiva; qualsiasi altro testo, o il campo vuoto, vuol dire tutti i soci dell'associazione con un indirizzo email.
-- **Corpo Messaggio (HTML)**, con gli stessi segnaposto dei modelli.
+- **Nome mittente** ed **Email mittente**. L'email diventa il mittente del messaggio; se la lasci vuota si usa `noreply@associago.local`. Il nome mittente viene salvato ma non compare nell'email.
+- **Filtro segmento**: campo di testo libero. Se contiene la parola `active` il messaggio va solo ai soci con iscrizione attiva; qualsiasi altro testo, o il campo vuoto, vuol dire tutti i soci dell'associazione con un indirizzo email.
+- **Scopo del messaggio**: **Istituzionale** (convocazioni, quote, scadenze e vita dell'associazione) arriva a tutti i soci; **Informativo o promozionale** (notiziari e promozioni) arriva solo a chi ha un consenso valido alle comunicazioni informative via email (capitolo 2, Consensi). Per un nuovo messaggio è già scelto Istituzionale. Se cambi lo scopo o il filtro di una bozza, i destinatari si risolvono di nuovo.
+- **Testo del messaggio**, con lo stesso editor e gli stessi campi dei modelli.
 
 Premi **Crea**. Il messaggio nasce in stato **Bozza**.
 
@@ -27,14 +28,14 @@ La tabella dei messaggi mostra **Oggetto**, **Stato**, numero di **Destinatari**
 ## 15.3 Destinatari e invio
 
 Fai clic su un messaggio per aprirne il dettaglio. Per una bozza:
-1. premi **Risolvi Destinatari**: l'app calcola l'elenco dai soci dell'associazione, in base al Filtro Segmento, e mostra quanti destinatari ha trovato. Ogni indirizzo email compare una sola volta; se premi di nuovo, l'elenco viene ricalcolato da zero;
+1. premi **Risolvi destinatari**: l'app calcola l'elenco dai soci dell'associazione, in base al Filtro segmento, e mostra quanti destinatari ha trovato. Ogni indirizzo email compare una sola volta; se premi di nuovo, l'elenco viene ricalcolato da zero. Per un messaggio informativo chi non ha un consenso valido resta nell'elenco con lo stato **Escluso: senza consenso** e non riceve nulla; il consenso viene controllato di nuovo al momento dell'invio. In fondo all'email informativa l'app aggiunge una riga che spiega perché la persona la riceve e come smettere di riceverla;
 2. premi **Invia** (attivo solo dopo aver risolto i destinatari) e conferma.
 
 L'email parte come testo semplice: il contenuto scritto nell'editor viene convertito mantenendo paragrafi e a capo, senza formattazione. Prima di una comunicazione importante prova un invio verso un tuo indirizzo.
 
 ## 15.4 Dettaglio e statistiche
 
-In alto quattro riquadri: **Destinatari Totali**, **Consegnati**, **Non riusciti** e **Inviato il**. Sotto trovi il **Contenuto Messaggio** e la tabella **Destinatari** con nome, email, stato (In attesa, Inviato o Fallito) e ora d'invio.
+In alto quattro riquadri: **Destinatari totali**, **Consegnati**, **Non riusciti** e **Inviato il**. Sotto trovi il **Contenuto messaggio** e la tabella **Destinatari** con nome, email, stato (In attesa, Inviato, Fallito o Escluso: senza consenso) e ora d'invio.
 
 "Consegnati" vuol dire che il server di posta ha accettato l'email, non che sia arrivata nella casella del socio.
 

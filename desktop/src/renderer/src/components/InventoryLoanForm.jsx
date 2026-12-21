@@ -2,10 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { associago } from '../api';
 import { useTranslation } from 'react-i18next';
+import { notify } from '../feedback';
+import ErrorSummary from './ErrorSummary';
+import FieldError from './FieldError';
+import { fieldErrorProps } from '../utils/fieldError';
 
+import DateField from './DateField';
 const InventoryLoanForm = ({ itemId, onSuccess, onCancel }) => {
   const { t } = useTranslation();
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm();
+  const { register, handleSubmit, formState: { errors, isSubmitting, submitCount } } = useForm({ mode: 'onBlur', shouldFocusError: false });
   const [members, setMembers] = useState([]);
 
   useEffect(() => {
@@ -26,42 +31,42 @@ const InventoryLoanForm = ({ itemId, onSuccess, onCancel }) => {
       onSuccess();
     } catch (error) {
       console.error('Error creating loan:', error);
-      alert(t('Error creating loan') + ': ' + error.message);
+      notify.error(t('inventory.errorCreatingLoan') + ': ' + error.message);
     }
   };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="p-2">
+      <ErrorSummary errors={errors} submitCount={submitCount} />
       <div className="mb-3">
-        <label className="form-label">{t('Select Member')}</label>
-        <select
-          {...register('memberId', { required: t('Member is required') })}
+        <label htmlFor="inventory-loan-form-member-id" className="form-label ag-required">{t('common.selectMember')}</label>
+        <select id="inventory-loan-form-member-id" aria-required="true" aria-invalid={errors.memberId ? 'true' : undefined} aria-describedby={errors.memberId ? 'inventory-loan-form-member-id-error' : undefined}
+          {...register('memberId', { required: t('common.memberIsRequired') })}
           className="form-select"
         >
-          <option value="">{t('Select...')}</option>
+          <option value="">{t('common.select')}</option>
           {members.map(m => (
             <option key={m.id} value={m.id}>
               {m.user?.firstName} {m.user?.lastName}
             </option>
           ))}
         </select>
-        {errors.memberId && <span className="text-danger small">{errors.memberId.message}</span>}
+        {errors.memberId && <span id="inventory-loan-form-member-id-error" className="text-danger small">{errors.memberId.message}</span>}
       </div>
 
       <div className="row g-3 mb-3">
         <div className="col-md-6">
-          <label className="form-label">{t('Loan Date')}</label>
-          <input
-            type="date"
-            {...register('loanDate', { required: t('Loan Date is required') })}
+          <label htmlFor="inventory-loan-form-loan-date" className="form-label ag-required">{t('inventory.loanDate')}</label>
+          <DateField id="inventory-loan-form-loan-date" aria-required="true" {...fieldErrorProps(errors, 'loanDate', 'inventory-loan-form-loan-date')}
+            {...register('loanDate', { required: t('inventory.loanDateIsRequired') })}
             className="form-control"
             defaultValue={new Date().toISOString().split('T')[0]}
           />
+          <FieldError error={errors.loanDate} field="inventory-loan-form-loan-date" />
         </div>
         <div className="col-md-6">
-          <label className="form-label">{t('Expected Return Date')}</label>
-          <input
-            type="date"
+          <label htmlFor="inventory-loan-form-expected-return-date" className="form-label">{t('inventory.expectedReturnDate')}</label>
+          <DateField id="inventory-loan-form-expected-return-date"
             {...register('expectedReturnDate')}
             className="form-control"
           />
@@ -69,20 +74,20 @@ const InventoryLoanForm = ({ itemId, onSuccess, onCancel }) => {
       </div>
 
       <div className="mb-3">
-        <label className="form-label">{t('Condition on Loan')}</label>
-        <select {...register('conditionOnLoan')} className="form-select">
-          <option value="">{t('Select...')}</option>
-          <option value="NEW">{t('New')}</option>
-          <option value="GOOD">{t('Good')}</option>
-          <option value="FAIR">{t('Fair')}</option>
-          <option value="POOR">{t('Poor')}</option>
-          <option value="BROKEN">{t('Broken')}</option>
+        <label htmlFor="inventory-loan-form-condition-on-loan" className="form-label">{t('inventory.conditionOnLoan')}</label>
+        <select id="inventory-loan-form-condition-on-loan" {...register('conditionOnLoan')} className="form-select">
+          <option value="">{t('common.select')}</option>
+          <option value="NEW">{t('inventory.new')}</option>
+          <option value="GOOD">{t('inventory.good')}</option>
+          <option value="FAIR">{t('inventory.fair')}</option>
+          <option value="POOR">{t('inventory.poor')}</option>
+          <option value="BROKEN">{t('inventory.broken')}</option>
         </select>
       </div>
 
       <div className="mb-3">
-        <label className="form-label">{t('Notes')}</label>
-        <textarea
+        <label htmlFor="inventory-loan-form-notes" className="form-label">{t('common.notes')}</label>
+        <textarea id="inventory-loan-form-notes"
           {...register('notes')}
           rows="3"
           className="form-control"
@@ -91,10 +96,10 @@ const InventoryLoanForm = ({ itemId, onSuccess, onCancel }) => {
 
       <div className="d-flex justify-content-end gap-2 mt-4">
         <button type="button" onClick={onCancel} className="btn btn-secondary">
-          {t('Cancel')}
+          {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">
-          {isSubmitting ? t('Saving...') : t('Register Loan')}
+          {isSubmitting ? t('common.saving') : t('inventory.registerLoan')}
         </button>
       </div>
     </form>

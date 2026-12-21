@@ -67,6 +67,21 @@ class BackendStartupIT {
 
         assertThat(response.statusCode()).isBetween(200, 599);
         assertThat(response.body()).contains("status");
+
+        // ADR-014: per-launch token, owner-only file, API closed without it.
+        String token = json.path("apiToken").asText();
+        assertThat(token).hasSizeGreaterThanOrEqualTo(43);
+        if (Files.getFileStore(connectionFile).supportsFileAttributeView("posix")) {
+            assertThat(java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(connectionFile)))
+                .isEqualTo("rw-------");
+        }
+        // B-15: the sign-in list of associations needs only the token; the rest of the API also wants a session.
+        URI api = URI.create(json.path("apiBaseUrl").asText() + "/auth/associations");
+        HttpClient client = HttpClient.newHttpClient();
+        assertThat(client.send(HttpRequest.newBuilder(api).GET().build(), HttpResponse.BodyHandlers.discarding()).statusCode())
+            .isEqualTo(401);
+        assertThat(client.send(HttpRequest.newBuilder(api).header("X-AssociaGo-Token", token).GET().build(),
+            HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
     }
 
     private JsonNode readConnectionJson(Path connectionFile) throws Exception {

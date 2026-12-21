@@ -79,6 +79,9 @@ const changelog = meta.readChangelog()
 if (!changelog.includes(`## [${version}]`)) {
   problems.push(`CHANGELOG.md has no section for ${version} (run: npm run version:bump)`)
 }
+for (const mismatch of meta.historyMismatches(changelog, history)) {
+  problems.push(`release-history.json entries for ${mismatch.version} differ from CHANGELOG.md, so the packages would carry stale release notes`)
+}
 
 if (problems.length > 0) {
   console.error('[verify-packaging-assets] Version references are inconsistent:')

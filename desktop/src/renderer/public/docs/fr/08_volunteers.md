@@ -1,4 +1,4 @@
-# 8. Gestion des Bénévoles
+# 8. Gestion des bénévoles
 
 Ouvrez **Bénévoles** depuis le groupe **Personnes** du menu latéral. Vous y associez des membres au rôle de bénévole, enregistrez les quarts et gérez les remboursements de frais.
 
@@ -12,13 +12,13 @@ Pour chaque bénévole, le tableau affiche :
 
 **Rechercher des bénévoles...** filtre par nom. Les actions de chaque ligne sont **Voir les détails**, **Modifier** et **Supprimer**.
 
-La colonne **Heures** additionne les **Heures Travaillées** de tous les quarts du bénévole ; **Statut** indique Actif ou Inactif.
+La colonne **Heures** additionne les **Heures travaillées** de tous les quarts du bénévole ; **Statut** indique Actif ou Inactif.
 
 ## 8.2 Ajouter un bénévole
 
-Appuyez sur **Ajouter un Bénévole** et remplissez :
+Appuyez sur **Ajouter un bénévole** et remplissez :
 - **Membre** (obligatoire) : choisissez le membre dans **Sélectionner un membre...** ;
-- **Compétences** : texte libre, ex. Premiers secours, Logistique, Communication ;
+- **Compétences** : texte libre, ex. Premiers secours, logistique, communication ;
 - **Disponibilité** : texte libre, ex. Week-end, Soirées ;
 - **Statut** : Actif ou Inactif ;
 - **Notes**.
@@ -29,18 +29,18 @@ Appuyez sur **Créer** (ou **Mettre à jour** en modification).
 
 ## 8.3 Fiche détaillée
 
-L'en-tête affiche **Bénévole** avec son numéro et l'**ID Membre**, ainsi que le bouton **Modifier**. Trois encadrés indiquent **Statut**, **Compétences** et **Disponibilité**. En dessous se trouvent deux onglets.
+L'en-tête affiche **Bénévole** avec son numéro et l'**ID membre**, ainsi que le bouton **Modifier**. Trois encadrés indiquent **Statut**, **Compétences** et **Disponibilité**. En dessous se trouvent deux onglets.
 
 ### Quarts
-Appuyez sur **Ajouter un Quart** et remplissez :
-- **Heure de Début** et **Heure de Fin** (date et heure, obligatoires) ;
+Appuyez sur **Ajouter un créneau** et remplissez :
+- **Heure de début** et **Heure de fin** (date et heure, obligatoires) ;
 - **Rôle** ;
-- **Événement (Facultatif)** ou **Activité (Facultatif)**, pour lier le quart ;
-- **Heures Travaillées** et **Valeur Horaire (€)** ;
+- **Événement (facultatif)** ou **Activité (facultatif)**, pour lier le quart ;
+- **Heures travaillées** et **Valeur horaire (€)** ;
 - **Statut** : Prévu, Terminé ou Manqué ;
-- **Description / Notes**.
+- **Description / notes**.
 
-Appuyez sur **Enregistrer le Quart**. Le tableau affiche le début, la fin, le rôle, les heures et le statut ; l'icône de modification rouvre le quart.
+Appuyez sur **Enregistrer le créneau**. Le tableau affiche le début, la fin, le rôle, les heures et le statut ; l'icône de modification rouvre le quart.
 
 > Les heures travaillées ne sont pas calculées à partir des horaires : saisissez-les vous-même. La valeur horaire est enregistrée mais n'est utilisée dans aucun récapitulatif. En modification, seuls les horaires, le rôle, les heures et le statut sont mis à jour ; l'événement, l'activité, la valeur horaire et les notes restent ceux d'origine. Les quarts ne peuvent pas être supprimés.
 
@@ -49,7 +49,7 @@ Appuyez sur **Ajouter une dépense** et indiquez **Date**, **Description** et **
 
 Les actions dépendent du statut de la dépense :
 - en attente : **Approuver** ou **Rejeter** ;
-- approuvée : **Marquer comme Payé**.
+- approuvée : **Marquer comme payé**.
 
 Lorsque vous marquez une dépense comme payée, AssociaGo enregistre automatiquement une dépense dans Finance, à la date du jour et avec la catégorie Reimbursement, au nom de l'association avec laquelle vous êtes connecté.
 

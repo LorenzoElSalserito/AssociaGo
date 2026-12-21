@@ -28,7 +28,7 @@ const CsvImporter = ({ title, onPreview, onImport, onConfirm }) => {
     try {
       const result = await onPreview(file)
       setPreview(result)
-      setMessage({ type: 'success', text: t('Preview generated successfully.') })
+      setMessage({ type: 'success', text: t('members.previewGeneratedSuccessfully') })
     } catch (error) {
       setMessage({ type: 'danger', text: error.message })
     } finally {
@@ -43,7 +43,7 @@ const CsvImporter = ({ title, onPreview, onImport, onConfirm }) => {
     try {
       const result = onImport ? await onImport(file) : await onConfirm(preview?.id)
       if (result) setPreview(result)
-      setMessage({ type: 'success', text: t('Import completed.') })
+      setMessage({ type: 'success', text: t('members.importCompleted') })
     } catch (error) {
       setMessage({ type: 'danger', text: error.message })
     } finally {
@@ -56,8 +56,8 @@ const CsvImporter = ({ title, onPreview, onImport, onConfirm }) => {
       <Card.Body>
         <div className="d-flex justify-content-between align-items-center mb-3">
           <div>
-            <h5 className="mb-1">{title || t('CSV Import')}</h5>
-            <p className="text-muted small mb-0">{t('Generate a preview, validate the file and then confirm the batch import.')}</p>
+            <h5 className="mb-1">{title || t('common.csvImport')}</h5>
+            <p className="text-muted small mb-0">{t('members.importStepsHint')}</p>
           </div>
           <FileSpreadsheet size={20} className="text-primary" />
         </div>
@@ -65,8 +65,8 @@ const CsvImporter = ({ title, onPreview, onImport, onConfirm }) => {
         {message && <Alert variant={message.type}>{message.text}</Alert>}
 
         <Form.Group className="mb-3">
-          <Form.Label>{t('CSV File')}</Form.Label>
-          <Form.Control
+          <Form.Label htmlFor="csv-importer-field">{t('members.csvFile')}</Form.Label>
+          <Form.Control id="csv-importer-field"
             type="file"
             accept=".csv,text/csv"
             onChange={(event) => {
@@ -80,26 +80,26 @@ const CsvImporter = ({ title, onPreview, onImport, onConfirm }) => {
         <div className="d-flex gap-2 mb-4">
           <Button variant="outline-primary" onClick={handlePreview} disabled={!file || loading}>
             <Upload size={16} className="me-2" />
-            {loading ? t('Generating preview...') : t('Generate Preview')}
+            {loading ? t('members.generatingPreview') : t('members.generatePreview')}
           </Button>
           <Button variant="primary" onClick={handleImport} disabled={!file || importing || (!onImport && !preview?.id)}>
             <CheckCircle2 size={16} className="me-2" />
-            {importing ? t('Importing...') : t('Confirm Import')}
+            {importing ? t('members.importing') : t('members.confirmImport')}
           </Button>
         </div>
 
         <Card className="bg-light border-0 mb-4">
           <Card.Body>
-            <div className="small text-muted mb-2">{t('Example format')}</div>
+            <div className="small text-muted mb-2">{t('members.exampleFormat')}</div>
             <pre className="mb-0 small">{CSV_EXAMPLE}</pre>
           </Card.Body>
         </Card>
 
         <div className="d-flex gap-3 flex-wrap mb-3">
-          <Badge bg="secondary">{t('Total')}: {counters.total}</Badge>
-          <Badge bg="success">{t('Valid')}: {counters.valid}</Badge>
-          <Badge bg="warning" text="dark">{t('Skipped')}: {counters.skipped}</Badge>
-          <Badge bg="danger">{t('Errors')}: {counters.errors}</Badge>
+          <Badge bg="secondary">{t('members.total')}: {counters.total}</Badge>
+          <Badge bg="success">{t('members.valid')}: {counters.valid}</Badge>
+          <Badge bg="warning" text="dark">{t('members.skipped')}: {counters.skipped}</Badge>
+          <Badge bg="danger">{t('members.errors')}: {counters.errors}</Badge>
         </div>
 
         <ProgressBar className="mb-3" style={{ height: 10 }}>
@@ -112,10 +112,10 @@ const CsvImporter = ({ title, onPreview, onImport, onConfirm }) => {
           <Table responsive hover bordered size="sm" className="mb-0">
             <thead>
               <tr>
-                <th>{t('File')}</th>
-                <th>{t('Status')}</th>
-                <th>{t('Rows')}</th>
-                <th>{t('Errors')}</th>
+                <th>{t('common.file')}</th>
+                <th>{t('common.status')}</th>
+                <th>{t('members.rows')}</th>
+                <th>{t('members.errors')}</th>
               </tr>
             </thead>
             <tbody>

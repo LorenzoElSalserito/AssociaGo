@@ -97,13 +97,9 @@ function changelogTemplate() {
   return [
     '# Changelog',
     '',
-    'Tutte le modifiche rilevanti di AssociaGo sono documentate in questo file.',
+    'All notable changes to AssociaGo, newest first.',
     '',
-    'Formato ispirato a [Keep a Changelog](https://keepachangelog.com/it/1.1.0/),',
-    'versioning [Semantic Versioning](https://semver.org/lang/it/).',
-    '',
-    'Scrivi le modifiche in corso sotto `## [Unreleased]`: `npm run dist` le consolida',
-    'automaticamente nella nuova versione e le pubblica nel changelog Debian del `.deb`.',
+    'The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).',
     '',
     UNRELEASED_HEADING,
     '',
@@ -177,6 +173,24 @@ function parseEntries(body) {
   flush()
 
   return entries
+}
+
+// The entries of one released section ("## [x.y.z] - date"), flattened like parseEntries, or null if absent.
+function sectionEntries(markdown, version) {
+  const lines = markdown.split('\n')
+  const start = lines.findIndex((line) => line.startsWith(`## [${version}]`))
+  if (start === -1) return null
+  let end = lines.findIndex((line, index) => index > start && /^##\s/.test(line))
+  if (end === -1) end = lines.length
+  return parseEntries(lines.slice(start + 1, end).join('\n'))
+}
+
+// Versions whose packaged history differs from CHANGELOG.md. release-history.json copies a section only when the
+// version is bumped, so an entry edited afterwards would never reach the Debian changelog without this check.
+function historyMismatches(markdown, history) {
+  return history.releases
+    .map((release) => ({ version: release.version, changelog: sectionEntries(markdown, release.version), history: release.entries }))
+    .filter(({ changelog, history: entries }) => changelog !== null && JSON.stringify(changelog) !== JSON.stringify(entries))
 }
 
 // Rewrites CHANGELOG.md: empties [Unreleased] and inserts the released section.
@@ -255,6 +269,8 @@ module.exports = {
   extractUnreleasedBody,
   parseEntries,
   consolidateChangelog,
+  sectionEntries,
+  historyMismatches,
   readHistory,
   renderDebianChangelog,
   wrapEntry

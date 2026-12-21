@@ -7,7 +7,8 @@ const path = require('node:path');
 const os = require('node:os');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
-assert.ok(process.env.ASSOCIAGO_E2E_DB_CONFIG, 'Set ASSOCIAGO_E2E_DB_CONFIG to a loopback MariaDB config (see UI_VERIFICATION.md)');
+const { resolveBackendJar } = require('./lib/backend-jar.cjs');
+assert.ok(process.env.ASSOCIAGO_E2E_DB_CONFIG, 'Set ASSOCIAGO_E2E_DB_CONFIG to a loopback MariaDB config (MariaDB on 127.0.0.1, throwaway database)');
 const remote = JSON.parse(fs.readFileSync(process.env.ASSOCIAGO_E2E_DB_CONFIG));
 assert.ok(['127.0.0.1', 'localhost'].includes(remote.dbHost) && /^associago_e2e(?:_|$)/.test(remote.dbName), 'E2E requires a loopback MariaDB database named associago_e2e or associago_e2e_*');
 // Optional: mariadb client + socket/args to inspect the remote schema directly.
@@ -15,6 +16,8 @@ const sqlClient = process.env.ASSOCIAGO_E2E_MARIADB_CLIENT ? process.env.ASSOCIA
 const artifacts = path.join(root, 'desktop/test-results/remote-db');
 fs.mkdirSync(artifacts, { recursive: true });
 const dataPath = fs.mkdtempSync(path.join(os.tmpdir(), 'associago-remote-e2e-'));
+require('./lib/api-token.cjs').installApiTokenFetch(dataPath);
+const { signIn } = require('./lib/api-token.cjs');
 const translate = JSON.parse(fs.readFileSync(path.join(root, 'desktop/src/renderer/src/locales/it.json')));
 const t = key => key.split('.').reduce((value, segment) => value?.[segment], translate) || translate[key] || key;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -42,7 +45,7 @@ async function startBackend() {
   api = null;
   for (let i = 0; i < 240 && !api; i++) {
     if (backend.exitCode !== null) throw new Error(`Backend exited: see backend-${backendRun}.log`);
-    try { if ((await fetch(`http://127.0.0.1:${port}/api/associations`)).ok) api = `http://127.0.0.1:${port}/api`; } catch {}
+    try { if ((await fetch(`http://127.0.0.1:${port}/api/auth/associations`)).ok) api = `http://127.0.0.1:${port}/api`; } catch {}
     if (!api) await sleep(500);
   }
   assert.ok(api, 'Backend readiness timed out');
@@ -66,8 +69,9 @@ async function reopen() {
 async function ready() {
   await expect(page.locator('.jl-content .spinner-border')).toHaveCount(0, { timeout: 20000 });
 }
-async function login(name, password) {
+async function login(name, password, username = 'admin') {
   await page.getByText(name, { exact: true }).click();
+  await page.locator('#login-username').fill(username);
   await page.locator('input[type=password]').fill(password);
   await page.locator('button[type=submit]').click();
   await expect(page.locator('.jl-sidebar')).toBeVisible({ timeout: 20000 }); await ready();
@@ -78,9 +82,20 @@ async function nav(id) {
 }
 async function openDatabaseSettings() {
   await nav('settings');
-  await page.locator('.jl-content .nav-link').filter({ hasText: t('Database') }).click(); await ready();
+  await page.locator('.jl-content .nav-link').filter({ hasText: t('settings.database') }).click(); await ready();
 }
 const button = label => page.locator('.jl-content').getByRole('button', { name: t(label), exact: true });
+// Saving a remote database restates the privacy duty (DESIGN_BRIEF §6.16): the user ticks and confirms.
+async function saveRemote() {
+  await button('settings.saveDatabaseSettings').click();
+  const notice = page.getByTestId('privacy-notice');
+  await expect(notice).toBeVisible();
+  await expect(page.getByTestId('privacy-notice-confirm')).toBeDisabled();
+  await page.getByTestId('privacy-notice-check').check();
+  await page.getByTestId('privacy-notice-confirm').click();
+  await expect(notice).toBeHidden();
+}
+
 async function check(name, callback) {
   try { await callback(); results.push({ name, status: 'PASS' }); console.log(`PASS ${name}`); }
   catch (error) { results.push({ name, status: 'FAIL', error: error.message }); throw error; }
@@ -92,14 +107,15 @@ async function main() {
     const tables = execFileSync(sqlClient[0], [...sqlClient.slice(1), '-N', '-B', '-e', `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${remote.dbName}'`], { encoding: 'utf8' }).trim();
     assert.equal(tables, '0', `${remote.dbName} is not empty`);
   }
-  const jar = fs.readdirSync(path.join(root, 'build/libs')).find(name => name.endsWith('.jar') && !name.includes('plain'));
-  assert.ok(jar, 'Build backend with ./gradlew bootJar before running E2E');
-  fs.copyFileSync(path.join(root, 'build/libs', jar), path.join(dataPath, 'backend.jar'));
+  const jar = resolveBackendJar(root);
+  fs.copyFileSync(jar, path.join(dataPath, 'backend.jar'));
   port = await freePort();
   await startBackend();
 
-  const local = await request('/associations/setup', { name: 'Associazione Locale E2E', slug: 'locale-e2e', email: 'locale@example.invalid', password: 'Local-Only-Password42!', type: 'APS', taxCode: '12345678901' });
-  app = await electron.launch({ args: ['--no-sandbox', path.join(__dirname, 'ui-electron.cjs')], env: { ...process.env, ASSOCIAGO_E2E_API: api, ASSOCIAGO_E2E_USER_DATA: path.join(dataPath, 'electron') }, timeout: 30000 });
+  // Named accounts: each association comes with its administrator, who signs in by name.
+  const local = await request('/associations/setup', { name: 'Associazione Locale E2E', slug: 'locale-e2e', email: 'locale@example.invalid', password: 'Local-Only-Password42!', type: 'APS', taxCode: '12345678901', adminName: 'Amministrazione locale', adminUsername: 'admin' });
+  await signIn(api, local.id, 'admin', 'Local-Only-Password42!');
+  app = await electron.launch({ args: ['--no-sandbox', path.join(__dirname, 'ui-electron.cjs')], env: { ...process.env, ASSOCIAGO_E2E_API: api, ASSOCIAGO_E2E_DATA_PATH: dataPath, ASSOCIAGO_E2E_USER_DATA: path.join(dataPath, 'electron') }, timeout: 30000 });
   page = await app.firstWindow();
   page.setDefaultTimeout(10000);
   const errors = [];
@@ -132,7 +148,7 @@ async function main() {
     await page.locator('[name=dbPassword]').fill('Wrong-Password');
     await button('databaseUi.test').click();
     await expect(page.locator('.jl-content .alert-danger')).toBeVisible();
-    await button('Save Database Settings').click();
+    await saveRemote();
     await expect(page.locator('.jl-content .alert-danger')).toBeVisible();
     const saved = fs.existsSync(path.join(dataPath, 'config.json')) ? JSON.parse(fs.readFileSync(path.join(dataPath, 'config.json'))) : {};
     assert.notEqual(saved.dbType, 'MARIADB', 'Invalid remote config was saved');
@@ -143,7 +159,7 @@ async function main() {
     await page.locator('[name=dbPassword]').fill(remote.dbPassword);
     await button('databaseUi.test').click();
     await expect(page.locator('.jl-content .alert-success')).toContainText(t('databaseUi.connected'));
-    await button('Save Database Settings').click();
+    await saveRemote();
     await expect(page.locator('.jl-content .alert-success')).toContainText(t('databaseUi.saved'));
     const saved = JSON.parse(fs.readFileSync(path.join(dataPath, 'config.json')));
     assert.equal(saved.dbType, 'MARIADB'); assert.equal(saved.dbName, remote.dbName);
@@ -154,7 +170,9 @@ async function main() {
 
   await check('Riapertura: backend attivo su MariaDB con schema migrato', async () => {
     await reopen();
-    assert.equal((await request('/v1/database')).activeType, 'mariadb');
+    // Named accounts: the new database has no account yet, so its settings are read after the first one
+    // (next step); here the sign-in list shows that the backend opened the empty database.
+    assert.deepEqual(await request('/auth/associations'), []);
     if (sqlClient) {
       assert.ok(Number(sql('SELECT COUNT(*) FROM flyway_schema_history WHERE success=1')) > 0, 'No Flyway migration on MariaDB');
       assert.equal(sql('SELECT COUNT(*) FROM flyway_schema_history WHERE success=0'), '0');
@@ -164,20 +182,30 @@ async function main() {
   const remotePassword = 'Remote-Only-Password42!';
   await check('MariaDB vuoto: elenco locale ripulito e wizard di primo avvio', async () => {
     // The local association does not exist remotely, so the cached entry must be dropped.
-    await expect(page.getByRole('heading', { name: t('Setup New Association') })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('heading', { name: t('auth.setupNewAssociation') })).toBeVisible({ timeout: 20000 });
     const wizard = page.locator('form.ag-view');
     await wizard.locator('input[type=text]').first().fill('Associazione Remota E2E');
     await wizard.locator('input[type=text]').nth(1).fill('98765432109');
+    await wizard.locator('#login-page-admin-name').fill('Amministrazione remota');
+    await wizard.locator('#login-page-admin-username').fill('admin');
     await wizard.locator('input[type=email]').fill('remota@example.invalid');
     await wizard.locator('input[type=password]').fill(remotePassword);
     await wizard.locator('button[type=submit]').click();
     await expect(page.locator('.jl-sidebar')).toBeVisible({ timeout: 20000 }); await ready();
     if (sqlClient) assert.equal(sql("SELECT COUNT(*) FROM associations WHERE name='Associazione Remota E2E'"), '1');
+    const [remoteAssociation] = await request('/auth/associations');
+    await signIn(api, remoteAssociation.id, 'admin', remotePassword);
+    assert.equal((await request('/v1/database')).activeType, 'mariadb');
   });
 
   await check('MariaDB: socio creato dalla UI persiste dopo riapertura', async () => {
     await nav('members');
-    await button('Add Member').click();
+    // First visit to the members of a new association: the privacy notice, acknowledged once per association.
+    await expect(page.getByTestId('privacy-notice')).toBeVisible();
+    await page.getByTestId('privacy-notice-check').check();
+    await page.getByTestId('privacy-notice-confirm').click();
+    await expect(page.getByTestId('privacy-notice')).toBeHidden();
+    await button('members.addMember').click();
     const modal = page.locator('.modal.show');
     await expect(modal).toBeVisible();
     await modal.locator('[name=firstName]').fill('Marta');
@@ -199,11 +227,12 @@ async function main() {
     await openDatabaseSettings();
     await expect(page.locator('.jl-content .badge').filter({ hasText: t('databaseUi.activeRemote') })).toBeVisible();
     await page.locator('#useRemoteDb').uncheck();
-    await button('Save Database Settings').click();
+    await button('settings.saveDatabaseSettings').click();
     await expect(page.locator('.jl-content .alert-success')).toContainText(t('databaseUi.saved'));
     await reopen();
+    await signIn(api, local.id, 'admin', 'Local-Only-Password42!');
     assert.equal((await request('/v1/database')).activeType, 'sqlite');
-    const names = (await request('/associations')).map(a => a.name);
+    const names = (await request('/auth/associations')).map(a => a.name);
     assert.deepEqual(names, [local.name]);
     await page.evaluate(assoc => localStorage.setItem('associago_associations_list', JSON.stringify([{ id: assoc.id, nome: assoc.name, email: assoc.email, tipo: assoc.type }])), local);
     await page.reload();

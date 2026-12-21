@@ -3,10 +3,14 @@ import { useForm } from 'react-hook-form';
 import { associago } from '../api';
 import { useTranslation } from 'react-i18next';
 import { translateVoteError } from '../utils/assemblyVoting';
+import { notify } from '../feedback';
+import ErrorSummary from './ErrorSummary';
 
 const AssemblyMotionForm = ({ assemblyId, motion, onSuccess, onCancel }) => {
   const { t } = useTranslation();
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+  const { register, handleSubmit, formState: { errors, isSubmitting, submitCount } } = useForm({
+    mode: 'onBlur', // DS-FRM-002: validate on leaving the field and on submit
+    shouldFocusError: false, // ErrorSummary takes the focus (DS-FRM-003)
     defaultValues: {
       title: motion?.title || '',
       description: motion?.description || '',
@@ -33,25 +37,26 @@ const AssemblyMotionForm = ({ assemblyId, motion, onSuccess, onCancel }) => {
       onSuccess();
     } catch (error) {
       console.error('Error saving motion:', error);
-      alert(t('Error saving motion') + ': ' + translateVoteError(t, error.message));
+      notify.error(t('assemblies.errorSavingMotion') + ': ' + translateVoteError(t, error.message));
     }
   };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="p-2">
+      <ErrorSummary errors={errors} submitCount={submitCount} />
       <div className="mb-3">
-        <label className="form-label" htmlFor="motion-title">{t('Title')}</label>
+        <label className="form-label ag-required" htmlFor="motion-title">{t('common.title')}</label>
         <input
-          id="motion-title"
+          id="motion-title" aria-required="true"
           aria-invalid={errors.title ? 'true' : 'false'}
-          {...register('title', { required: t('Title is required') })}
+          {...register('title', { required: t('assemblies.titleIsRequired') })}
           className="form-control"
         />
         {errors.title && <span className="text-danger small">{errors.title.message}</span>}
       </div>
 
       <div className="mb-3">
-        <label className="form-label" htmlFor="motion-description">{t('Description')}</label>
+        <label className="form-label" htmlFor="motion-description">{t('common.description')}</label>
         <textarea
           id="motion-description"
           {...register('description')}
@@ -62,16 +67,16 @@ const AssemblyMotionForm = ({ assemblyId, motion, onSuccess, onCancel }) => {
 
       <div className="row g-3 mb-3">
         <div className="col-md-6">
-          <label className="form-label" htmlFor="motion-votingType">{t('Voting Type')}</label>
+          <label className="form-label" htmlFor="motion-votingType">{t('assemblies.votingType')}</label>
           <select id="motion-votingType" {...register('votingType')} className="form-select">
-            <option value="SIMPLE">{t('Simple Majority')}</option>
-            <option value="QUALIFIED">{t('Qualified Majority')}</option>
-            <option value="UNANIMITY">{t('Unanimity')}</option>
-            <option value="CONSULTATIVE">{t('Consultative')}</option>
+            <option value="SIMPLE">{t('assemblies.simpleMajority')}</option>
+            <option value="QUALIFIED">{t('assemblies.qualifiedMajority')}</option>
+            <option value="UNANIMITY">{t('assemblies.unanimity')}</option>
+            <option value="CONSULTATIVE">{t('assemblies.consultative')}</option>
           </select>
         </div>
         <div className="col-md-6">
-          <label className="form-label" htmlFor="motion-orderNumber">{t('Order Number')}</label>
+          <label className="form-label" htmlFor="motion-orderNumber">{t('assemblies.orderNumber')}</label>
           <input
             id="motion-orderNumber"
             min="1"
@@ -90,12 +95,12 @@ const AssemblyMotionForm = ({ assemblyId, motion, onSuccess, onCancel }) => {
           id="motion-planned"
         />
         <label className="form-check-label" htmlFor="motion-planned">
-          {t('Planned (on agenda)')}
+          {t('assemblies.plannedOnAgenda')}
         </label>
       </div>
 
       <div className="mb-3">
-        <label className="form-label" htmlFor="motion-notes">{t('Notes')}</label>
+        <label className="form-label" htmlFor="motion-notes">{t('common.notes')}</label>
         <textarea
           id="motion-notes"
           {...register('notes')}
@@ -106,10 +111,10 @@ const AssemblyMotionForm = ({ assemblyId, motion, onSuccess, onCancel }) => {
 
       <div className="d-flex justify-content-end gap-2 mt-4">
         <button type="button" onClick={onCancel} className="btn btn-secondary">
-          {t('Cancel')}
+          {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">
-          {isSubmitting ? t('Saving...') : t('Save Motion')}
+          {isSubmitting ? t('common.saving') : t('assemblies.saveMotion')}
         </button>
       </div>
     </form>

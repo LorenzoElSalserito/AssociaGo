@@ -1,4 +1,4 @@
-# 16. Firme Istituzionali
+# 16. Firme istituzionali
 
 Le firme si gestiscono in **Impostazioni › Firme**. Ci sono tre schede, una per ruolo: **Presidente**, **Segretario** e **Tesoriere**.
 
@@ -27,6 +27,6 @@ Le firme salvate qui vengono stampate nei PDF: l'immagine, ridimensionata senza 
 - **Attestati**: i ruoli scelti nella scheda **Firmatari** del modello.
 - **Verbali di assemblea**: Presidente e Segretario. L'immagine compare solo se il nome indicato nell'assemblea coincide con quello della firma; altrimenti resta la riga vuota per la firma a mano.
 
-Se per un ruolo non c'è una firma salvata, il PDF usa il nome indicato nell'**Organigramma** (Impostazioni › Profilo Associazione) e lascia la riga vuota. Anche un'immagine illeggibile viene ignorata senza bloccare il documento.
+Se per un ruolo non c'è una firma salvata, il PDF usa il nome indicato nell'**Organigramma** (Impostazioni › Profilo associazione) e lascia la riga vuota. Anche un'immagine illeggibile viene ignorata senza bloccare il documento.
 
 > Le firme sono immagini: non hanno valore di firma digitale qualificata (eIDAS). Per i documenti che la richiedono usa uno strumento di firma elettronica certificata.

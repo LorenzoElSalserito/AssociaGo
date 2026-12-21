@@ -59,6 +59,19 @@ public class MembershipController {
         return ResponseEntity.ok(membershipService.renewMembership(id, newExpirationDate));
     }
 
+    /** Body: {status: RESIGNED|EXCLUDED|DECEASED, exitDate: yyyy-mm-dd, exitReason}. */
+    @PostMapping("/{id}/cease")
+    public UserAssociation cease(@PathVariable Long id, @RequestBody java.util.Map<String, String> body) {
+        String date = body.get("exitDate");
+        return membershipService.cease(id, body.getOrDefault("status", "RESIGNED"),
+                date == null || date.isBlank() ? null : java.time.LocalDate.parse(date), body.get("exitReason"));
+    }
+
+    @PostMapping("/{id}/reinstate")
+    public UserAssociation reinstate(@PathVariable Long id) {
+        return membershipService.reinstate(id);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteMembership(@PathVariable Long id) {
         if (membershipService.findById(id).isPresent()) {

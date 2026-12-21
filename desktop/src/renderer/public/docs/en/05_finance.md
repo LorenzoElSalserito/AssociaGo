@@ -8,6 +8,7 @@ At the top of the page you find:
 - **Total Income**, **Total Expenses** and **Net Balance**;
 - a chart comparing, month by month, the current year with the previous one;
 - the **Fiscal Dashboard** panel with the **Annual Report**: a PDF with the year's income, expenses and balance.
+- in the same panel, **Movements in Excel**: every movement of the year in an .xlsx file, with a sheet of totals.
 
 ## 5.2 Recording a transaction
 
@@ -27,11 +28,11 @@ Tick **Is Membership Renewal** to link the transaction to a member. Then enter t
 
 ## 5.3 List and filters
 
-In the **Transactions** tab you can filter by type (**All Types**, Income, Expenses) and by date range, with **Start Date** and **End Date**. Press **Apply Filters** to update the list and **Clear Filters** to return to the full view.
+In the **Transactions** tab you can filter by type (**All Types**, Income, Expenses) and by date range, with **Start Date** and **End Date**; the **This month**, **Current financial year** and **Previous financial year** buttons fill in both dates in one click. Press **Apply Filters** to update the list and **Clear Filters** to return to the full view.
 
 Each row offers these actions:
 - **Edit** and **Delete**;
-- **Download Receipt**, which generates the receipt as a PDF;
+- **Download Receipt**, which generates the receipt as a PDF with the same number shown in the **No.** column (for example "Entry no. 187");
 - **Send Email**, which opens your mail program with a pre-filled message.
 
 ## 5.4 Journal entries and comparisons

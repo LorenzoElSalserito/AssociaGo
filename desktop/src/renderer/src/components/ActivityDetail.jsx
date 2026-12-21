@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Button, Table, Badge, Nav, Spinner, Dropdown } from 'react-bootstrap';
-import { ArrowLeft, Plus, Trash2, Edit, MoreVertical, DollarSign, Users, Clock, User, Download, Award, Upload } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Edit, Euro, Users, Clock, User, Download, Award, Upload, Ticket, FileSpreadsheet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import CsvImporter from './CsvImporter';
 import { CouponBadge } from './CouponField';
 import { translateActivityCategory, translateCompensationType, translateCostCategory, translateCertificateType } from '../utils/enumTranslations';
+import { confirmAction, notify } from '../feedback';
+import { saveBlob } from '../utils/download';
+import { formatMoney } from '../utils/format';
 
+import StatusChip from './StatusChip';
 const ActivityDetail = ({ activityId, shell, onBack }) => {
     const { t, i18n } = useTranslation();
     const [details, setDetails] = useState(null);
@@ -51,14 +55,15 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
     const handleBatchCertificates = async (templateId) => {
         try {
             await associago.certificates.batchActivity(activityId, templateId, shell.currentAssociationId);
-            alert(t('Certificates issued successfully.'));
+            notify.success(t('common.certificatesIssuedSuccessfully'));
         } catch (error) {
-            alert(error.message);
+            notify.error(error.message);
         }
     };
 
-    const handleDeleteSubResource = async (type, id) => {
-        if (!confirm(t('Are you sure?'))) return;
+    const handleDeleteSubResource = async (type, id, name) => {
+        const entity = { participant: 'activityParticipant', motion: 'assemblyMotion', document: 'assemblyDocument', cost: 'activityCost', instructor: 'activityInstructor', schedule: 'activitySchedule' }[type];
+        if (!(await confirmAction({ title: t(`confirm.${entity}.title`, { name }), message: t('confirm.cannotUndo'), confirmLabel: t(`confirm.${entity}.action`), danger: true }))) return;
         try {
             if (type === 'cost') await associago.activities.deleteCost(id);
             if (type === 'instructor') await associago.activities.deleteInstructor(id);
@@ -66,49 +71,56 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
             if (type === 'participant') await associago.activities.removeParticipant(id);
             loadData();
         } catch (error) {
-            alert(t('Error deleting item'));
+            notify.error(t('common.errorDeletingItem'));
         }
     };
 
     const handleDownloadReport = async () => {
         try {
-            const blob = await associago.reports.downloadActivityReport(activityId);
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `activity_report_${activityId}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
+            saveBlob(await associago.reports.downloadActivityReport(activityId), `activity_report_${activityId}.pdf`);
         } catch (error) {
-            alert(t('Error downloading report'));
+            notify.error(t('common.errorDownloadingReport'));
+        }
+    };
+
+    const handleDownloadSpreadsheet = async () => {
+        try {
+            saveBlob(await associago.reports.downloadActivitySpreadsheet(activityId), `activity_${activityId}.xlsx`);
+        } catch (error) {
+            notify.error(t('common.errorDownloadingReport'));
         }
     };
 
     if (loading) return <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>;
-    if (!details) return <div className="text-center p-5 text-muted">{t('Activity not found')}</div>;
+    if (!details) return <div className="text-center p-5 text-muted">{t('activities.activityNotFound')}</div>;
 
     const { activity } = details;
 
     return (
         <div className="fade-in">
             <div className="d-flex align-items-center mb-4">
-                <Button variant="link" className="p-0 me-3 text-dark" onClick={onBack}>
-                    <ArrowLeft size={24} />
+                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 me-3 text-dark" onClick={onBack}>
+                    <ArrowLeft aria-hidden="true" size={24} />
                 </Button>
                 <div>
                     <h2 className="fw-bold text-dark mb-0">{activity.name}</h2>
                     <div className="text-muted small">
                         <Badge bg="info" className="me-2">{translateActivityCategory(activity.category, t)}</Badge>
-                        {new Date(activity.startDate).toLocaleDateString(i18n.language)} - {activity.endDate ? new Date(activity.endDate).toLocaleDateString(i18n.language) : t('Ongoing')}
+                        {new Date(activity.startDate).toLocaleDateString(i18n.language)} - {activity.endDate ? new Date(activity.endDate).toLocaleDateString(i18n.language) : t('activities.ongoing')}
                     </div>
                 </div>
                 <div className="ms-auto d-flex gap-2">
+                    <Button variant="outline-secondary" onClick={() => shell.navigate('coupons', { activityId: activity.id, name: activity.name })}>
+                        <Ticket size={18} className="me-2" aria-hidden="true" /> {t('couponList.applicableLink')}
+                    </Button>
                     <Button variant="outline-secondary" onClick={handleDownloadReport}>
-                        <Download size={18} className="me-2" /> {t('Report')}
+                        <Download size={18} className="me-2" aria-hidden="true" /> {t('activities.report')}
+                    </Button>
+                    <Button variant="outline-secondary" onClick={handleDownloadSpreadsheet}>
+                        <FileSpreadsheet size={18} className="me-2" aria-hidden="true" /> {t('activities.reportSpreadsheet')}
                     </Button>
                     <Button variant="outline-primary" onClick={() => shell.openModal('activity-form', { associationId: activity.associationId, activityId: activity.id, onSuccess: loadData })}>
-                        <Edit size={18} className="me-2" /> {t('Edit')}
+                        <Edit size={18} className="me-2" /> {t('common.edit')}
                     </Button>
                 </div>
             </div>
@@ -117,34 +129,34 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Participants')}</h6>
-                            <h3 className="fw-bold mb-0">{details.activeParticipants} <span className="text-muted fs-6">/ {activity.maxParticipants || '∞'}</span></h3>
+                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('common.participants')}</p>
+                            <p className="ag-kpi-value fw-bold mb-0">{details.activeParticipants} <span className="text-muted fs-6">/ {activity.maxParticipants || '∞'}</span></p>
                         </Card.Body>
                     </Card>
                 </div>
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Revenue')}</h6>
-                            <h3 className="fw-bold text-success mb-0">€ {details.totalRevenue?.toLocaleString(i18n.language)}</h3>
+                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('common.revenue')}</p>
+                            <p className="ag-kpi-value fw-bold text-success mb-0">{formatMoney(details.totalRevenue, i18n.language)}</p>
                         </Card.Body>
                     </Card>
                 </div>
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Costs')}</h6>
-                            <h3 className="fw-bold text-danger mb-0">€ {details.totalCosts?.toLocaleString(i18n.language)}</h3>
+                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('activities.costs')}</p>
+                            <p className="ag-kpi-value fw-bold text-danger mb-0">{formatMoney(details.totalCosts, i18n.language)}</p>
                         </Card.Body>
                     </Card>
                 </div>
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Net Profit')}</h6>
-                            <h3 className={`fw-bold mb-0 ${details.netProfit >= 0 ? 'text-primary' : 'text-danger'}`}>
-                                € {details.netProfit?.toLocaleString(i18n.language)}
-                            </h3>
+                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('activities.netProfit')}</p>
+                            <p className={`ag-kpi-value fw-bold mb-0 ${details.netProfit >= 0 ? 'text-primary' : 'text-danger'}`}>
+                                {formatMoney(details.netProfit, i18n.language)}
+                            </p>
                         </Card.Body>
                     </Card>
                 </div>
@@ -153,12 +165,12 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
             <Card className="border-0 shadow-sm">
                 <Card.Header className="bg-white border-bottom-0 pt-0 px-0">
                     <Nav variant="tabs" className="px-3 pt-3" activeKey={activeTab} onSelect={k => setActiveTab(k)}>
-                        <Nav.Item><Nav.Link eventKey="participants" className="d-flex align-items-center gap-2"><Users size={18}/> {t('Participants')}</Nav.Link></Nav.Item>
-                        <Nav.Item><Nav.Link eventKey="schedules" className="d-flex align-items-center gap-2"><Clock size={18}/> {t('Schedule')}</Nav.Link></Nav.Item>
-                        <Nav.Item><Nav.Link eventKey="instructors" className="d-flex align-items-center gap-2"><User size={18}/> {t('Instructors')}</Nav.Link></Nav.Item>
-                        <Nav.Item><Nav.Link eventKey="costs" className="d-flex align-items-center gap-2"><DollarSign size={18}/> {t('Costs')}</Nav.Link></Nav.Item>
-                        <Nav.Item><Nav.Link eventKey="certificates" className="d-flex align-items-center gap-2"><Award size={18}/> {t('Certificates')}</Nav.Link></Nav.Item>
-                        <Nav.Item><Nav.Link eventKey="import" className="d-flex align-items-center gap-2"><Upload size={18}/> {t('CSV Import')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="participants" className="d-flex align-items-center gap-2"><Users size={18}/> {t('common.participants')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="schedules" className="d-flex align-items-center gap-2"><Clock size={18}/> {t('activities.schedule')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="instructors" className="d-flex align-items-center gap-2"><User size={18}/> {t('activities.instructors')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="costs" className="d-flex align-items-center gap-2"><Euro size={18}/> {t('activities.costs')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="certificates" className="d-flex align-items-center gap-2"><Award size={18}/> {t('common.certificates')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="import" className="d-flex align-items-center gap-2"><Upload size={18}/> {t('common.csvImport')}</Nav.Link></Nav.Item>
                     </Nav>
                 </Card.Header>
                 <Card.Body className="p-0">
@@ -166,11 +178,11 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                         <div>
                             <div className="p-3 text-end border-bottom">
                                 <Button size="sm" onClick={() => shell.openModal('activity-participant-form', { activityId, onSuccess: loadData })}>
-                                    <Plus size={16} className="me-1"/> {t('Add Participant')}
+                                    <Plus size={16} className="me-1"/> {t('common.addParticipant')}
                                 </Button>
                             </div>
                             <Table hover responsive className="mb-0 align-middle">
-                                <thead className="bg-light"><tr><th className="ps-4">{t('Name')}</th><th>{t('Payment')}</th><th>{t('Status')}</th><th className="text-end pe-4">{t('Actions')}</th></tr></thead>
+                                <thead className="bg-light"><tr><th className="ps-4">{t('common.name')}</th><th>{t('common.payment')}</th><th>{t('common.status')}</th><th className="text-end pe-4">{t('common.actions')}</th></tr></thead>
                                 <tbody>
                                     {participants.map(p => (
                                         <tr key={p.id}>
@@ -179,20 +191,20 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                                             </td>
                                             <td>
                                                 <Badge bg={(p.paid ?? p.isPaid) ? 'success' : 'warning'} text={(p.paid ?? p.isPaid) ? 'white' : 'dark'}>
-                                                    {(p.paid ?? p.isPaid) ? t('Paid') : t('Pending')}
+                                                    {(p.paid ?? p.isPaid) ? t('activities.paid') : t('activities.pending')}
                                                 </Badge>
                                                 {p.amountPaid > 0
-                                                    ? <span className="ms-2 small text-muted">€ {p.amountPaid}</span>
-                                                    : p.amountDue != null && <span className="ms-2 small text-muted">€ {p.amountDue}</span>}
+                                                    ? <span className="ms-2 small text-muted">{formatMoney(p.amountPaid, i18n.language)}</span>
+                                                    : p.amountDue != null && <span className="ms-2 small text-muted">{formatMoney(p.amountDue, i18n.language)}</span>}
                                                 <CouponBadge code={p.couponCode} discount={p.discountAmount} />
                                             </td>
-                                            <td><Badge bg={(p.active ?? p.isActive) !== false ? 'success' : 'secondary'}>{(p.active ?? p.isActive) !== false ? t('Active') : t('Inactive')}</Badge></td>
+                                            <td><StatusChip domain="active" value={(p.active ?? p.isActive) !== false}>{(p.active ?? p.isActive) !== false ? t('common.active') : t('common.inactive')}</StatusChip></td>
                                             <td className="text-end pe-4">
-                                                <Button variant="link" className="text-danger p-0" onClick={() => handleDeleteSubResource('participant', p.id)}><Trash2 size={16}/></Button>
+                                                <Button aria-label={t('common.delete')} title={t('common.delete')} variant="link" className="ag-icon-btn text-danger p-0" onClick={() => handleDeleteSubResource('participant', p.id, p.user ? `${p.user.firstName} ${p.user.lastName}` : `#${p.id}`)}><Trash2 aria-hidden="true" size={16}/></Button>
                                             </td>
                                         </tr>
                                     ))}
-                                    {participants.length === 0 && <tr><td colSpan="4" className="text-center py-4 text-muted">{t('No participants')}</td></tr>}
+                                    {participants.length === 0 && <tr><td colSpan="4" className="text-center py-4 text-muted">{t('common.noParticipants')}</td></tr>}
                                 </tbody>
                             </Table>
                         </div>
@@ -202,24 +214,24 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                         <div>
                             <div className="p-3 text-end border-bottom">
                                 <Button size="sm" onClick={() => shell.openModal('activity-schedule-form', { activityId, onSuccess: loadData })}>
-                                    <Plus size={16} className="me-1"/> {t('Add Schedule')}
+                                    <Plus size={16} className="me-1"/> {t('activities.addSchedule')}
                                 </Button>
                             </div>
                             <Table hover responsive className="mb-0 align-middle">
-                                <thead className="bg-light"><tr><th className="ps-4">{t('Day')}</th><th>{t('Time')}</th><th>{t('Location')}</th><th className="text-end pe-4">{t('Actions')}</th></tr></thead>
+                                <thead className="bg-light"><tr><th className="ps-4">{t('activities.day')}</th><th>{t('activities.time')}</th><th>{t('common.location')}</th><th className="text-end pe-4">{t('common.actions')}</th></tr></thead>
                                 <tbody>
                                     {schedules.map(s => (
                                         <tr key={s.id}>
-                                            <td className="ps-4">{t('Day ' + s.dayOfWeek)}</td>
+                                            <td className="ps-4">{t(`activities.weekday.${s.dayOfWeek}`)}</td>
                                             <td>{s.startTime} - {s.endTime}</td>
                                             <td>{s.location || '-'}</td>
                                             <td className="text-end pe-4">
-                                                <Button variant="link" className="text-muted p-0 me-2" onClick={() => shell.openModal('activity-schedule-form', { activityId, schedule: s, onSuccess: loadData })}><Edit size={16}/></Button>
-                                                <Button variant="link" className="text-danger p-0" onClick={() => handleDeleteSubResource('schedule', s.id)}><Trash2 size={16}/></Button>
+                                                <Button aria-label={t('common.edit')} title={t('common.edit')} variant="link" className="ag-icon-btn text-muted p-0 me-2" onClick={() => shell.openModal('activity-schedule-form', { activityId, schedule: s, onSuccess: loadData })}><Edit aria-hidden="true" size={16}/></Button>
+                                                <Button aria-label={t('common.delete')} title={t('common.delete')} variant="link" className="ag-icon-btn text-danger p-0" onClick={() => handleDeleteSubResource('schedule', s.id, `${t(`activities.weekday.${s.dayOfWeek}`)} ${s.startTime}–${s.endTime}`)}><Trash2 aria-hidden="true" size={16}/></Button>
                                             </td>
                                         </tr>
                                     ))}
-                                    {schedules.length === 0 && <tr><td colSpan="4" className="text-center py-4 text-muted">{t('No schedules')}</td></tr>}
+                                    {schedules.length === 0 && <tr><td colSpan="4" className="text-center py-4 text-muted">{t('activities.noSchedules')}</td></tr>}
                                 </tbody>
                             </Table>
                         </div>
@@ -229,24 +241,24 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                         <div>
                             <div className="p-3 text-end border-bottom">
                                 <Button size="sm" onClick={() => shell.openModal('activity-instructor-form', { activityId, onSuccess: loadData })}>
-                                    <Plus size={16} className="me-1"/> {t('Add Instructor')}
+                                    <Plus size={16} className="me-1"/> {t('activities.addInstructor')}
                                 </Button>
                             </div>
                             <Table hover responsive className="mb-0 align-middle">
-                                <thead className="bg-light"><tr><th className="ps-4">{t('Name')}</th><th>{t('Role')}</th><th>{t('Compensation')}</th><th className="text-end pe-4">{t('Actions')}</th></tr></thead>
+                                <thead className="bg-light"><tr><th className="ps-4">{t('common.name')}</th><th>{t('common.role')}</th><th>{t('activities.compensation')}</th><th className="text-end pe-4">{t('common.actions')}</th></tr></thead>
                                 <tbody>
                                     {instructors.map(i => (
                                         <tr key={i.id}>
                                             <td className="ps-4">{i.firstName} {i.lastName}</td>
                                             <td>{i.specialization}</td>
-                                            <td>€ {i.compensation} ({translateCompensationType(i.compensationType, t)})</td>
+                                            <td>{formatMoney(i.compensation, i18n.language)} ({translateCompensationType(i.compensationType, t)})</td>
                                             <td className="text-end pe-4">
-                                                <Button variant="link" className="text-muted p-0 me-2" onClick={() => shell.openModal('activity-instructor-form', { activityId, instructor: i, onSuccess: loadData })}><Edit size={16}/></Button>
-                                                <Button variant="link" className="text-danger p-0" onClick={() => handleDeleteSubResource('instructor', i.id)}><Trash2 size={16}/></Button>
+                                                <Button aria-label={t('common.edit')} title={t('common.edit')} variant="link" className="ag-icon-btn text-muted p-0 me-2" onClick={() => shell.openModal('activity-instructor-form', { activityId, instructor: i, onSuccess: loadData })}><Edit aria-hidden="true" size={16}/></Button>
+                                                <Button aria-label={t('common.delete')} title={t('common.delete')} variant="link" className="ag-icon-btn text-danger p-0" onClick={() => handleDeleteSubResource('instructor', i.id, `${i.firstName} ${i.lastName}`)}><Trash2 aria-hidden="true" size={16}/></Button>
                                             </td>
                                         </tr>
                                     ))}
-                                    {instructors.length === 0 && <tr><td colSpan="4" className="text-center py-4 text-muted">{t('No instructors')}</td></tr>}
+                                    {instructors.length === 0 && <tr><td colSpan="4" className="text-center py-4 text-muted">{t('activities.noInstructors')}</td></tr>}
                                 </tbody>
                             </Table>
                         </div>
@@ -256,24 +268,24 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                         <div>
                             <div className="p-3 text-end border-bottom">
                                 <Button size="sm" onClick={() => shell.openModal('activity-cost-form', { activityId, onSuccess: loadData })}>
-                                    <Plus size={16} className="me-1"/> {t('Add Cost')}
+                                    <Plus size={16} className="me-1"/> {t('activities.addCost')}
                                 </Button>
                             </div>
                             <Table hover responsive className="mb-0 align-middle">
-                                <thead className="bg-light"><tr><th className="ps-4">{t('Description')}</th><th>{t('Category')}</th><th>{t('Amount')}</th><th className="text-end pe-4">{t('Actions')}</th></tr></thead>
+                                <thead className="bg-light"><tr><th className="ps-4">{t('common.description')}</th><th>{t('common.category')}</th><th>{t('common.amount')}</th><th className="text-end pe-4">{t('common.actions')}</th></tr></thead>
                                 <tbody>
                                     {costs.map(c => (
                                         <tr key={c.id}>
                                             <td className="ps-4">{c.description} <small className="text-muted d-block">{new Date(c.date).toLocaleDateString(i18n.language)}</small></td>
                                             <td><Badge bg="light" text="dark" className="border">{translateCostCategory(c.category, t)}</Badge></td>
-                                            <td className="text-danger">-€ {c.amount}</td>
+                                            <td className="text-danger">{formatMoney(-c.amount, i18n.language)}</td>
                                             <td className="text-end pe-4">
-                                                <Button variant="link" className="text-muted p-0 me-2" onClick={() => shell.openModal('activity-cost-form', { activityId, cost: c, onSuccess: loadData })}><Edit size={16}/></Button>
-                                                <Button variant="link" className="text-danger p-0" onClick={() => handleDeleteSubResource('cost', c.id)}><Trash2 size={16}/></Button>
+                                                <Button aria-label={t('common.edit')} title={t('common.edit')} variant="link" className="ag-icon-btn text-muted p-0 me-2" onClick={() => shell.openModal('activity-cost-form', { activityId, cost: c, onSuccess: loadData })}><Edit aria-hidden="true" size={16}/></Button>
+                                                <Button aria-label={t('common.delete')} title={t('common.delete')} variant="link" className="ag-icon-btn text-danger p-0" onClick={() => handleDeleteSubResource('cost', c.id, c.description)}><Trash2 aria-hidden="true" size={16}/></Button>
                                             </td>
                                         </tr>
                                     ))}
-                                    {costs.length === 0 && <tr><td colSpan="4" className="text-center py-4 text-muted">{t('No costs')}</td></tr>}
+                                    {costs.length === 0 && <tr><td colSpan="4" className="text-center py-4 text-muted">{t('activities.noCosts')}</td></tr>}
                                 </tbody>
                             </Table>
                         </div>
@@ -283,9 +295,9 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                         <div className="p-3">
                             <Card className="border-0 bg-light">
                                 <Card.Body>
-                                    <h6 className="mb-3">{t('Batch certificate issuance')}</h6>
+                                    <h2 className="h6 mb-3">{t('activities.batchCertificateIssuance')}</h2>
                                     <Table responsive hover size="sm" className="mb-0">
-                                        <thead><tr><th>{t('Template')}</th><th>{t('Type')}</th><th className="text-end">{t('Actions')}</th></tr></thead>
+                                        <thead><tr><th>{t('common.template')}</th><th>{t('common.type')}</th><th className="text-end">{t('common.actions')}</th></tr></thead>
                                         <tbody>
                                             {certificateTemplates.map((template) => (
                                                 <tr key={template.id}>
@@ -293,12 +305,12 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                                                     <td>{translateCertificateType(template.type, t)}</td>
                                                     <td className="text-end">
                                                         <Button size="sm" onClick={() => handleBatchCertificates(template.id)}>
-                                                            <Award size={14} className="me-2" />{t('Issue Batch')}
+                                                            <Award size={14} className="me-2" />{t('common.issueBatch')}
                                                         </Button>
                                                     </td>
                                                 </tr>
                                             ))}
-                                            {certificateTemplates.length === 0 && <tr><td colSpan="3" className="text-center py-4 text-muted">{t('No certificate templates available')}</td></tr>}
+                                            {certificateTemplates.length === 0 && <tr><td colSpan="3" className="text-center py-4 text-muted">{t('common.noCertificateTemplatesAvailable')}</td></tr>}
                                         </tbody>
                                     </Table>
                                 </Card.Body>
@@ -309,7 +321,7 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                     {activeTab === 'import' && (
                         <div className="p-3">
                             <CsvImporter
-                                title={t('Activity Participants CSV Import')}
+                                title={t('activities.activityParticipantsCsvImport')}
                                 onPreview={(file) => associago.csvImport.previewActivityParticipants(file, shell.currentAssociationId, activityId)}
                                 onConfirm={(importId) => associago.csvImport.confirmImport(importId)}
                             />

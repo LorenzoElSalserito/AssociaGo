@@ -1,44 +1,45 @@
-# 5. Finanze e Contabilità
+# 5. Finanze e contabilità
 
 La sezione **Finanze** contiene le entrate, le uscite e i documenti fiscali dell'associazione.
 
 ## 5.1 Riepilogo
 
 In cima alla pagina trovi:
-- **Entrate Totali**, **Uscite Totali** e **Saldo Netto**;
+- **Entrate totali**, **Uscite totali** e **Saldo netto**;
 - un grafico che confronta, mese per mese, l'anno in corso con quello precedente;
-- il pannello **Documenti Fiscali** con il **Report Annuale**: un PDF con entrate, uscite e saldo dell'anno.
+- il pannello **Documenti fiscali** con il **Report annuale**: un PDF con entrate, uscite e saldo dell'anno.
+- nello stesso pannello, **Movimenti in Excel**: tutti i movimenti dell'anno in un file .xlsx, con un foglio di riepilogo dei totali.
 
-## 5.2 Registrare una transazione
+## 5.2 Registrare un movimento
 
-Premi **Nuova Transazione** e compila:
+Premi **Nuovo movimento** e compila:
 - **Tipo**: Entrate o Uscite;
 - **Importo**, **Data** e **Descrizione**;
 - **Categoria**: un testo libero, per esempio "Quote", "Affitto" o "Utenze";
-- **Metodo di Pagamento**: uno dei metodi configurati in Impostazioni › Finanze.
+- **Metodo di pagamento**: uno dei metodi configurati in Impostazioni › Finanze.
 
 Se il metodo prevede una commissione, la tabella la mostra nella colonna **Comm.**
 
 ### Rinnovo quota
-Spunta **È un Rinnovo Quota** per collegare il movimento a un socio. Indica poi il **Socio**, il **Periodo** (Mensile, Semestrale, Annuale) e l'**Anno**.
+Spunta **È un rinnovo quota** per collegare il movimento a un socio. Indica poi il **Socio**, il **Periodo** (Mensile, Semestrale, Annuale) e l'**Anno**.
 
 ### Affitto
-**Registra Affitto** apre il modulo già compilato come uscita della categoria affitto.
+**Registra affitto** apre il modulo già compilato come uscita della categoria affitto.
 
 ## 5.3 Elenco e filtri
 
-Nella scheda **Transazioni** puoi filtrare per tipo (**Tutti i Tipi**, Entrate, Uscite) e per intervallo di date, con **Data Inizio** e **Data Fine**. Premi **Applica Filtri** per aggiornare l'elenco e **Pulisci Filtri** per tornare alla vista completa.
+Nella scheda **Movimenti** puoi filtrare per tipo (**Tutti i tipi**, Entrate, Uscite) e per intervallo di date, con **Data inizio** e **Data fine**; i pulsanti **Questo mese**, **Esercizio corrente** ed **Esercizio precedente** compilano le due date in un clic. Premi **Applica filtri** per aggiornare l'elenco e **Pulisci filtri** per tornare alla vista completa.
 
 Ogni riga offre queste azioni:
 - **Modifica** ed **Elimina**;
-- **Scarica Ricevuta**, che genera la ricevuta in PDF;
-- **Invia Email**, che apre il programma di posta con un messaggio già compilato.
+- **Scarica ricevuta**, che genera la ricevuta in PDF con lo stesso numero mostrato nella colonna **N.** (ad esempio «Movimento n. 187»);
+- **Invia email**, che apre il programma di posta con un messaggio già compilato.
 
 ## 5.4 Registrazioni contabili e confronti
 
-- **Registrazioni Contabili** mostra la prima nota in partita doppia: conto, dare e avere.
-- **Confronto Personalizzato** confronta due anni a scelta. **Esporta PDF Confronto** salva il risultato in PDF.
-- **Esporta Report PDF**, in cima alla pagina, scarica il report dell'anno corrente.
+- **Registrazioni contabili** mostra la prima nota in partita doppia: conto, dare e avere.
+- **Confronto personalizzato** confronta due anni a scelta. **Esporta PDF confronto** salva il risultato in PDF.
+- **Esporta report PDF**, in cima alla pagina, scarica il report dell'anno corrente.
 
 ## 5.5 Metodi di pagamento
 

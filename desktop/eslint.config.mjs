@@ -2,6 +2,23 @@ import reactPlugin from 'eslint-plugin-react'
 import reactHooksPlugin from 'eslint-plugin-react-hooks'
 import reactRefreshPlugin from 'eslint-plugin-react-refresh'
 
+// The globals each environment really provides. no-undef catches a helper used without its import or a
+// misspelt name before it becomes a ReferenceError on one code path at run time.
+const shared = Object.fromEntries([
+  'console', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'queueMicrotask', 'structuredClone',
+  'URL', 'URLSearchParams', 'AbortController', 'AbortSignal', 'TextEncoder', 'TextDecoder', 'fetch', 'Response',
+  'Request', 'Headers', 'FormData', 'Blob', 'Intl', 'performance', 'globalThis'
+].map(name => [name, 'readonly']))
+const browserGlobals = Object.fromEntries([
+  'window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'location', 'history', 'FileReader', 'File',
+  'confirm', 'alert', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle', 'matchMedia', 'CSS',
+  'Event', 'CustomEvent', 'KeyboardEvent', 'ResizeObserver', 'MutationObserver', 'IntersectionObserver',
+  'HTMLElement', 'Node', 'DOMParser', 'Image', 'innerWidth', 'innerHeight', 'process'
+].map(name => [name, 'readonly']))
+const nodeGlobals = Object.fromEntries([
+  'require', 'module', 'exports', '__dirname', '__filename', 'Buffer', 'process', 'setImmediate', 'clearImmediate'
+].map(name => [name, 'readonly']))
+
 export default [
   {
     ignores: ['**/node_modules/**', '**/dist/**', '**/dist-electron/**', '**/out/**']
@@ -18,25 +35,7 @@ export default [
           jsx: true
         }
       },
-      globals: {
-        window: 'readonly',
-        document: 'readonly',
-        localStorage: 'readonly',
-        navigator: 'readonly',
-        fetch: 'readonly',
-        FormData: 'readonly',
-        URLSearchParams: 'readonly',
-        URL: 'readonly',
-        Blob: 'readonly',
-        AbortSignal: 'readonly',
-        FileReader: 'readonly',
-        setTimeout: 'readonly',
-        clearTimeout: 'readonly',
-        confirm: 'readonly',
-        alert: 'readonly',
-        console: 'readonly',
-        process: 'readonly'
-      }
+      globals: { ...shared, ...browserGlobals }
     },
     plugins: {
       react: reactPlugin,
@@ -45,6 +44,7 @@ export default [
     },
     rules: {
       'no-unused-vars': 'off',
+      'no-undef': 'error',
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'off',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
@@ -55,5 +55,10 @@ export default [
         version: 'detect'
       }
     }
+  },
+  {
+    // Electron main process, preload, build scripts, tests and tool configs run in Node.
+    files: ['src/main/**', 'src/preload/**', 'scripts/**', 'test/**', 'e2e/**', '*.{js,cjs,mjs}'],
+    languageOptions: { globals: { ...shared, ...nodeGlobals } }
   }
 ]

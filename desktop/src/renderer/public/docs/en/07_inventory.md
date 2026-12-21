@@ -1,6 +1,6 @@
 # 7. Inventory Management
 
-Open **Inventory** from the **Activities** group of the sidebar. Here you record the association's assets and equipment and loans to members.
+Open **Inventory** from the **Administration** group of the sidebar. Here you record the association's assets and equipment and loans to members.
 
 ## 7.1 Item list
 
@@ -20,7 +20,7 @@ Press **Add Item** and fill in:
 - **Category**: free text, you choose the categories.
 - **Quantity** and **Location**.
 - **Acquisition Method**: Purchase, Donation, Loan or Unknown.
-- **Assigned To (User ID)**: optional, you enter the ID number, not the name.
+- **Assigned to**: optional, pick a person of the association from the list.
 - **Current Value** and **Depreciation Years**, optional.
 - **Condition**: New, Good, Fair, Poor or Broken.
 - **Status**: Available, In Use, Loaned, Lost or Disposed.

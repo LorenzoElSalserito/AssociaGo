@@ -1,5 +1,6 @@
 package com.associago.event;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.coupon.Coupon;
 import com.associago.coupon.CouponService;
 import com.associago.event.repository.EventParticipantRepository;
@@ -41,8 +42,9 @@ public class EventService {
 
     // --- CRUD ---
 
-    public Iterable<Event> getAllEvents() {
-        return eventRepository.findAll();
+    /** Events of one association only (S-05). */
+    public Iterable<Event> getAllEvents(Long associationId) {
+        return eventRepository.findByAssociationId(associationId);
     }
 
     public Optional<Event> getEventById(Long id) {
@@ -88,7 +90,7 @@ public class EventService {
             }
 
             return updatedEvent;
-        }).orElseThrow(() -> new RuntimeException("Event not found"));
+        }).orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -167,7 +169,7 @@ public class EventService {
     public EventParticipant checkInParticipant(Long eventId, Long participantId) {
         EventParticipant p = findEventParticipant(eventId, participantId);
         if ("CANCELLED".equals(p.getStatus())) {
-            throw new IllegalArgumentException("Cancelled participants cannot check in");
+            throw new LocalizedException("error.event.cancelledCheckIn");
         }
         p.setStatus("CHECKED_IN");
         p.setCheckInTime(LocalDateTime.now());
@@ -187,7 +189,7 @@ public class EventService {
     @Transactional
     public EventParticipant updatePaymentStatus(Long eventId, Long participantId, String paymentStatus) {
         if (paymentStatus == null || !PAYMENT_STATUSES.contains(paymentStatus)) {
-            throw new IllegalArgumentException("Invalid payment status: " + paymentStatus);
+            throw new LocalizedException("error.event.invalidPaymentStatus");
         }
         EventParticipant p = findEventParticipant(eventId, participantId);
         p.setPaymentStatus(paymentStatus);
@@ -218,7 +220,7 @@ public class EventService {
 
     public EventSummaryDTO getEventSummary(Long id) {
         Event event = eventRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Event not found"));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
         
         List<EventParticipant> allParticipants = participantRepository.findByEventId(id);
         List<EventParticipant> participants = allParticipants.stream()

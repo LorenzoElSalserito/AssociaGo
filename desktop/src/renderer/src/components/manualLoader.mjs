@@ -1,4 +1,5 @@
-const SUPPORTED_LANGUAGES = new Set(['de', 'en', 'es', 'fr', 'it']);
+// The languages that have the full manual (the same as the interface, languages.js).
+const SUPPORTED_LANGUAGES = new Set(['de', 'en', 'es', 'fr', 'it', 'nl', 'pl', 'pt']);
 
 export const getManualLanguages = (language) => {
     const normalized = String(language || 'it').toLowerCase().split('-')[0];

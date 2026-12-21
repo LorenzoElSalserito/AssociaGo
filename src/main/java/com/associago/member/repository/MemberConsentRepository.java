@@ -8,6 +8,6 @@ import java.util.List;
 
 @Repository
 public interface MemberConsentRepository extends JpaRepository<MemberConsent, Long> {
-    List<MemberConsent> findByMemberIdAndAssociationId(Long memberId, Long associationId);
+    List<MemberConsent> findByUserIdAndAssociationId(Long userId, Long associationId);
     List<MemberConsent> findByAssociationId(Long associationId);
 }

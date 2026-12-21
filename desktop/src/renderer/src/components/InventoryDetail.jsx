@@ -3,6 +3,11 @@ import { Card, Button, Table, Badge, Nav, Spinner } from 'react-bootstrap';
 import { ArrowLeft, Plus, Edit, Trash2, RefreshCw, History } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
+import { confirmAction, notify } from '../feedback';
+
+import StatusChip from './StatusChip';
+// The same labels as the condition options of the inventory form.
+const CONDITION_KEYS = { NEW: 'inventory.new', GOOD: 'inventory.good', FAIR: 'inventory.fair', POOR: 'inventory.poor', BROKEN: 'inventory.broken' };
 
 const InventoryDetail = ({ itemId, shell, onBack }) => {
     const { t, i18n } = useTranslation();
@@ -32,23 +37,23 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
     };
 
     const handleReturnLoan = async (loanId) => {
-        if (!confirm(t('Confirm return of item?'))) return;
+        if (!(await confirmAction({ title: t('confirm.loanReturn.title', { name: item?.name }), confirmLabel: t('confirm.loanReturn.action') }))) return;
         try {
             await associago.inventory.returnLoan(loanId);
             loadData();
         } catch (error) {
-            alert(t('Error returning item'));
+            notify.error(t('inventory.errorReturningItem'));
         }
     };
 
     if (loading) return <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>;
-    if (!item) return <div className="text-center p-5 text-muted">{t('Item not found')}</div>;
+    if (!item) return <div className="text-center p-5 text-muted">{t('inventory.itemNotFound')}</div>;
 
     return (
         <div className="fade-in">
             <div className="d-flex align-items-center mb-4">
-                <Button variant="link" className="p-0 me-3 text-dark" onClick={onBack}>
-                    <ArrowLeft size={24} />
+                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 me-3 text-dark" onClick={onBack}>
+                    <ArrowLeft aria-hidden="true" size={24} />
                 </Button>
                 <div>
                     <h2 className="fw-bold text-dark mb-0">{item.name}</h2>
@@ -59,7 +64,7 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
                 </div>
                 <div className="ms-auto">
                     <Button variant="outline-primary" className="me-2" onClick={() => shell.openModal('inventory-form', { associationId: item.associationId, itemId: item.id, onSuccess: loadData })}>
-                        <Edit size={18} className="me-2" /> {t('Edit')}
+                        <Edit size={18} className="me-2" /> {t('common.edit')}
                     </Button>
                 </div>
             </div>
@@ -68,7 +73,7 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Quantity')}</h6>
+                            <h6 className="text-muted text-uppercase small fw-bold">{t('inventory.quantity')}</h6>
                             <h3 className="fw-bold mb-0">{item.quantity}</h3>
                         </Card.Body>
                     </Card>
@@ -76,18 +81,16 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Condition')}</h6>
-                            <h3 className="fw-bold mb-0 text-primary">{t(item.condition)}</h3>
+                            <h6 className="text-muted text-uppercase small fw-bold">{t('inventory.condition')}</h6>
+                            <h3 className="fw-bold mb-0 text-primary">{CONDITION_KEYS[item.condition] ? t(CONDITION_KEYS[item.condition]) : item.condition}</h3>
                         </Card.Body>
                     </Card>
                 </div>
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Status')}</h6>
-                            <Badge bg={item.status === 'AVAILABLE' ? 'success' : 'warning'} className="fs-6">
-                                {t(item.status)}
-                            </Badge>
+                            <h6 className="text-muted text-uppercase small fw-bold">{t('common.status')}</h6>
+                            <StatusChip domain="item" value={item.status}>{t(`statusCode.${item.status}`, { defaultValue: item.status })}</StatusChip>
                         </Card.Body>
                     </Card>
                 </div>
@@ -96,7 +99,7 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
             <Card className="border-0 shadow-sm">
                 <Card.Header className="bg-white border-bottom-0 pt-0 px-0">
                     <Nav variant="tabs" className="px-3 pt-3" activeKey={activeTab} onSelect={k => setActiveTab(k)}>
-                        <Nav.Item><Nav.Link eventKey="loans" className="d-flex align-items-center gap-2"><History size={18}/> {t('Loans History')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="loans" className="d-flex align-items-center gap-2"><History size={18}/> {t('inventory.loansHistory')}</Nav.Link></Nav.Item>
                     </Nav>
                 </Card.Header>
                 <Card.Body className="p-0">
@@ -104,17 +107,17 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
                         <div>
                             <div className="p-3 text-end border-bottom">
                                 <Button size="sm" onClick={() => shell.openModal('inventory-loan-form', { itemId, onSuccess: loadData })}>
-                                    <Plus size={16} className="me-1"/> {t('Register Loan')}
+                                    <Plus size={16} className="me-1"/> {t('inventory.registerLoan')}
                                 </Button>
                             </div>
                             <Table hover responsive className="mb-0 align-middle">
                                 <thead className="bg-light">
                                     <tr>
-                                        <th className="ps-4">{t('Member ID')}</th>
-                                        <th>{t('Loan Date')}</th>
-                                        <th>{t('Return Date')}</th>
-                                        <th>{t('Status')}</th>
-                                        <th className="text-end pe-4">{t('Actions')}</th>
+                                        <th className="ps-4">{t('inventory.memberId')}</th>
+                                        <th>{t('inventory.loanDate')}</th>
+                                        <th>{t('inventory.returnDate')}</th>
+                                        <th>{t('common.status')}</th>
+                                        <th className="text-end pe-4">{t('common.actions')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -124,20 +127,18 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
                                             <td>{new Date(l.loanDate).toLocaleDateString(i18n.language)}</td>
                                             <td>{l.actualReturnDate ? new Date(l.actualReturnDate).toLocaleDateString(i18n.language) : (l.expectedReturnDate ? new Date(l.expectedReturnDate).toLocaleDateString(i18n.language) + ' ' + t('inventoryLoan.expectedSuffix') : '-')}</td>
                                             <td>
-                                                <Badge bg={l.status === 'ACTIVE' ? 'warning' : 'success'} text={l.status === 'ACTIVE' ? 'dark' : 'white'}>
-                                                    {t(l.status)}
-                                                </Badge>
+                                                <StatusChip domain="loan" value={l.status}>{t(`statusCode.${l.status}`, { defaultValue: l.status })}</StatusChip>
                                             </td>
                                             <td className="text-end pe-4">
                                                 {l.status === 'ACTIVE' && (
                                                     <Button variant="outline-success" size="sm" onClick={() => handleReturnLoan(l.id)}>
-                                                        <RefreshCw size={14} className="me-1"/> {t('Return')}
+                                                        <RefreshCw size={14} className="me-1"/> {t('inventory.return')}
                                                     </Button>
                                                 )}
                                             </td>
                                         </tr>
                                     ))}
-                                    {loans.length === 0 && <tr><td colSpan="5" className="text-center py-4 text-muted">{t('No loans history')}</td></tr>}
+                                    {loans.length === 0 && <tr><td colSpan="5" className="text-center py-4 text-muted">{t('inventory.noLoansHistory')}</td></tr>}
                                 </tbody>
                             </Table>
                         </div>

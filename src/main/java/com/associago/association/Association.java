@@ -26,6 +26,7 @@ public class Association {
     private String email;
 
     @Column(name = "password")
+    @com.fasterxml.jackson.annotation.JsonIgnore // never in API responses (S-04): entity is nested in memberships
     private String password; // Hashed master password
 
     @Column(name = "tax_code")
@@ -82,11 +83,15 @@ public class Association {
     @Column(name = "is_active")
     private boolean isActive = true;
 
+    /** Set when the association is archived (S-03): it leaves the lists, its data stay. */
+    @Column(name = "archived_at")
+    private java.time.LocalDateTime archivedAt;
+
     @Column(name = "membership_number_format")
     private String membershipNumberFormat = "YYYY-####";
 
     @Column(name = "base_membership_fee")
-    private Double baseMembershipFee = 0.0;
+    private java.math.BigDecimal baseMembershipFee = java.math.BigDecimal.ZERO;
 
     // --- Remote Database Config ---
     @Column(name = "use_remote_db")
@@ -108,6 +113,8 @@ public class Association {
     private String dbUser;
 
     @Column(name = "db_password")
+    @com.fasterxml.jackson.annotation.JsonIgnore // never in API responses (S-04)
+    @Convert(converter = com.associago.shared.secret.SecretAttributeConverter.class) // encrypted at rest (ADR-017)
     private String dbPassword;
 
     @Column(name = "db_ssl")
@@ -211,12 +218,15 @@ public class Association {
 
     public boolean isActive() { return isActive; }
     public void setActive(boolean active) { isActive = active; }
+    public java.time.LocalDateTime getArchivedAt() { return archivedAt; }
+    public void setArchivedAt(java.time.LocalDateTime archivedAt) { this.archivedAt = archivedAt; }
+    public boolean isArchived() { return archivedAt != null; }
 
     public String getMembershipNumberFormat() { return membershipNumberFormat; }
     public void setMembershipNumberFormat(String membershipNumberFormat) { this.membershipNumberFormat = membershipNumberFormat; }
 
-    public Double getBaseMembershipFee() { return baseMembershipFee; }
-    public void setBaseMembershipFee(Double baseMembershipFee) { this.baseMembershipFee = baseMembershipFee; }
+    public java.math.BigDecimal getBaseMembershipFee() { return baseMembershipFee; }
+    public void setBaseMembershipFee(java.math.BigDecimal baseMembershipFee) { this.baseMembershipFee = baseMembershipFee; }
 
     public boolean isUseRemoteDb() { return useRemoteDb; }
     public void setUseRemoteDb(boolean useRemoteDb) { this.useRemoteDb = useRemoteDb; }

@@ -18,6 +18,7 @@ import com.associago.finance.TransactionType;
 import com.associago.member.Member;
 import com.associago.shared.SignatureResolver;
 import com.associago.shared.i18n.Messages;
+import com.associago.shared.pdf.PdfDocument;
 import com.associago.shared.pdf.PdfText;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -37,8 +38,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
-import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -225,12 +224,15 @@ class PdfGenerationTests {
     }
 
     @Test
-    void sanitizerKeepsWinAnsiAndNeverBreaksPdfGeneration() throws Exception {
-        String hostile = "“Zoë” O’Brien – ½ 😀👨‍👩‍👧 Łukasz Dvořák 日本 €\tfine​";
+    void sanitizerKeepsUnicodeLettersAndNeverBreaksPdfGeneration() throws Exception {
+        String hostile = "“Zoë” O’Brien – ½ 😀👨‍👩‍👧 Łukasz Dvořák Ελένη Ольга 日本 €\tfine​";
         String safe = PdfText.sanitize(hostile);
-        assertThat(safe).contains("“Zoë” O’Brien – ½", "€", "Lukasz", "Dvorák", "??", " fine").doesNotContain("😀", "\t", " ", "​");
-        PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
-        assertThatCode(() -> font.encode(safe)).doesNotThrowAnyException();
+        assertThat(safe).contains("“Zoë” O’Brien – ½", "€", "Łukasz", "Dvořák", "Ελένη", "Ольга", "??", " fine")
+                .doesNotContain("😀", "\t", " ", "​");
+        try (PdfDocument pdf = new PdfDocument(PDRectangle.A4, null)) {
+            assertThatCode(() -> pdf.line(safe, pdf.regular, 12)).doesNotThrowAnyException();
+            assertThatCode(() -> pdf.line(safe, pdf.italic, 12)).doesNotThrowAnyException();
+        }
         assertThat(PdfText.sanitize(null)).isEmpty();
 
         Member member = member();
@@ -238,7 +240,7 @@ class PdfGenerationTests {
         member.setLastName("Łukasz\nO’Brien");
         for (Locale locale : Messages.SUPPORTED_LOCALES) {
             String card = text(reports.generateMembershipCard(member, association(), locale));
-            assertThat(card).contains("“Zoë” Lukasz O’Brien");
+            assertThat(card).contains("“Zoë” Łukasz O’Brien");
         }
     }
 

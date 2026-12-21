@@ -1,6 +1,6 @@
 # 7. Inventarverwaltung
 
-Öffnen Sie **Inventar** in der Gruppe **Aktivitäten** der Seitenleiste. Hier erfassen Sie die Güter und die Ausrüstung des Vereins sowie die Ausleihen an Mitglieder.
+Öffnen Sie **Inventar** in der Gruppe **Verwaltung** der Seitenleiste. Hier erfassen Sie die Güter und die Ausrüstung des Vereins sowie die Ausleihen an Mitglieder.
 
 ## 7.1 Gegenstandsliste
 
@@ -20,7 +20,7 @@ Klicken Sie auf **Gegenstand hinzufügen** und füllen Sie aus:
 - **Kategorie**: freier Text, die Kategorien legen Sie selbst fest.
 - **Menge** und **Ort**.
 - **Erwerbsmethode**: Kauf, Spende, Leihgabe oder Unbekannt.
-- **Zugewiesen an (Benutzer-ID)**: optional; eingegeben wird die Kennnummer, nicht der Name.
+- **Zugewiesen an**: optional; wählen Sie eine Person des Vereins aus der Liste.
 - **Aktueller Wert** und **Abschreibungsjahre**, optional.
 - **Zustand**: Neu, Gut, Mittel, Schlecht oder Defekt.
 - **Status**: Verfügbar, In Gebrauch, Verliehen, Verloren oder Entsorgt.
@@ -31,7 +31,7 @@ Zustand und Status sind unabhängig voneinander: Der Zustand beschreibt die phys
 ### Kauf
 Bei **Kauf** erscheinen **Kaufpreis** und **Kaufdatum**. Beim Anlegen erfasst AssociaGo, wenn der Preis größer als null ist, automatisch eine Ausgabe in Finanzen mit diesem Betrag und dem Kaufdatum (oder dem heutigen Datum).
 
-> Die Ausgabe wird nur beim Hinzufügen des Gegenstands erzeugt: Ändern Sie den Preis später, wird die Transaktion nicht aktualisiert.
+> Die Ausgabe wird nur beim Hinzufügen des Gegenstands erzeugt: Ändern Sie den Preis später, wird die Buchung nicht aktualisiert.
 
 ### Wert und Abschreibung
 Der aktuelle Wert wird aus dem Kaufpreis neu berechnet: Sind Preis, Kaufdatum und Abschreibungsjahre angegeben, wird für jedes vergangene Jahr ein fester Anteil abgezogen, bis null erreicht ist; andernfalls entspricht er dem Kaufpreis.

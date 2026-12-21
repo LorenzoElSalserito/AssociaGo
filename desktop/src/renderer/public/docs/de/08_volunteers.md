@@ -1,22 +1,22 @@
-# 8. Freiwilligenverwaltung
+# 8. Ehrenamtliche
 
-Öffnen Sie **Freiwillige** in der Gruppe **Personen** der Seitenleiste. Hier verknüpfen Sie Mitglieder mit der Rolle als Freiwillige, erfassen Schichten und verwalten Auslagenerstattungen.
+Öffnen Sie **Ehrenamtliche** in der Gruppe **Personen** der Seitenleiste. Hier verknüpfen Sie Mitglieder mit der Rolle als Ehrenamtliche, erfassen Schichten und verwalten Auslagenerstattungen.
 
-## 8.1 Freiwilligenliste
+## 8.1 Liste der Ehrenamtlichen
 
-Für jeden Freiwilligen zeigt die Tabelle:
+Für jede ehrenamtliche Person zeigt die Tabelle:
 - Name und E-Mail des Mitglieds;
 - Fähigkeiten;
 - Stunden;
 - Status.
 
-**Freiwillige suchen...** filtert nach Name. Die Aktionen jeder Zeile sind **Details anzeigen**, **Bearbeiten** und **Löschen**.
+**Ehrenamtliche suchen...** filtert nach Name. Die Aktionen jeder Zeile sind **Details anzeigen**, **Bearbeiten** und **Löschen**.
 
-Die Spalte **Stunden** summiert die **Geleistete Stunden** aller Schichten des Freiwilligen; **Status** gibt Aktiv oder Inaktiv an.
+Die Spalte **Stunden** summiert die **Geleistete Stunden** aller Schichten der ehrenamtlichen Person; **Status** gibt Aktiv oder Inaktiv an.
 
-## 8.2 Freiwilligen hinzufügen
+## 8.2 Ehrenamtliche Person hinzufügen
 
-Klicken Sie auf **Freiwilligen hinzufügen** und füllen Sie aus:
+Klicken Sie auf **Ehrenamtliche Person hinzufügen** und füllen Sie aus:
 - **Mitglied** (Pflicht): Wählen Sie das Mitglied unter **Mitglied auswählen...**;
 - **Fähigkeiten**: freier Text, z. B. Erste Hilfe, Logistik, Kommunikation;
 - **Verfügbarkeit**: freier Text, z. B. Wochenende, Abende;
@@ -25,11 +25,11 @@ Klicken Sie auf **Freiwilligen hinzufügen** und füllen Sie aus:
 
 Klicken Sie auf **Erstellen** (bzw. **Aktualisieren** beim Bearbeiten).
 
-> Beim Bearbeiten ändert sich das verknüpfte Mitglied nicht: Um ein anderes Mitglied zuzuordnen, legen Sie einen neuen Freiwilligen an.
+> Beim Bearbeiten ändert sich das verknüpfte Mitglied nicht: Um ein anderes Mitglied zuzuordnen, legen Sie eine neue ehrenamtliche Person an.
 
 ## 8.3 Detailansicht
 
-Die Kopfzeile zeigt **Freiwillige/r** mit der Nummer und die **Mitglieds-ID** sowie die Schaltfläche **Bearbeiten**. Drei Felder zeigen **Status**, **Fähigkeiten** und **Verfügbarkeit**. Darunter gibt es zwei Registerkarten.
+Die Kopfzeile zeigt **Ehrenamtliche Person** mit der Nummer und die **Mitglieds-ID** sowie die Schaltfläche **Bearbeiten**. Drei Felder zeigen **Status**, **Fähigkeiten** und **Verfügbarkeit**. Darunter gibt es zwei Registerkarten.
 
 ### Schichten
 Klicken Sie auf **Schicht hinzufügen** und füllen Sie aus:

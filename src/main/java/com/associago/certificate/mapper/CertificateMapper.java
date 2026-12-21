@@ -25,6 +25,7 @@ public class CertificateMapper {
                 entity.getOrientation(),
                 entity.getPaperSize(),
                 entity.isActive(),
+                entity.getMinAttendancePercent(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );
@@ -37,18 +38,44 @@ public class CertificateMapper {
     }
 
     public static void updateEntity(CertificateTemplate entity, CertificateTemplateUpsertDTO dto) {
-        if (dto.associationId() != null) entity.setAssociationId(dto.associationId());
-        if (dto.name() != null) entity.setName(dto.name());
-        if (dto.type() != null) entity.setType(dto.type());
-        if (dto.bodyHtml() != null) entity.setBodyHtml(dto.bodyHtml());
-        if (dto.mergeFields() != null) entity.setMergeFields(dto.mergeFields());
-        if (dto.headerImagePath() != null) entity.setHeaderImagePath(dto.headerImagePath());
-        if (dto.footerImagePath() != null) entity.setFooterImagePath(dto.footerImagePath());
-        if (dto.backgroundImagePath() != null) entity.setBackgroundImagePath(dto.backgroundImagePath());
-        if (dto.signatoryRoles() != null) entity.setSignatoryRoles(dto.signatoryRoles());
-        if (dto.orientation() != null) entity.setOrientation(dto.orientation());
-        if (dto.paperSize() != null) entity.setPaperSize(dto.paperSize());
-        if (dto.active() != null) entity.setActive(dto.active());
+        if (dto.associationId() != null) {
+            entity.setAssociationId(dto.associationId());
+        }
+        if (dto.name() != null) {
+            entity.setName(dto.name());
+        }
+        if (dto.type() != null) {
+            entity.setType(dto.type());
+        }
+        if (dto.bodyHtml() != null) {
+            entity.setBodyHtml(dto.bodyHtml());
+        }
+        if (dto.mergeFields() != null) {
+            entity.setMergeFields(dto.mergeFields());
+        }
+        if (dto.headerImagePath() != null) {
+            entity.setHeaderImagePath(dto.headerImagePath());
+        }
+        if (dto.footerImagePath() != null) {
+            entity.setFooterImagePath(dto.footerImagePath());
+        }
+        if (dto.backgroundImagePath() != null) {
+            entity.setBackgroundImagePath(dto.backgroundImagePath());
+        }
+        if (dto.signatoryRoles() != null) {
+            entity.setSignatoryRoles(dto.signatoryRoles());
+        }
+        if (dto.orientation() != null) {
+            entity.setOrientation(dto.orientation());
+        }
+        if (dto.paperSize() != null) {
+            entity.setPaperSize(dto.paperSize());
+        }
+        if (dto.active() != null) {
+            entity.setActive(dto.active());
+        }
+        // The template form always sends the whole template: an empty minimum removes the requirement.
+        entity.setMinAttendancePercent(dto.minAttendancePercent());
     }
 
     public static IssuedCertificateDTO toDTO(IssuedCertificate entity) {
@@ -71,7 +98,9 @@ public class CertificateMapper {
                 entity.getStatus(),
                 entity.getRevokedAt(),
                 entity.getRevokedReason(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getVerificationCode(),
+                entity.getReplacedById()
         );
     }
 }

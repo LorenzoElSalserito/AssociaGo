@@ -8,6 +8,11 @@
 //   node scripts/version-bump.js --set 1.2.3     # explicit
 //   node scripts/version-bump.js --no-bump       # only re-sync derived refs
 //   node scripts/version-bump.js --dry-run       # print, write nothing
+//   node scripts/version-bump.js --check         # verify, write nothing, exit 1 on drift
+//
+// Packaging scripts (build:*, dist) bump on purpose: binaries are built at the
+// end of a sprint and each build mints the next version from CHANGELOG
+// [Unreleased]. --check is the read-only consistency gate used by CI.
 //
 // Touched files:
 //   desktop/package.json        version + build.artifactName macro
@@ -30,7 +35,7 @@ const meta = require('./lib/release-meta')
 const ARTIFACT_NAME = 'associago_v${version}.${ext}'
 
 function parseArgs(argv) {
-  const options = { level: 'patch', explicit: null, dryRun: false, bump: true, force: false }
+  const options = { level: 'patch', explicit: null, dryRun: false, bump: true, force: false, check: false }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--dry-run' || arg === '-n') options.dryRun = true
@@ -39,6 +44,7 @@ function parseArgs(argv) {
     else if (arg === '--patch') options.level = 'patch'
     else if (arg === '--no-bump') options.bump = false
     else if (arg === '--force') options.force = true
+    else if (arg === '--check') options.check = true
     else if (arg === '--set') options.explicit = argv[++i]
     else if (arg.startsWith('--set=')) options.explicit = arg.slice('--set='.length)
     else throw new Error(`Unknown argument "${arg}"`)
@@ -87,10 +93,53 @@ function upsertRelease(history, release) {
   return { releases }
 }
 
+// --- consistency check (used by packaging, never writes) ---------------------
+
+function gradleVersion(raw) {
+  const match = raw.match(/^version\s*=\s*(['"])([^'"]*)\1\s*$/m)
+  return match ? match[2] : null
+}
+
+function checkConsistency() {
+  const paths = meta.paths
+  const pkg = JSON.parse(fs.readFileSync(paths.packageJson, 'utf8'))
+  const lock = JSON.parse(fs.readFileSync(paths.packageLock, 'utf8'))
+  const version = pkg.version
+  const problems = []
+  meta.parseVersion(version)
+  if (lock.version !== version) problems.push(`package-lock.json version is ${lock.version}, expected ${version}`)
+  if (lock.packages && lock.packages[''] && lock.packages[''].version !== version) {
+    problems.push(`package-lock.json packages[""].version is ${lock.packages[''].version}, expected ${version}`)
+  }
+  const gradle = gradleVersion(fs.readFileSync(paths.buildGradle, 'utf8'))
+  if (gradle !== version) problems.push(`build.gradle version is ${gradle}, expected ${version}`)
+  if (!pkg.build || pkg.build.artifactName !== ARTIFACT_NAME) {
+    problems.push(`package.json build.artifactName must be ${ARTIFACT_NAME}`)
+  }
+  if (!meta.readHistory().releases.some((r) => r.version === version)) {
+    problems.push(`release-history.json has no record for ${version}`)
+  }
+  if (!meta.readChangelog().includes(`## [${version}]`)) {
+    problems.push(`CHANGELOG.md has no "## [${version}]" section`)
+  }
+  return { version, problems }
+}
+
 // --- main ------------------------------------------------------------------
 
 function run(argv) {
   const options = parseArgs(argv)
+  if (options.check) {
+    const { version, problems } = checkConsistency()
+    if (problems.length > 0) {
+      throw new Error(
+        `version ${version} is not consistent:\n  - ${problems.join('\n  - ')}\n` +
+          'Fix it with an explicit `npm run version:bump -- --set <x.y.z>` (or --no-bump to re-sync).'
+      )
+    }
+    log(`${version}: package.json, package-lock.json, build.gradle, CHANGELOG and history agree`)
+    return { version, fromVersion: version, entries: [], written: false }
+  }
   const paths = meta.paths
 
   const packageRaw = fs.readFileSync(paths.packageJson, 'utf8')
@@ -222,4 +271,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { run, parseArgs, updatePackageJson, updatePackageLock, updateBuildGradle, ARTIFACT_NAME }
+module.exports = { run, parseArgs, checkConsistency, updatePackageJson, updatePackageLock, updateBuildGradle, ARTIFACT_NAME }

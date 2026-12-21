@@ -1,0 +1,7 @@
+{
+  "items": [
+    { "type": "member", "id": "7", "code": "2026-0007", "label": "Rossi Anna", "state": "ACTIVE", "updated_at": "2026-12-01T10:00:00Z" },
+    { "type": "event", "id": "42", "code": null, "label": "Cena sociale", "state": "PLANNED", "updated_at": "2026-12-02T18:30:00Z" }
+  ],
+  "next_cursor": "MjAyNi0xMi0wMlQxODozMDowMFp8ZXZlbnR8NDI"
+}

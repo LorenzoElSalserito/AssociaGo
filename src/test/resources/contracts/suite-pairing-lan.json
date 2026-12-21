@@ -1,0 +1,24 @@
+{
+  "request": {
+    "schema": 1,
+    "code": "ABCDEFGH",
+    "app": "librepm",
+    "label": "LibrePM",
+    "suiteBaseUrl": "https://192.168.1.20:47812/api/suite/v1",
+    "token": "token-of-the-app-that-typed-the-code-0123456789",
+    "certFingerprint": "3F1C9A0B7D2E4F6A8B0C1D2E3F405162738495A6B7C8D9E0F1A2B3C4D5E6F708"
+  },
+  "response": {
+    "schema": 1,
+    "app": "associago",
+    "label": "Circolo di esempio",
+    "token": "token-of-the-app-that-showed-the-code-0123456789",
+    "certFingerprint": "A1B2C3D4E5F60718293A4B5C6D7E8F901122334455667788990AABBCCDDEEFF0"
+  },
+  "errors": {
+    "400": "SUITE_PAIRING_CODE",
+    "404": "SUITE_NOT_FOUND",
+    "409": "SUITE_ALREADY_PAIRED",
+    "429": "SUITE_PAIRING_LOCKED"
+  }
+}

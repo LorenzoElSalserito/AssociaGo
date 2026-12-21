@@ -1,10 +1,10 @@
 # 12. Budget prévisionnel
 
-La page **Budget** sert à planifier les recettes et les dépenses d'une année et à les comparer avec les mouvements enregistrés en comptabilité.
+La page **Budget** sert à planifier les recettes et les dépenses d'une année et à les comparer avec les opérations enregistrées en comptabilité.
 
 ## 12.1 Liste des budgets
 
-Le tableau affiche **Titre**, **Année** et **Statut** (brouillon ou approuvé), du plus récent au plus ancien. Cliquez sur une ligne pour ouvrir le budget. L'icône **corbeille** le supprime, après la confirmation **Êtes-vous sûr ?**.
+Le tableau affiche **Titre**, **Année** et **Statut** (brouillon ou approuvé), du plus récent au plus ancien. Cliquez sur une ligne pour ouvrir le budget. L'icône **corbeille** le supprime, après confirmation avec **Supprimer le budget**.
 
 ## 12.2 Créer un budget
 
@@ -24,7 +24,7 @@ Dans le détail, appuyez sur **Ajouter une ligne** et remplissez :
 - **Section** : **Revenus** ou **Dépense** ;
 - **Montant budgétisé**.
 
-Appuyez sur **Ajouter**. Pour modifier une ligne, utilisez l'icône **crayon** (**Modifier la ligne**, puis **Enregistrer**) ; pour la retirer, l'icône **corbeille**, qui supprime immédiatement sans confirmation.
+Appuyez sur **Ajouter**. Pour modifier une ligne, utilisez l'icône **crayon** (**Modifier la ligne**, puis **Enregistrer**) ; pour la retirer, l'icône **corbeille**, après confirmation avec **Supprimer la ligne**.
 
 Le tableau des lignes comporte ces colonnes :
 - **Budgétisé** et **Réel** ;
@@ -39,9 +39,9 @@ Au-dessus du tableau, quatre encadrés : **Revenus budgétisés**, **Revenus ré
 
 ## 12.5 Synchroniser les montants réels
 
-**Synchroniser les réels** lit les mouvements de l'association du 1er janvier au 31 décembre de l'année du budget et met à jour la colonne **Réel**.
+**Synchroniser les réels** lit les opérations de l'association du 1er janvier au 31 décembre de l'année du budget et met à jour la colonne **Réel**.
 
-> Les lignes créées depuis l'interface ne sont pas liées à une catégorie comptable. C'est pourquoi chaque ligne reçoit le total de tous les mouvements de sa section : avec trois lignes de dépenses, toutes trois affichent le total des dépenses de l'année. Les totaux réels des encadrés sont donc multipliés par le nombre de lignes.
+> Les lignes créées depuis l'interface ne sont pas liées à une catégorie comptable. C'est pourquoi chaque ligne reçoit le total de toutes les opérations de sa section : avec trois lignes de dépenses, toutes trois affichent le total des dépenses de l'année. Les totaux réels des encadrés sont donc multipliés par le nombre de lignes.
 
 ## 12.6 Approbation
 

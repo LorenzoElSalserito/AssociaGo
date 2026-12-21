@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 function Versions() {
-  const [versions] = useState(window.electron.process.versions)
+  const [versions] = useState(() => window.appRuntime?.versions || {})
 
   return (
     <ul className="versions">

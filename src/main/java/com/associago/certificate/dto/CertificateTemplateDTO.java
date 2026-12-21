@@ -16,6 +16,7 @@ public record CertificateTemplateDTO(
         String orientation,
         String paperSize,
         boolean active,
+        Integer minAttendancePercent,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {}

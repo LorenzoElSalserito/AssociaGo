@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { TicketPercent, X } from 'lucide-react';
 import { associago } from '../api';
 import { couponErrorMessage } from '../utils/couponErrors';
+import { formatMoney } from '../utils/format';
 
 
 /**
@@ -17,7 +18,7 @@ const CouponField = ({ target, code, onCodeChange, onPreview }) => {
   const [checking, setChecking] = useState(false);
   const targetKey = JSON.stringify(target);
 
-  const money = (value) => Number(value || 0).toLocaleString(i18n.language, { style: 'currency', currency: 'EUR' });
+  const money = (value) => formatMoney(value, i18n.language);
 
   const setResult = (next) => {
     setPreview(next);
@@ -115,7 +116,7 @@ export default CouponField;
 export const CouponBadge = ({ code, discount }) => {
   const { t, i18n } = useTranslation();
   if (!code) return null;
-  const amount = Number(discount || 0).toLocaleString(i18n.language, { style: 'currency', currency: 'EUR' });
+  const amount = formatMoney(discount, i18n.language);
   const label = t('couponApply.badgeTitle', { code, discount: amount });
   return (
     <span className="badge rounded-pill border border-success text-success bg-transparent ms-2 align-middle" title={label} aria-label={label}>

@@ -50,21 +50,21 @@ const ManualDashboard = () => {
             setContent(text);
         } catch (error) {
             console.error("Error loading doc:", error);
-            setContent(`# ${t('Error')}\n${t('Unable to load document.')}`);
+            setContent(`# ${t('manual.error')}\n${t('manual.unableToLoadDocument')}`);
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="fade-in" style={{ maxWidth: '1400px', margin: '0 auto' }}>
+        <div className="fade-in">
             <div className="d-flex align-items-center mb-4">
                 <div className="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style={{ width: 48, height: 48 }}>
                     <BookOpen size={24} />
                 </div>
                 <div>
-                    <h4 className="mb-0 fw-bold">{t('User Manual')}</h4>
-                    <p className="text-muted mb-0 small">{t('Complete guide to AssociaGo features')}</p>
+                    <h4 className="mb-0 fw-bold">{t('common.userManual')}</h4>
+                    <p className="text-muted mb-0 small">{t('manual.completeGuideToAssociagoFeatures')}</p>
                 </div>
             </div>
 

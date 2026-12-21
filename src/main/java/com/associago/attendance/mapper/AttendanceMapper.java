@@ -60,8 +60,9 @@ public class AttendanceMapper {
 
     public static void updateEntity(AttendanceRecord entity, AttendanceRecordUpsertDTO dto) {
         if (dto.sessionId() != null) entity.setSessionId(dto.sessionId());
-        if (dto.memberId() != null) entity.setMemberId(dto.memberId());
+        // memberId from older clients names the same person: the registry is one (ADR-015).
         if (dto.userId() != null) entity.setUserId(dto.userId());
+        else if (dto.memberId() != null) entity.setUserId(dto.memberId());
         if (dto.status() != null) entity.setStatus(dto.status());
         if (dto.checkInTime() != null) entity.setCheckInTime(dto.checkInTime());
         if (dto.notes() != null) entity.setNotes(dto.notes());

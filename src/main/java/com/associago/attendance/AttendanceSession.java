@@ -23,7 +23,8 @@ public class AttendanceSession {
     @Column(name = "end_time")
     private LocalTime endTime;
     
-    @Column(name = "instructor_id")
+    // The instructor is a person (ADR-015); instructor_id keeps the legacy archive id for older versions.
+    @Column(name = "instructor_user_id")
     private Long instructorId;
     
     private String notes;

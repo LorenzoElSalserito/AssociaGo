@@ -24,6 +24,8 @@ public class SyncConfig {
     private String remoteUsername;
 
     @Column(name = "remote_password")
+    @Convert(converter = com.associago.shared.secret.SecretAttributeConverter.class) // encrypted at rest (ADR-017)
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String remotePassword;
 
     @Column(name = "last_sync_time")

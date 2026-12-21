@@ -2,10 +2,15 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { associago } from '../api';
 import { useTranslation } from 'react-i18next';
+import { notify } from '../feedback';
+import RequiredLegend from './RequiredLegend';
+import ErrorSummary from './ErrorSummary';
 
 const PaymentMethodForm = ({ associationId, method, onSuccess, onCancel }) => {
   const { t } = useTranslation();
-  const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm({
+  const { register, handleSubmit, watch, formState: { errors, isSubmitting, submitCount } } = useForm({
+    mode: 'onBlur', // DS-FRM-002: validate on leaving the field and on submit
+    shouldFocusError: false, // ErrorSummary takes the focus (DS-FRM-003)
     defaultValues: method || {
       name: '',
       type: 'OTHER',
@@ -35,29 +40,31 @@ const PaymentMethodForm = ({ associationId, method, onSuccess, onCancel }) => {
       onSuccess();
     } catch (error) {
       console.error('Error saving payment method:', error);
-      alert(t('Error saving payment method') + ': ' + error.message);
+      notify.error(t('finance.errorSavingPaymentMethod') + ': ' + error.message);
     }
   };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="p-2">
+      <RequiredLegend />
+      <ErrorSummary errors={errors} submitCount={submitCount} />
       <div className="mb-3">
-        <label className="form-label">{t('Method Name')}</label>
-        <input
-          {...register('name', { required: t('Name is required') })}
+        <label htmlFor="payment-method-form-name" className="form-label ag-required">{t('finance.methodName')}</label>
+        <input id="payment-method-form-name" aria-required="true" aria-invalid={errors.name ? 'true' : undefined} aria-describedby={errors.name ? 'payment-method-form-name-error' : undefined}
+          {...register('name', { required: t('common.nameIsRequired') })}
           className="form-control"
           placeholder={t('paymentMethodForm.namePlaceholder')}
         />
-        {errors.name && <span className="text-danger small">{errors.name.message}</span>}
+        {errors.name && <span id="payment-method-form-name-error" className="text-danger small">{errors.name.message}</span>}
       </div>
 
       <div className="mb-3">
-        <label className="form-label">{t('Type')}</label>
-        <select {...register('type')} className="form-select">
-          <option value="CASH">{t('Cash')}</option>
-          <option value="BANK_TRANSFER">{t('Bank Transfer')}</option>
-          <option value="ONLINE">{t('Online Payment')}</option>
-          <option value="OTHER">{t('Other')}</option>
+        <label htmlFor="payment-method-form-type" className="form-label">{t('common.type')}</label>
+        <select id="payment-method-form-type" {...register('type')} className="form-select">
+          <option value="CASH">{t('common.cash')}</option>
+          <option value="BANK_TRANSFER">{t('common.bankTransfer')}</option>
+          <option value="ONLINE">{t('finance.onlinePayment')}</option>
+          <option value="OTHER">{t('common.other')}</option>
         </select>
       </div>
 
@@ -68,7 +75,7 @@ const PaymentMethodForm = ({ associationId, method, onSuccess, onCancel }) => {
           id="isActive"
           {...register('active')}
         />
-        <label className="form-check-label" htmlFor="isActive">{t('Active')}</label>
+        <label className="form-check-label" htmlFor="isActive">{t('common.active')}</label>
       </div>
 
       <hr />
@@ -80,14 +87,14 @@ const PaymentMethodForm = ({ associationId, method, onSuccess, onCancel }) => {
           id="hasCommission"
           {...register('hasCommission')}
         />
-        <label className="form-check-label fw-bold" htmlFor="hasCommission">{t('Apply Commission')}</label>
+        <label className="form-check-label fw-bold" htmlFor="hasCommission">{t('finance.applyCommission')}</label>
       </div>
 
       {hasCommission && (
         <div className="row g-3 mb-3 bg-light p-3 rounded border">
           <div className="col-md-6">
-            <label className="form-label">{t('Fixed Commission (€)')}</label>
-            <input
+            <label htmlFor="payment-method-form-fixed-commission" className="form-label">{t('finance.fixedCommission')}</label>
+            <input id="payment-method-form-fixed-commission"
               type="number"
               step="0.01"
               {...register('fixedCommission')}
@@ -95,8 +102,8 @@ const PaymentMethodForm = ({ associationId, method, onSuccess, onCancel }) => {
             />
           </div>
           <div className="col-md-6">
-            <label className="form-label">{t('Percentage Commission (%)')}</label>
-            <input
+            <label htmlFor="payment-method-form-percentage-commission" className="form-label">{t('finance.percentageCommission')}</label>
+            <input id="payment-method-form-percentage-commission"
               type="number"
               step="0.01"
               {...register('percentageCommission')}
@@ -108,10 +115,10 @@ const PaymentMethodForm = ({ associationId, method, onSuccess, onCancel }) => {
 
       <div className="d-flex justify-content-end gap-2 mt-4">
         <button type="button" onClick={onCancel} className="btn btn-secondary">
-          {t('Cancel')}
+          {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">
-          {isSubmitting ? t('Saving...') : t('Save Method')}
+          {isSubmitting ? t('common.saving') : t('finance.saveMethod')}
         </button>
       </div>
     </form>

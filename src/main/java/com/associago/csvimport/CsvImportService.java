@@ -1,7 +1,8 @@
 package com.associago.csvimport;
 
-import com.associago.member.Member;
-import com.associago.member.MemberService;
+import com.associago.shared.i18n.LocalizedException;
+import com.associago.association.repository.AssociationRepository;
+import com.associago.transfer.MemberTransferService;
 import com.associago.shared.i18n.Messages;
 import com.opencsv.CSVReader;
 import com.opencsv.exceptions.CsvException;
@@ -20,12 +21,15 @@ import java.util.*;
 public class CsvImportService {
 
     private final ImportLogRepository importLogRepository;
-    private final MemberService memberService;
+    private final MemberTransferService members;
+    private final AssociationRepository associations;
     private final Messages messages;
 
-    public CsvImportService(ImportLogRepository importLogRepository, MemberService memberService, Messages messages) {
+    public CsvImportService(ImportLogRepository importLogRepository, MemberTransferService members,
+                            AssociationRepository associations, Messages messages) {
         this.importLogRepository = importLogRepository;
-        this.memberService = memberService;
+        this.members = members;
+        this.associations = associations;
         this.messages = messages;
     }
 
@@ -105,10 +109,10 @@ public class CsvImportService {
     @Transactional
     public ImportLog confirmImport(Long importLogId) throws IOException {
         ImportLog log = importLogRepository.findById(importLogId)
-                .orElseThrow(() -> new RuntimeException("Import log not found: " + importLogId));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
 
         if (!"PREVIEW".equals(log.getStatus())) {
-            throw new IllegalStateException("Import can only be confirmed from PREVIEW status");
+            throw new LocalizedException("error.csvImport.notPreview");
         }
 
         log.setStatus("COMPLETED");
@@ -168,15 +172,10 @@ public class CsvImportService {
                     continue;
                 }
 
-                Member member = new Member();
-                member.setFirstName(rowMap.getOrDefault("first_name", rowMap.get("nome")));
-                member.setLastName(rowMap.getOrDefault("last_name", rowMap.get("cognome")));
-                member.setEmail(rowMap.getOrDefault("email", null));
-                member.setFiscalCode(rowMap.getOrDefault("fiscal_code", rowMap.get("codice_fiscale")));
-                member.setPhone(rowMap.getOrDefault("phone", rowMap.get("telefono")));
-                member.setMembershipStatus("ACTIVE");
-
-                memberService.createMember(member);
+                // Persons and memberships, as the members import of the data page (ADR-015).
+                var association = associations.findById(associationId)
+                        .orElseThrow(() -> new com.associago.shared.i18n.LocalizedException("transfer.associationMissing"));
+                members.enrol(association, rowMap);
                 imported++;
             } catch (Exception e) {
                 errors++;
@@ -208,7 +207,7 @@ public class CsvImportService {
     private Map<String, String> mapRow(String[] header, String[] row) {
         Map<String, String> map = new LinkedHashMap<>();
         for (int i = 0; i < header.length && i < row.length; i++) {
-            String key = header[i].trim().toLowerCase().replace(" ", "_");
+            String key = MemberTransferService.alias(header[i].trim().toLowerCase().replace(" ", "_"));
             String value = row[i] != null ? row[i].trim() : null;
             if (value != null && !value.isEmpty()) {
                 map.put(key, value);
@@ -220,26 +219,17 @@ public class CsvImportService {
     private List<String> validateRow(Map<String, String> row, String entityType) {
         List<String> errors = new ArrayList<>();
         if ("MEMBER".equals(entityType)) {
-            String firstName = row.getOrDefault("first_name", row.get("nome"));
-            String lastName = row.getOrDefault("last_name", row.get("cognome"));
-            if (firstName == null || firstName.isEmpty()) errors.add(messages.get("import.firstNameMissing"));
-            if (lastName == null || lastName.isEmpty()) errors.add(messages.get("import.lastNameMissing"));
+            try {
+                members.validate(row);
+            } catch (RuntimeException e) {
+                errors.add(messages.describe(e));
+            }
         }
         return errors;
     }
 
     private boolean isDuplicate(Map<String, String> row, String entityType, Long associationId) {
-        if ("MEMBER".equals(entityType)) {
-            String fiscalCode = row.getOrDefault("fiscal_code", row.get("codice_fiscale"));
-            if (fiscalCode != null && !fiscalCode.isEmpty()) {
-                return memberService.findByFiscalCode(fiscalCode).isPresent();
-            }
-            String email = row.get("email");
-            if (email != null && !email.isEmpty()) {
-                return memberService.findByEmail(email).isPresent();
-            }
-        }
-        return false;
+        return "MEMBER".equals(entityType) && members.alreadyMember(associationId, row);
     }
 
     private String sha256(byte[] data) {

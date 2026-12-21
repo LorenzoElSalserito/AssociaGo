@@ -1,20 +1,20 @@
 # 13. Jahresabschluss
 
-Die Seite **Jahresbilanz** berechnet die Jahresrechnung eines Jahres aus den in der Buchhaltung erfassten Buchungen.
+Die Seite **Jahresabschluss** berechnet die Jahresrechnung eines Jahres aus den in der Buchhaltung erfassten Buchungen.
 
-## 13.1 Bilanzliste
+## 13.1 Liste der Jahresabschlüsse
 
-Die Tabelle zeigt **Jahr**, **Titel**, **Status** und **Nettoergebnis** (grün wenn positiv, rot wenn negativ). Klicken Sie auf eine Zeile, um die Bilanz zu öffnen. Das **Papierkorb**-Symbol löscht sie nach der Bestätigung **Sind Sie sicher?**.
+Die Tabelle zeigt **Jahr**, **Titel**, **Status** und **Nettoergebnis** (grün wenn positiv, rot wenn negativ). Klicken Sie auf eine Zeile, um den Jahresabschluss zu öffnen. Das **Papierkorb**-Symbol löscht ihn nach der Bestätigung mit **Abschluss löschen**. Ein genehmigter Jahresabschluss ist das von der Versammlung genehmigte Dokument: Um ihn zu löschen, müssen Sie im Bestätigungsdialog zusätzlich sein Jahr eingeben.
 
-## 13.2 Bilanz berechnen
+## 13.2 Jahresabschluss berechnen
 
-1. Klicken Sie auf **Bilanz berechnen**.
-2. Geben Sie im Fenster **Jahresbilanz berechnen** das **Jahr** an.
+1. Klicken Sie auf **Jahresabschluss berechnen**.
+2. Geben Sie im Fenster **Jahresabschluss berechnen** das **Jahr** an.
 3. Klicken Sie auf **Berechnen**.
 
-Das System übernimmt die Buchungen vom 1. Januar bis 31. Dezember, gruppiert sie nach Kategorie (Buchungen ohne Kategorie landen unter „Sonstige Einnahmen“ bzw. „Sonstige Ausgaben“) und legt die Bilanz „Jahresabschluss JAHR“ an. Titel und allgemeine Posten werden in der Sprache geschrieben, die beim Berechnen in der Oberfläche eingestellt ist.
+Das System übernimmt die Buchungen vom 1. Januar bis 31. Dezember, gruppiert sie nach Kategorie (Buchungen ohne Kategorie landen unter „Sonstige Einnahmen“ bzw. „Sonstige Ausgaben“) und legt den Jahresabschluss mit dem Titel „Jahresabschluss JAHR“ an. Titel und allgemeine Posten werden in der Sprache geschrieben, die beim Berechnen in der Oberfläche eingestellt ist.
 
-> Existiert für dieses Jahr bereits eine Bilanz, wird sie neu berechnet und überschrieben, auch wenn sie genehmigt war, und kehrt in einen nicht genehmigten Status zurück.
+> Existiert für dieses Jahr bereits ein Jahresabschluss, wird er neu berechnet und überschrieben, auch wenn er genehmigt war, und kehrt in einen nicht genehmigten Status zurück.
 
 ## 13.3 Detailansicht
 
@@ -28,9 +28,9 @@ Beim Öffnen prüft das System selbstständig, ob **Präsident**, **Sekretär** 
 
 ## 13.5 Genehmigung
 
-**Genehmigen** setzt die Bilanz auf den Status genehmigt. Die Schaltfläche bleibt deaktiviert, solange auch nur einer der drei Unterzeichner fehlt; nach der Genehmigung verschwindet sie.
+**Genehmigen** setzt den Jahresabschluss auf den Status genehmigt. Die Schaltfläche bleibt deaktiviert, solange auch nur einer der drei Unterzeichner fehlt; nach der Genehmigung verschwindet sie.
 
-> Die Genehmigung macht die Bilanz nicht unveränderlich: Sie kann weiterhin gelöscht oder neu berechnet werden.
+> Die Genehmigung macht den Jahresabschluss nicht unveränderlich: Er kann weiterhin gelöscht oder neu berechnet werden.
 
 ## 13.6 PDF
 

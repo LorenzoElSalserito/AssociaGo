@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface InventoryItemRepository extends CrudRepository<InventoryItem, Long> {
+    java.util.List<InventoryItem> findByAssociationId(Long associationId);
 }

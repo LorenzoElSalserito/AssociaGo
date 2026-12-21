@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 @RestController
 @RequestMapping("/api/v1/volunteers")
@@ -17,13 +16,17 @@ public class VolunteerController {
 
     private final VolunteerService volunteerService;
 
-    public VolunteerController(VolunteerService volunteerService) {
+    private final com.associago.shared.tenant.AssociationScope scope;
+
+    public VolunteerController(VolunteerService volunteerService, com.associago.shared.tenant.AssociationScope scope) {
         this.volunteerService = volunteerService;
+        this.scope = scope;
     }
 
+    // Volunteers of the association of the request (S-20, ADR-015).
     @GetMapping
     public ResponseEntity<List<VolunteerDTO>> getAllVolunteers() {
-        List<VolunteerDTO> volunteers = StreamSupport.stream(volunteerService.getAllVolunteers().spliterator(), false)
+        List<VolunteerDTO> volunteers = volunteerService.getVolunteers(scope.required()).stream()
                 .map(v -> VolunteerMapper.toDTO(v, volunteerService.totalHours(v.getId())))
                 .collect(Collectors.toList());
         return ResponseEntity.ok(volunteers);
@@ -40,6 +43,7 @@ public class VolunteerController {
     @PostMapping
     public ResponseEntity<VolunteerDTO> createVolunteer(@Valid @RequestBody VolunteerCreateDTO dto) {
         Volunteer volunteer = VolunteerMapper.toEntity(dto);
+        volunteer.setAssociationId(scope.required());
         Volunteer saved = volunteerService.createVolunteer(volunteer);
         return ResponseEntity.ok(VolunteerMapper.toDTO(saved));
     }

@@ -1,5 +1,6 @@
 package com.associago.balance;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.association.Association;
 import com.associago.finance.Transaction;
 import com.associago.finance.TransactionType;
@@ -7,6 +8,7 @@ import com.associago.finance.repository.TransactionRepository;
 import com.associago.shared.SignatureResolver;
 import com.associago.shared.i18n.Messages;
 import com.associago.shared.pdf.PdfDocument;
+import com.associago.shared.pdf.PdfFooter;
 import com.associago.shared.pdf.PdfText;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
@@ -53,7 +55,7 @@ public class AnnualBalanceService {
 
     public AnnualBalance findById(Long id) {
         return balanceRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Annual balance not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     public List<AnnualBalanceLine> getLines(Long balanceId) {
@@ -103,12 +105,10 @@ public class AnnualBalanceService {
         int sortOrder = 0;
 
         // Previous year data for variance
-        BigDecimal prevTotalIncome = transactionRepository.sumByTypeAndDateRange(
-                TransactionType.INCOME, startDate.minusYears(1), endDate.minusYears(1));
-        BigDecimal prevTotalExpenses = transactionRepository.sumByTypeAndDateRange(
-                TransactionType.EXPENSE, startDate.minusYears(1), endDate.minusYears(1));
-        if (prevTotalIncome == null) prevTotalIncome = BigDecimal.ZERO;
-        if (prevTotalExpenses == null) prevTotalExpenses = BigDecimal.ZERO;
+        BigDecimal prevTotalIncome = transactionRepository.sumAmount(
+                associationId, TransactionType.INCOME, startDate.minusYears(1), endDate.minusYears(1));
+        BigDecimal prevTotalExpenses = transactionRepository.sumAmount(
+                associationId, TransactionType.EXPENSE, startDate.minusYears(1), endDate.minusYears(1));
 
         // Income lines
         for (Map.Entry<String, List<Transaction>> entry : incomeByCategory.entrySet()) {
@@ -253,13 +253,8 @@ public class AnnualBalanceService {
                     .toList();
             pdf.signatures(messages.get(locale, "pdf.signatures"), blocks);
 
-            String generated = messages.get(locale, "pdf.generatedOn", PdfText.dateTime(LocalDateTime.now(), locale));
-            String disclaimer = messages.get(locale, "pdf.disclaimer");
-            pdfBytes = pdf.finish((doc, page, count) -> {
-                doc.text(doc.left(), 50, disclaimer, doc.italic, 7, PdfDocument.MUTED);
-                doc.text(doc.left(), 38, generated, doc.regular, 7, PdfDocument.MUTED);
-                doc.textRight(doc.right(), 38, messages.get(locale, "pdf.page", page, count), doc.regular, 7);
-            });
+            // The issuer is already in the heading: the footer carries the warning, number, date and page.
+            pdfBytes = pdf.finish(PdfFooter.standard(messages, locale, null));
         }
 
         balance.setChecksum(computeChecksum(pdfBytes));

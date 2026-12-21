@@ -18,10 +18,6 @@ class Logger {
 
         console.log(`[${level}] [${timestamp}] ${message}`, data ? JSON.stringify(data) : '');
 
-        // Qui si potrebbe aggiungere l'invio al processo Main di Electron per salvare su file
-        if (window.electron && window.electron.ipcRenderer) {
-             // window.electron.ipcRenderer.send('log-message', { level, message, data, timestamp });
-        }
     }
 
     static info(message, data) {

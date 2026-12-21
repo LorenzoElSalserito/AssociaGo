@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 public record MedicalCertificateDTO(
     Long id,
-    Long memberId,
+    Long userId,
     Long associationId,
     String certificateType,
     LocalDate issueDate,

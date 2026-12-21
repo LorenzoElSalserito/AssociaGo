@@ -21,7 +21,8 @@ public class Messages {
     public static final String BASENAME = "i18n/messages";
     public static final Locale DEFAULT_LOCALE = Locale.ITALIAN;
     public static final List<Locale> SUPPORTED_LOCALES = List.of(
-            Locale.ITALIAN, Locale.ENGLISH, Locale.GERMAN, Locale.forLanguageTag("es"), Locale.FRENCH);
+            Locale.ITALIAN, Locale.ENGLISH, Locale.GERMAN, Locale.forLanguageTag("es"), Locale.FRENCH,
+            Locale.forLanguageTag("nl"), Locale.forLanguageTag("pl"), Locale.forLanguageTag("pt"));
 
     private final MessageSource source;
 
@@ -46,13 +47,25 @@ public class Messages {
         return source;
     }
 
-    /** Maps any locale to one of the five supported languages (Italian when unknown). */
-    public static Locale supported(Locale locale) {
-        if (locale == null) return DEFAULT_LOCALE;
+    /**
+     * The supported language a locale asks for, or null when none. Portuguese is the European variant only:
+     * the app sends pt-PT, and Brazilian Portuguese is not offered.
+     */
+    public static Locale match(Locale locale) {
+        if (locale == null) return null;
+        if ("pt".equals(locale.getLanguage()) && !locale.getCountry().isEmpty() && !"PT".equals(locale.getCountry())) {
+            return null;
+        }
         return SUPPORTED_LOCALES.stream()
                 .filter(l -> l.getLanguage().equals(locale.getLanguage()))
                 .findFirst()
-                .orElse(DEFAULT_LOCALE);
+                .orElse(null);
+    }
+
+    /** Maps any locale to one of the supported languages (Italian when unknown). */
+    public static Locale supported(Locale locale) {
+        Locale match = match(locale);
+        return match == null ? DEFAULT_LOCALE : match;
     }
 
     public Locale current() {

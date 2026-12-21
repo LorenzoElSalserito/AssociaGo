@@ -11,7 +11,7 @@ import java.util.Optional;
 @Repository
 public interface MedicalCertificateRepository extends JpaRepository<MedicalCertificate, Long> {
 
-    Optional<MedicalCertificate> findByMemberIdAndAssociationId(Long memberId, Long associationId);
+    Optional<MedicalCertificate> findByUserIdAndAssociationId(Long userId, Long associationId);
 
     List<MedicalCertificate> findByAssociationId(Long associationId);
 

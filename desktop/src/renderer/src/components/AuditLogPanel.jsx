@@ -4,11 +4,16 @@ import { History, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 
-const AUDIT_AREAS = ['MEMBERS', 'FINANCE', 'ACTIVITIES', 'EVENTS', 'ASSEMBLIES', 'INVENTORY', 'VOLUNTEERS', 'COUPONS',
-    'BUDGET', 'BALANCE', 'CERTIFICATES', 'COMMUNICATIONS', 'ASSOCIATION', 'SETTINGS', 'SIGNATURES'];
-const AUDIT_ACTIONS = ['CREATE', 'UPDATE', 'DELETE'];
+import DateField from './DateField';
+import DateRangeShortcuts from './DateRangeShortcuts';
+const AUDIT_AREAS = ['MEMBERS', 'PRIVACY', 'FINANCE', 'ACTIVITIES', 'EVENTS', 'ASSEMBLIES', 'INVENTORY', 'VOLUNTEERS', 'COUPONS',
+    'BUDGET', 'BALANCE', 'CERTIFICATES', 'COMMUNICATIONS', 'ASSOCIATION', 'SETTINGS', 'SIGNATURES', 'ACCESS', 'SUITE'];
+const AUDIT_ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'ANONYMIZE', 'RETENTION_RUN', 'LOGIN', 'LOGIN_FAILED', 'LOGOUT',
+    'ACCOUNT_SETUP', 'ACCOUNT_CREATE', 'ACCOUNT_UPDATE', 'ACCOUNT_PASSWORD_RESET', 'PASSWORD_CHANGE', 'ACCOUNT_RECOVERY', 'RECOVERY_FAILED',
+    'SUITE_PAIR', 'SUITE_UNPAIR', 'SUITE_EVENT'];
 const PAGE_SIZE = 25;
-const ACTION_TONE = { CREATE: 'success', UPDATE: 'info', DELETE: 'danger' };
+const ACTION_TONE = { CREATE: 'success', UPDATE: 'info', DELETE: 'danger', ACCOUNT_CREATE: 'success', ACCOUNT_SETUP: 'success',
+    LOGIN_FAILED: 'danger', RECOVERY_FAILED: 'danger' };
 const EMPTY_FILTERS = { area: '', action: '', from: '', to: '' };
 
 const actionStyle = (action) => {
@@ -100,14 +105,14 @@ const AuditLogPanel = ({ associationId }) => {
                     <Col xs={6} lg={2}>
                         <Form.Group controlId="audit-from">
                             <Form.Label className="small fw-semibold mb-1">{t('auditLog.from')}</Form.Label>
-                            <Form.Control size="sm" type="date" value={filters.from} max={filters.to || undefined}
+                            <DateField compact size="sm" value={filters.from} max={filters.to || undefined}
                                 onChange={e => setFilter('from', e.target.value)} />
                         </Form.Group>
                     </Col>
                     <Col xs={6} lg={2}>
                         <Form.Group controlId="audit-to">
                             <Form.Label className="small fw-semibold mb-1">{t('auditLog.to')}</Form.Label>
-                            <Form.Control size="sm" type="date" value={filters.to} min={filters.from || undefined}
+                            <DateField compact size="sm" value={filters.to} min={filters.from || undefined}
                                 onChange={e => setFilter('to', e.target.value)} />
                         </Form.Group>
                     </Col>
@@ -116,6 +121,9 @@ const AuditLogPanel = ({ associationId }) => {
                             onClick={() => { setFilters(EMPTY_FILTERS); setPage(0); }}>
                             <RotateCcw size={14} className="me-1" aria-hidden="true" />{t('auditLog.reset')}
                         </Button>
+                    </Col>
+                    <Col xs={12}>
+                        <DateRangeShortcuts onPick={(from, to) => { setFilters(prev => ({ ...prev, from, to })); setPage(0); }} />
                     </Col>
                 </Row>
             </Form>
@@ -146,6 +154,7 @@ const AuditLogPanel = ({ associationId }) => {
                             <tr>
                                 <th scope="col">{t('auditLog.col.date')}</th>
                                 <th scope="col">{t('auditLog.col.area')}</th>
+                                <th scope="col">{t('auditLog.col.actor')}</th>
                                 <th scope="col">{t('auditLog.col.action')}</th>
                                 <th scope="col">{t('auditLog.col.record')}</th>
                                 <th scope="col">{t('auditLog.col.summary')}</th>
@@ -156,6 +165,7 @@ const AuditLogPanel = ({ associationId }) => {
                                 <tr key={entry.id}>
                                     <td className="text-nowrap small">{formatDate(entry.createdAt)}</td>
                                     <td className="small">{label('area', entry.area)}</td>
+                                    <td className="small">{entry.actorName || <span className="text-muted">{t('auditLog.actorSystem')}</span>}</td>
                                     <td><span style={actionStyle(entry.action)}>{label('action', entry.action)}</span></td>
                                     <td className="small text-nowrap">
                                         {label('entity', entry.entityType)}{entry.entityId != null && <span className="text-muted"> #{entry.entityId}</span>}

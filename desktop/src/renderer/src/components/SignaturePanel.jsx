@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 
 const ROLES = [
-    { key: 'PRESIDENT', titleKey: 'President' },
-    { key: 'SECRETARY', titleKey: 'Secretary' },
-    { key: 'TREASURER', titleKey: 'Treasurer' },
+    { key: 'PRESIDENT', titleKey: 'common.president' },
+    { key: 'SECRETARY', titleKey: 'common.secretary' },
+    { key: 'TREASURER', titleKey: 'common.treasurer' },
 ];
 
 const SignaturePanel = ({ associationId }) => {
@@ -48,7 +48,7 @@ const SignaturePanel = ({ associationId }) => {
                 signerName: name,
                 signerTitle: title,
             });
-            setMessage({ type: 'success', text: t('Signature saved successfully.') });
+            setMessage({ type: 'success', text: t('settings.signatureSavedSuccessfully') });
             loadSignatures();
         } catch (e) {
             setMessage({ type: 'danger', text: e.message });
@@ -58,7 +58,7 @@ const SignaturePanel = ({ associationId }) => {
     const handleUploadImage = async (sigId, file) => {
         try {
             await associago.signatures.uploadImage(sigId, file);
-            setMessage({ type: 'success', text: t('Signature image uploaded.') });
+            setMessage({ type: 'success', text: t('settings.signatureImageUploaded') });
             loadSignatures();
         } catch (e) {
             setMessage({ type: 'danger', text: e.message });
@@ -68,7 +68,7 @@ const SignaturePanel = ({ associationId }) => {
     const handleDeleteImage = async (sigId) => {
         try {
             await associago.signatures.deleteImage(sigId);
-            setMessage({ type: 'success', text: t('Signature image removed.') });
+            setMessage({ type: 'success', text: t('settings.signatureImageRemoved') });
             loadSignatures();
         } catch (e) {
             setMessage({ type: 'danger', text: e.message });
@@ -81,7 +81,7 @@ const SignaturePanel = ({ associationId }) => {
         <div>
             <Alert variant="info" className="mb-4 small">
                 <PenTool size={16} className="me-2" />
-                {t('Remember to configure institutional signatures for president, secretary and treasurer before generating balances, certificates and official documents.')}
+                {t('settings.signaturesReminder')}
             </Alert>
             {message && <Alert variant={message.type} dismissible onClose={() => setMessage(null)} className="small">{message.text}</Alert>}
 
@@ -132,8 +132,8 @@ const SignatureCard = ({ role, signature, imageUrl, onSave, onUploadImage, onDel
             </Card.Header>
             <Card.Body>
                 <Form.Group className="mb-3">
-                    <Form.Label className="small fw-bold">{t('Name')}</Form.Label>
-                    <Form.Control
+                    <Form.Label htmlFor="signature-panel-field" className="small fw-bold">{t('common.name')}</Form.Label>
+                    <Form.Control id="signature-panel-field"
                         size="sm"
                         value={name}
                         onChange={e => { setName(e.target.value); setDirty(true); }}
@@ -141,8 +141,8 @@ const SignatureCard = ({ role, signature, imageUrl, onSave, onUploadImage, onDel
                     />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                    <Form.Label className="small fw-bold">{t('Title')}</Form.Label>
-                    <Form.Control
+                    <Form.Label htmlFor="signature-panel-field-2" className="small fw-bold">{t('common.title')}</Form.Label>
+                    <Form.Control id="signature-panel-field-2"
                         size="sm"
                         value={title}
                         onChange={e => { setTitle(e.target.value); setDirty(true); }}
@@ -151,38 +151,38 @@ const SignatureCard = ({ role, signature, imageUrl, onSave, onUploadImage, onDel
 
                 {dirty && (
                     <Button variant="primary" size="sm" className="mb-3 w-100" onClick={() => { onSave(role.key, name, title); setDirty(false); }}>
-                        <Save size={14} className="me-1" /> {t('Save')}
+                        <Save size={14} className="me-1" /> {t('common.save')}
                     </Button>
                 )}
 
                 <div className="border rounded p-3 text-center bg-light" style={{ minHeight: 100 }}>
                     {imageUrl ? (
                         <div>
-                            <Image src={imageUrl + '?t=' + Date.now()} fluid style={{ maxHeight: 80 }} className="mb-2" />
+                            <Image src={imageUrl} fluid style={{ maxHeight: 80 }} className="mb-2" />
                             <div>
                                 <Button variant="outline-danger" size="sm" onClick={() => onDeleteImage(signature.id)}>
-                                    <Trash2 size={14} className="me-1" /> {t('Delete')}
+                                    <Trash2 size={14} className="me-1" /> {t('common.delete')}
                                 </Button>
                             </div>
                         </div>
                     ) : (
                         <div className="text-muted small">
                             <PenTool size={24} className="mb-2 opacity-25" />
-                            <p className="mb-0">{t('No signature image')}</p>
+                            <p className="mb-0">{t('settings.noSignatureImage')}</p>
                         </div>
                     )}
                 </div>
 
                 {signature?.id && (
                     <div className="mt-2">
-                        <Form.Label className="small fw-bold">{t('Upload signature image')}</Form.Label>
-                        <Form.Control type="file" size="sm" accept="image/png,image/jpeg" onChange={handleFileChange} />
-                        <Form.Text className="text-muted">{t('PNG or JPG, transparent background recommended')}</Form.Text>
+                        <Form.Label htmlFor="signature-panel-field-3" className="small fw-bold">{t('settings.uploadSignatureImage')}</Form.Label>
+                        <Form.Control id="signature-panel-field-3" type="file" size="sm" accept="image/png,image/jpeg" onChange={handleFileChange} />
+                        <Form.Text className="text-muted">{t('settings.pngOrJpgTransparentBackgroundRecommended')}</Form.Text>
                     </div>
                 )}
 
                 {!signature?.id && name && (
-                    <p className="text-muted small mt-2">{t('Save the name first, then upload the signature image.')}</p>
+                    <p className="text-muted small mt-2">{t('settings.signatureUploadHint')}</p>
                 )}
             </Card.Body>
         </Card>

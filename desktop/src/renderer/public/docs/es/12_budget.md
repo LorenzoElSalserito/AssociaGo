@@ -4,7 +4,7 @@ La página **Presupuestos** sirve para planificar los ingresos y gastos de un a�
 
 ## 12.1 Lista de presupuestos
 
-La tabla muestra **Título**, **Año** y **Estado** (borrador o aprobado), del más reciente al más antiguo. Haz clic en una fila para abrir el presupuesto. El icono de la **papelera** lo elimina, tras la confirmación **¿Estás seguro?**.
+La tabla muestra **Título**, **Año** y **Estado** (borrador o aprobado), del más reciente al más antiguo. Haz clic en una fila para abrir el presupuesto. El icono de la **papelera** lo elimina, tras confirmar con **Eliminar presupuesto**.
 
 ## 12.2 Crear un presupuesto
 
@@ -24,7 +24,7 @@ En el detalle pulsa **Añadir línea** y rellena:
 - **Sección**: **Ingresos** o **Gasto**;
 - **Importe presupuestado**.
 
-Pulsa **Añadir**. Para cambiar una línea usa el icono del **lápiz** (**Editar línea** y después **Guardar**); para quitarla, el icono de la **papelera**, que elimina de inmediato sin confirmación.
+Pulsa **Añadir**. Para cambiar una línea usa el icono del **lápiz** (**Editar línea** y después **Guardar**); para quitarla, el icono de la **papelera**, tras confirmar con **Eliminar partida**.
 
 La tabla de líneas tiene estas columnas:
 - **Presupuestado** y **Real**;
@@ -33,7 +33,7 @@ La tabla de líneas tiene estas columnas:
 
 ## 12.4 Resumen
 
-Encima de la tabla hay cuatro recuadros: **Ingresos presupuestados**, **Ingresos Reales**, **Gastos presupuestados** y **Gastos Reales**.
+Encima de la tabla hay cuatro recuadros: **Ingresos presupuestados**, **Ingresos reales**, **Gastos presupuestados** y **Gastos reales**.
 
 > No hay un saldo previsto: la diferencia entre ingresos y gastos se calcula a mano.
 

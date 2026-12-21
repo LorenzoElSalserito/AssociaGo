@@ -8,14 +8,11 @@ import org.springframework.stereotype.Component;
 public class AuthProperties {
 
     /**
-     * Se false: backend parte senza IdP (dev/desktop).
-     * Se true: abilita OAuth2 login e protegge /api/**.
+     * False (desktop, dev): the backend listens on 127.0.0.1 and every call carries the per-launch token.
+     * True (server profile): no per-launch token; the named-account session decides (B-15). There is no
+     * OAuth/OIDC login (owner decision of 2026-12-17).
      */
     private boolean enabled = false;
-
-    private String postLoginRedirect = "http://localhost:5173/";
-
-    private String registrationId = "associago";
 
     public boolean isEnabled() {
         return enabled;
@@ -23,21 +20,5 @@ public class AuthProperties {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
-    }
-
-    public String getPostLoginRedirect() {
-        return postLoginRedirect;
-    }
-
-    public void setPostLoginRedirect(String postLoginRedirect) {
-        this.postLoginRedirect = postLoginRedirect;
-    }
-
-    public String getRegistrationId() {
-        return registrationId;
-    }
-
-    public void setRegistrationId(String registrationId) {
-        this.registrationId = registrationId;
     }
 }

@@ -1,5 +1,6 @@
 package com.associago.inventory;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.finance.FinancialService;
 import com.associago.finance.Transaction;
 import com.associago.finance.TransactionType;
@@ -29,8 +30,9 @@ public class InventoryService {
         this.financialService = financialService;
     }
 
-    public Iterable<InventoryItem> getAllItems() {
-        Iterable<InventoryItem> items = itemRepository.findAll();
+    /** Items of one association only (S-05). */
+    public Iterable<InventoryItem> getAllItems(Long associationId) {
+        Iterable<InventoryItem> items = itemRepository.findByAssociationId(associationId);
         items.forEach(this::calculateDepreciation);
         return items;
     }
@@ -87,7 +89,7 @@ public class InventoryService {
             item.setStatus(itemDetails.getStatus());
             item.setUpdatedAt(LocalDateTime.now());
             return itemRepository.save(item);
-        }).orElseThrow(() -> new RuntimeException("Item not found"));
+        }).orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     public void deleteItem(Long id) {
@@ -116,7 +118,7 @@ public class InventoryService {
             loan.setActualReturnDate(returnDate != null ? returnDate : LocalDateTime.now());
             loan.setStatus("RETURNED");
             return loanRepository.save(loan);
-        }).orElseThrow(() -> new RuntimeException("Loan not found"));
+        }).orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     // Depreciation Logic

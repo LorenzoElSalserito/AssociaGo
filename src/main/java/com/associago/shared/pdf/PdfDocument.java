@@ -5,16 +5,18 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
-import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.util.Matrix;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Flowing A4 layout over PDFBox: a cursor moving down the page, automatic page breaks,
@@ -26,10 +28,8 @@ public final class PdfDocument implements Closeable {
     public static final float MARGIN = 50;
     private static final float BOTTOM = 60;
     public static final Color MUTED = new Color(100, 100, 100);
-
-    public final PDFont regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
-    public final PDFont bold = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
-    public final PDFont italic = new PDType1Font(Standard14Fonts.FontName.HELVETICA_OBLIQUE);
+    /** Horizontal shear of the slanted italic, about 12 degrees. */
+    private static final float ITALIC_SLANT = 0.21f;
 
     @FunctionalInterface
     public interface Painter {
@@ -45,6 +45,13 @@ public final class PdfDocument implements Closeable {
     public record SignatureBlock(String name, String role, byte[] image) {}
 
     private final PDDocument document = new PDDocument();
+    /** Outfit, the suite font, embedded as subsets; letters it lacks fall back to Noto Sans ({@link PdfFonts}). */
+    public final PDFont regular;
+    public final PDFont bold;
+    /** Outfit has no italic: this face is the regular one drawn with a slant. */
+    public final PDFont italic;
+    private final Map<PDFont, PdfFonts.Style> styles = new IdentityHashMap<>();
+    private final Map<PdfFonts.Face, PDFont> fallbacks = new EnumMap<>(PdfFonts.Face.class);
     private final PDRectangle size;
     private final Painter header;
     private PDPageContentStream stream;
@@ -53,6 +60,9 @@ public final class PdfDocument implements Closeable {
     public PdfDocument(PDRectangle size, Painter header) throws IOException {
         this.size = size;
         this.header = header;
+        regular = face(PdfFonts.Style.REGULAR);
+        bold = face(PdfFonts.Style.BOLD);
+        italic = face(PdfFonts.Style.ITALIC);
         newPage();
     }
 
@@ -92,9 +102,15 @@ public final class PdfDocument implements Closeable {
         if (safe.isEmpty()) return;
         stream.beginText();
         stream.setNonStrokingColor(color);
-        stream.setFont(font, fontSize);
-        stream.newLineAtOffset(x, baseline);
-        stream.showText(safe);
+        if (styles.get(font) == PdfFonts.Style.ITALIC) {
+            stream.setTextMatrix(new Matrix(1, 0, ITALIC_SLANT, 1, x, baseline));
+        } else {
+            stream.newLineAtOffset(x, baseline);
+        }
+        for (Run run : runs(safe, font)) {
+            stream.setFont(run.font(), fontSize);
+            stream.showText(run.text());
+        }
         stream.endText();
         stream.setNonStrokingColor(Color.BLACK);
     }
@@ -108,7 +124,55 @@ public final class PdfDocument implements Closeable {
     }
 
     public float textWidth(String text, PDFont font, float fontSize) throws IOException {
-        return font.getStringWidth(PdfText.sanitize(text)) / 1000 * fontSize;
+        float width = 0;
+        for (Run run : runs(PdfText.sanitize(text), font)) {
+            width += run.font().getStringWidth(run.text());
+        }
+        return width / 1000 * fontSize;
+    }
+
+    private record Run(PDFont font, String text) {}
+
+    /** Splits text into runs of the suite face and of its fallback, for the letters the suite face lacks. */
+    private List<Run> runs(String text, PDFont font) throws IOException {
+        PdfFonts.Style style = styles.get(font);
+        if (style == null || text.isEmpty()) {
+            return List.of(new Run(font, text));
+        }
+        PdfFonts.Face primary = PdfFonts.primary(style);
+        List<Run> runs = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean currentPrimary = true;
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            boolean usePrimary = cp == ' ' || PdfFonts.has(primary, cp);
+            if (usePrimary != currentPrimary && current.length() > 0) {
+                runs.add(new Run(currentPrimary ? font : fallback(style), current.toString()));
+                current.setLength(0);
+            }
+            currentPrimary = usePrimary;
+            current.appendCodePoint(cp);
+            i += Character.charCount(cp);
+        }
+        runs.add(new Run(currentPrimary ? font : fallback(style), current.toString()));
+        return runs;
+    }
+
+    private PDFont face(PdfFonts.Style style) throws IOException {
+        PDFont font = PdfFonts.load(document, PdfFonts.primary(style));
+        styles.put(font, style);
+        return font;
+    }
+
+    /** Loaded on first use, so documents without such letters do not embed it. */
+    private PDFont fallback(PdfFonts.Style style) throws IOException {
+        PdfFonts.Face face = PdfFonts.fallback(style);
+        PDFont font = fallbacks.get(face);
+        if (font == null) {
+            font = PdfFonts.load(document, face);
+            fallbacks.put(face, font);
+        }
+        return font;
     }
 
     /** Shortens text with an ellipsis so it fits in {@code maxWidth}. */

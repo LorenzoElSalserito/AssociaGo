@@ -1,11 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Form, InputGroup, Badge, Spinner } from 'react-bootstrap';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Card, Button, Form, InputGroup } from 'react-bootstrap';
 import { Search, Plus, Edit, Trash2, FileText, Users, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import AssemblyDetail from './AssemblyDetail';
 import RowActions from './common/RowActions';
+import { confirmAction, notify } from '../feedback';
 
+import StatusChip from './StatusChip';
+import { statusLabel } from '../utils/status.js';
+import { ResultCount } from './ListStates';
+import DataTable from './DataTable';
 const AssemblyList = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     const [assemblies, setAssemblies] = useState([]);
@@ -31,19 +36,49 @@ const AssemblyList = ({ associationId, shell }) => {
         }
     };
 
-    const handleDelete = async (id) => {
-        if (!confirm(t('Are you sure you want to delete this assembly?'))) return;
+    const handleDelete = async (id, name) => {
+        if (!(await confirmAction({ title: t('confirm.assembly.title', { name: name }), message: t('confirm.cannotUndo'), confirmLabel: t('confirm.assembly.action'), danger: true }))) return;
         try {
             await associago.assemblies.delete(id);
             fetchAssemblies();
         } catch (error) {
-            alert(t('Error deleting assembly'));
+            notify.error(t('assemblies.errorDeletingAssembly'));
         }
     };
 
     const filteredAssemblies = assemblies.filter(assembly =>
         assembly.title?.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    // Sorted by title; the title opens the detail from the keyboard too, the row stays a mouse shortcut (DESIGN_BRIEF §5.7).
+    const columns = useMemo(() => [
+        { id: 'name', header: t('common.title'), accessorFn: x => x.title || '', meta: { className: 'ps-4' },
+            cell: ({ row: { original: assembly } }) => (
+                <div className="d-flex align-items-center">
+                    <div className="rounded bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{width: '40px', height: '40px'}} aria-hidden="true">
+                        <FileText size={20} />
+                    </div>
+                    <div>
+                        <button type="button" className="ag-cell-link" onClick={() => setSelectedAssemblyId(assembly.id)}>{assembly.title}</button>
+                        <div className="small text-muted">{assembly.type ? t(`statusCode.${assembly.type}`, { defaultValue: assembly.type }) : ""}</div>
+                    </div>
+                </div>
+            ) },
+        { id: 'date', header: t('common.date'), accessorFn: a => a.date || '',
+            cell: ({ getValue }) => getValue() ? <span className="text-muted small">{new Date(getValue()).toLocaleDateString(i18n.language)} {new Date(getValue()).toLocaleTimeString(i18n.language, {hour: '2-digit', minute:'2-digit'})}</span> : '-' },
+        { id: 'quorum', header: t('assemblies.quorum'), accessorFn: a => Number(a.firstCallQuorum || 0), sortingFn: 'basic', meta: { align: 'end' },
+            cell: ({ row: { original: assembly } }) => <span className="text-muted small"><Users size={14} className="me-1" aria-hidden="true" />{assembly.firstCallQuorum ? `${assembly.firstCallQuorum}%` : '-'}</span> },
+        { id: 'status', header: t('common.status'), accessorFn: a => statusLabel('assembly', a.status, t),
+            cell: ({ row: { original: assembly }, getValue }) => <StatusChip domain="assembly" value={assembly.status}>{getValue()}</StatusChip> },
+        { id: 'actions', header: t('common.actions'), enableSorting: false, meta: { align: 'end', className: 'pe-4' },
+            cell: ({ row: { original: assembly } }) => (
+                <RowActions actions={[
+                    { key: 'view', icon: <Eye size={16} />, label: t('common.viewDetails'), textClass: 'text-primary', onClick: () => setSelectedAssemblyId(assembly.id) },
+                    { key: 'edit', icon: <Edit size={16} />, label: t('common.edit'), onClick: () => shell.openModal('assembly-form', { associationId, assemblyId: assembly.id, onSuccess: fetchAssemblies }) },
+                    { key: 'delete', icon: <Trash2 size={16} />, label: t('common.delete'), textClass: 'text-danger', onClick: () => handleDelete(assembly.id, assembly.title) },
+                ]} />
+            ) },
+    ], [t, i18n.language]);
 
     // --- RENDER DETAIL VIEW ---
     if (selectedAssemblyId) {
@@ -64,116 +99,37 @@ const AssemblyList = ({ associationId, shell }) => {
         <div className="fade-in">
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h2 className="fw-bold text-dark mb-1">{t('Assemblies')}</h2>
-                    <p className="text-muted mb-0">{t('Manage official assemblies')}</p>
+                    <p className="text-muted mb-0">{t('assemblies.manageOfficialAssemblies')}</p>
                 </div>
                 <Button variant="primary" className="d-flex align-items-center" onClick={() => shell.openModal('assembly-form', { associationId, onSuccess: fetchAssemblies })}>
                     <Plus size={18} className="me-2" />
-                    {t('New Assembly')}
+                    {t('assemblies.newAssembly')}
                 </Button>
             </div>
 
             <Card className="border-0 shadow-sm">
                 <Card.Header className="bg-white border-bottom-0 pt-4 pb-0">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="d-flex gap-2" style={{ width: '300px' }}>
+                    <div className="ag-list-toolbar">
+                        <div className="ag-list-search">
                             <InputGroup>
                                 <InputGroup.Text className="bg-light border-end-0">
                                     <Search size={16} className="text-muted" />
                                 </InputGroup.Text>
-                                <Form.Control
-                                    placeholder={t('Search assemblies...')}
+                                <Form.Control aria-label={t('assemblies.searchAssemblies')}
+                                    placeholder={t('assemblies.searchAssemblies')}
                                     className="bg-light border-start-0 ps-0"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                 />
                             </InputGroup>
+                            <ResultCount count={filteredAssemblies.length} total={assemblies.length} active={searchQuery !== ''} />
                         </div>
                     </div>
                 </Card.Header>
                 <Card.Body className="p-0">
-                    {loading ? (
-                        <div className="text-center p-5">
-                            <Spinner animation="border" variant="primary" />
-                        </div>
-                    ) : (
-                        <Table hover responsive className="mb-0 align-middle">
-                            <thead className="bg-light">
-                                <tr>
-                                    <th className="border-0 ps-4">{t('Title')}</th>
-                                    <th className="border-0">{t('Date')}</th>
-                                    <th className="border-0">{t('Quorum')}</th>
-                                    <th className="border-0">{t('Status')}</th>
-                                    <th className="border-0 text-end pe-4">{t('Actions')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {filteredAssemblies.length > 0 ? (
-                                    filteredAssemblies.map(assembly => (
-                                        <tr key={assembly.id} style={{cursor: 'pointer'}} onClick={() => setSelectedAssemblyId(assembly.id)}>
-                                            <td className="ps-4">
-                                                <div className="d-flex align-items-center">
-                                                    <div className="rounded bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center me-3" style={{width: '40px', height: '40px'}}>
-                                                        <FileText size={20} />
-                                                    </div>
-                                                    <div>
-                                                        <div className="fw-bold text-dark">{assembly.title}</div>
-                                                        <div className="small text-muted">{assembly.type ? t(assembly.type) : ""}</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <div className="text-muted small">
-                                                    {new Date(assembly.date).toLocaleDateString(i18n.language)} {new Date(assembly.date).toLocaleTimeString(i18n.language, {hour: '2-digit', minute:'2-digit'})}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <div className="d-flex align-items-center text-muted small">
-                                                    <Users size={14} className="me-1" />
-                                                    {assembly.firstCallQuorum ? `${assembly.firstCallQuorum}%` : '-'}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <Badge bg={assembly.status === 'CLOSED' ? 'secondary' : 'success'} className="fw-normal px-2 py-1">
-                                                    {t(assembly.status)}
-                                                </Badge>
-                                            </td>
-                                            <td className="text-end pe-4" onClick={(e) => e.stopPropagation()}>
-                                                <RowActions actions={[
-                                                    {
-                                                        key: 'view',
-                                                        icon: <Eye size={16} />,
-                                                        label: t('View Details'),
-                                                        textClass: 'text-primary',
-                                                        onClick: () => setSelectedAssemblyId(assembly.id),
-                                                    },
-                                                    {
-                                                        key: 'edit',
-                                                        icon: <Edit size={16} />,
-                                                        label: t('Edit'),
-                                                        onClick: () => shell.openModal('assembly-form', { associationId, assemblyId: assembly.id, onSuccess: fetchAssemblies }),
-                                                    },
-                                                    {
-                                                        key: 'delete',
-                                                        icon: <Trash2 size={16} />,
-                                                        label: t('Delete'),
-                                                        textClass: 'text-danger',
-                                                        onClick: () => handleDelete(assembly.id),
-                                                    },
-                                                ]} />
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="5" className="text-center py-5 text-muted">
-                                            {t('No assemblies found.')}
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </Table>
-                    )}
+                    <DataTable id="assemblies" caption={t('assemblies.assemblies')} columns={columns} data={filteredAssemblies}
+                        getRowId={x => String(x.id)} loading={loading} initialSort={[{ id: 'date', desc: true }]} onRowClick={x => setSelectedAssemblyId(x.id)}
+                        filtered={searchQuery !== ''} emptyText={t('assemblies.noAssembliesFound')} onClearFilters={() => setSearchQuery('')} />
                 </Card.Body>
             </Card>
         </div>

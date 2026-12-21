@@ -24,7 +24,7 @@ Es gibt keinen Status aktiv/inaktiv: Eine Unterschrift ist vorhanden oder nicht.
 
 Die hier gespeicherten Unterschriften werden in die PDFs gedruckt: das Bild, ohne Verzerrung skaliert, über einer Zeile mit dem Namen und darunter das Amt (der **Titel**, falls ausgefüllt, sonst der Name der Rolle in der Sprache der Oberfläche).
 - **Jahresabschluss**: Präsident, Sekretär und Schatzmeister.
-- **Zertifikate**: die in der Registerkarte **Unterzeichner** der Vorlage gewählten Rollen.
+- **Bescheinigungen**: die in der Registerkarte **Unterzeichner** der Vorlage gewählten Rollen.
 - **Versammlungsprotokolle**: Präsident und Sekretär. Das Bild erscheint nur, wenn der in der Versammlung angegebene Name mit dem der Unterschrift übereinstimmt; andernfalls bleibt die leere Zeile für die handschriftliche Unterschrift.
 
 Ist für eine Rolle keine Unterschrift gespeichert, verwendet das PDF den im **Organigramm** (Einstellungen › Vereinsprofil) angegebenen Namen und lässt die Zeile leer. Auch ein unlesbares Bild wird ignoriert, ohne das Dokument zu blockieren.

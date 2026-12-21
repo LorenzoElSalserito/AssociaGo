@@ -1,6 +1,6 @@
 # 4. Veranstaltungsverwaltung
 
-Die Seite **Veranstaltungen und Gutscheine** enthält zwei Registerkarten: **Veranstaltungen** (Feste, Treffen, Spendenaktionen, Konferenzen) und **Gutscheine** (siehe Kapitel 9).
+Die Seite **Veranstaltungen** umfasst Feste, Treffen, Spendenaktionen und Konferenzen. Die Schaltfläche **Gutscheine** oben öffnet die Gutscheine (siehe Kapitel 9).
 
 ## 4.1 Veranstaltungsliste
 
@@ -46,8 +46,8 @@ In jeder Zeile:
 
 Nach jeder Aktion werden die Kennzahlen oben aktualisiert.
 
-### Zertifikate
-Wählen Sie eine Vorlage und klicken Sie auf **Sammelausstellung**: Jeder als Mitglied angemeldete Teilnehmer erhält ein Zertifikat. Externe Gäste erhalten keine namentlichen Zertifikate.
+### Bescheinigungen
+Wählen Sie eine Vorlage und klicken Sie auf **Sammelausstellung**: Jeder als Mitglied angemeldete Teilnehmer erhält eine Bescheinigung. Externe Gäste erhalten keine namentlichen Bescheinigungen.
 
 ### CSV-Import
 Hier importieren Sie die Teilnehmer aus einer CSV-Datei. Der Ablauf (Vorschau, dann Bestätigung) ist derselbe wie bei den Aktivitäten: siehe Kapitel 3.

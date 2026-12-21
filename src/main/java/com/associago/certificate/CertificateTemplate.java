@@ -43,6 +43,10 @@ public class CertificateTemplate {
     @Column(name = "paper_size")
     private String paperSize = "A4";
 
+    /** Share (0-100) of an activity's sessions a person must attend to receive it; null = no requirement. */
+    @Column(name = "min_attendance_percent")
+    private Integer minAttendancePercent;
+
     @Column(name = "is_active")
     private boolean active = true;
 
@@ -61,7 +65,7 @@ public class CertificateTemplate {
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }
     public String getBodyHtml() { return bodyHtml; }
-    public void setBodyHtml(String bodyHtml) { this.bodyHtml = bodyHtml; }
+    public void setBodyHtml(String bodyHtml) { this.bodyHtml = com.associago.shared.html.SafeHtml.clean(bodyHtml); }
     public String getMergeFields() { return mergeFields; }
     public void setMergeFields(String mergeFields) { this.mergeFields = mergeFields; }
     public String getHeaderImagePath() { return headerImagePath; }
@@ -76,6 +80,8 @@ public class CertificateTemplate {
     public void setOrientation(String orientation) { this.orientation = orientation; }
     public String getPaperSize() { return paperSize; }
     public void setPaperSize(String paperSize) { this.paperSize = paperSize; }
+    public Integer getMinAttendancePercent() { return minAttendancePercent; }
+    public void setMinAttendancePercent(Integer minAttendancePercent) { this.minAttendancePercent = minAttendancePercent; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public LocalDateTime getCreatedAt() { return createdAt; }

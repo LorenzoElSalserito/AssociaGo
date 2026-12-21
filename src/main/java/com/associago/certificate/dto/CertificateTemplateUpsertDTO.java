@@ -12,5 +12,6 @@ public record CertificateTemplateUpsertDTO(
         String signatoryRoles,
         String orientation,
         String paperSize,
-        Boolean active
+        Boolean active,
+        Integer minAttendancePercent
 ) {}

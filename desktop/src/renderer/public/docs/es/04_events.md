@@ -1,6 +1,6 @@
-# 4. Gestión de Eventos
+# 4. Gestión de eventos
 
-La página **Eventos y Cupones** contiene dos pestañas: **Eventos** (fiestas, reuniones, recaudaciones de fondos, conferencias) y **Cupones** (consulta el capítulo 9).
+La página **Eventos** reúne fiestas, reuniones, recaudaciones de fondos y conferencias. El botón **Cupones** de arriba abre los cupones (consulta el capítulo 9).
 
 ## 4.1 Lista de eventos
 
@@ -14,29 +14,29 @@ Para cada evento la tabla muestra:
 
 ## 4.2 Crear un evento
 
-Pulsa **Añadir Evento** y rellena:
-- **Nombre del Evento** y **Tipo**, ambos obligatorios. Los tipos son Reunión / Asamblea, Fiesta, Recaudación de fondos, Congreso, Conferencia, Otro.
-- **Estado**: Planificado, Confirmado, En Curso, Completado o Cancelada. Los eventos cancelados no aparecen entre los próximos eventos del Tablero.
-- **Fecha de Inicio** (obligatoria), **Hora de Inicio**, **Fecha de Fin**, **Hora de Fin**.
+Pulsa **Añadir evento** y rellena:
+- **Nombre del evento** y **Tipo**, ambos obligatorios. Los tipos son Reunión / asamblea, Fiesta, Recaudación de fondos, Congreso, Conferencia, Otro.
+- **Estado**: Planificado, Confirmado, En curso, Completado o Cancelada. Los eventos cancelados no aparecen entre los próximos eventos del Tablero.
+- **Fecha de inicio** (obligatoria), **Hora de inicio**, **Fecha de fin**, **Hora de fin**.
 - **Ubicación**, **Dirección** y **Descripción**.
-- **Costo Socios** y **Costo No Socios**.
-- **Máx. Participantes**. Si lo dejas vacío, las plazas son ilimitadas.
-- Las opciones **Evento público**, **Requiere Inscripción** y **Generar Factura**.
+- **Costo socios** y **Costo no socios**.
+- **Máx. participantes**. Si lo dejas vacío, las plazas son ilimitadas.
+- Las opciones **Evento público**, **Requiere inscripción** y **Generar factura**.
 
 ## 4.3 Ficha de detalle
 
 ### Indicadores
 - **Registrado**: número de inscritos, excluidos los cancelados y la lista de espera.
 - **Presente**: número de participantes que han registrado la entrada.
-- **Tasa de Asistencia**: presentes divididos entre inscritos.
+- **Tasa de asistencia**: presentes divididos entre inscritos.
 - **Ingresos**: suma de los pagos registrados; para quien está marcado como Pagado sin importe registrado cuenta la cuota debida, ya descontada.
 
 ### Participantes
-**Añadir Participante** ofrece dos **tipos de participante**:
+**Añadir participante** ofrece dos **tipos de participante**:
 - **Socio**: se elige de la lista de socios.
-- **Invitado (Externo)**: se indican nombre y correo.
+- **Invitado (externo)**: se indican nombre y correo.
 
-La cuota debida es el **Costo Socios** para los socios y el **Costo No Socios** para los invitados. El campo opcional **Código de cupón** aplica un descuento (consulta 9.3); la tabla muestra la cuota debida y, si se ha usado, el cupón con el descuento.
+La cuota debida es el **Costo socios** para los socios y el **Costo no socios** para los invitados. El campo opcional **Código de cupón** aplica un descuento (consulta 9.3); la tabla muestra la cuota debida y, si se ha usado, el cupón con el descuento.
 
 Para cada participante la tabla muestra estado, asistencia y pago, con la acción para quitarlo. El campo **Buscar participante por nombre o email** filtra las filas: útil en la entrada con listas largas.
 

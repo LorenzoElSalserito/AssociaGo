@@ -27,13 +27,16 @@ class AssemblyMotionVotingTests {
 
     @Autowired private AssemblyService assemblyService;
     @Autowired private AssociationService associationService;
+    @Autowired private com.associago.user.repository.UserRepository users;
+    @Autowired private com.associago.membership.repository.UserAssociationRepository memberships;
 
     private Assembly assembly;
+    private Association association;
 
     @BeforeEach
     void setUp() {
         String marker = UUID.randomUUID().toString().substring(0, 8);
-        Association association = new Association();
+        association = new Association();
         association.setName("Voto " + marker);
         association.setSlug("voto-" + marker);
         association.setEmail("voto-" + marker + "@example.invalid");
@@ -122,11 +125,12 @@ class AssemblyMotionVotingTests {
         AssemblyParticipant changes = new AssemblyParticipant();
         changes.setParticipationType("PROXY");
         changes.setRole("SECRETARY");
-        changes.setProxyReceiverId(77L);
+        Long receiver = membership().getId();
+        changes.setProxyReceiverId(receiver);
         AssemblyParticipant updated = assemblyService.updateParticipant(p.getId(), changes);
         assertThat(updated.getParticipationType()).isEqualTo("PROXY");
         assertThat(updated.getRole()).isEqualTo("SECRETARY");
-        assertThat(updated.getProxyReceiverId()).isEqualTo(77L);
+        assertThat(updated.getProxyReceiverId()).isEqualTo(receiver);
         assertThat(updated.getUserAssociationId()).isEqualTo(p.getUserAssociationId());
 
         changes.setParticipationType("PRESENT");
@@ -143,10 +147,23 @@ class AssemblyMotionVotingTests {
         return assemblyService.addMotion(motion);
     }
 
+    // B-16: participants are real memberships of the association (foreign key since V47).
+    private com.associago.membership.UserAssociation membership() {
+        com.associago.user.User person = new com.associago.user.User();
+        person.setFirstName("Socio");
+        person.setLastName(UUID.randomUUID().toString().substring(0, 8));
+        person = users.saveAndFlush(person);
+        com.associago.membership.UserAssociation membership = new com.associago.membership.UserAssociation();
+        membership.setUser(person);
+        membership.setAssociation(association);
+        membership.setStatus("ACTIVE");
+        return memberships.saveAndFlush(membership);
+    }
+
     private AssemblyParticipant participant(String type) {
         AssemblyParticipant p = new AssemblyParticipant();
         p.setAssemblyId(assembly.getId());
-        p.setUserAssociationId(1000L + (long) (Math.random() * 100000));
+        p.setUserAssociationId(membership().getId());
         p.setParticipationType(type);
         p.setRole("MEMBER");
         return assemblyService.addParticipant(p);

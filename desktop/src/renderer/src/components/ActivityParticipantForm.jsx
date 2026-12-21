@@ -4,10 +4,12 @@ import { associago } from '../api';
 import { useTranslation } from 'react-i18next';
 import CouponField from './CouponField';
 import { couponErrorMessage } from '../utils/couponErrors';
+import { notify } from '../feedback';
+import ErrorSummary from './ErrorSummary';
 
 const ActivityParticipantForm = ({ activityId, onSuccess, onCancel }) => {
   const { t } = useTranslation();
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm();
+  const { register, handleSubmit, formState: { errors, isSubmitting, submitCount } } = useForm({ mode: 'onBlur', shouldFocusError: false });
   const [members, setMembers] = useState([]);
   const [couponCode, setCouponCode] = useState('');
 
@@ -26,36 +28,37 @@ const ActivityParticipantForm = ({ activityId, onSuccess, onCancel }) => {
       onSuccess();
     } catch (error) {
       console.error('Error adding participant:', error);
-      alert(t('Error adding participant') + ': ' + (couponErrorMessage(error.message, t) || error.message));
+      notify.error(t('common.errorAddingParticipant') + ': ' + (couponErrorMessage(error.message, t) || error.message));
     }
   };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="p-2">
+      <ErrorSummary errors={errors} submitCount={submitCount} />
       <div className="mb-3">
-        <label className="form-label">{t('Select Member')}</label>
-        <select
-          {...register('userId', { required: t('Member is required') })}
+        <label htmlFor="activity-participant-form-user-id" className="form-label ag-required">{t('common.selectMember')}</label>
+        <select id="activity-participant-form-user-id" aria-required="true" aria-invalid={errors.userId ? 'true' : undefined} aria-describedby={errors.userId ? 'activity-participant-form-user-id-error' : undefined}
+          {...register('userId', { required: t('common.memberIsRequired') })}
           className="form-select"
         >
-          <option value="">{t('Select...')}</option>
+          <option value="">{t('common.select')}</option>
           {members.map(m => (
             <option key={m.id} value={m.user.id}>
               {m.user.firstName} {m.user.lastName} ({m.user.taxCode})
             </option>
           ))}
         </select>
-        {errors.userId && <span className="text-danger small">{errors.userId.message}</span>}
+        {errors.userId && <span id="activity-participant-form-user-id-error" className="text-danger small">{errors.userId.message}</span>}
       </div>
 
       <CouponField target={{ activityId: Number(activityId) }} code={couponCode} onCodeChange={setCouponCode} />
 
       <div className="d-flex justify-content-end gap-2 mt-4">
         <button type="button" onClick={onCancel} className="btn btn-secondary">
-          {t('Cancel')}
+          {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">
-          {isSubmitting ? t('Saving...') : t('Add Participant')}
+          {isSubmitting ? t('common.saving') : t('common.addParticipant')}
         </button>
       </div>
     </form>

@@ -1,4 +1,4 @@
-# 6. Gestion des Assemblées
+# 6. Gestion des assemblées
 
 Ouvrez **Assemblées** depuis le groupe **Gouvernance** du menu latéral. Vous y enregistrez les assemblées des membres, les présences, les motions et vous téléchargez le procès-verbal.
 
@@ -14,9 +14,9 @@ Pour chaque assemblée, le tableau affiche :
 
 ## 6.2 Créer une assemblée
 
-Appuyez sur **Nouvelle Assemblée** et remplissez :
+Appuyez sur **Nouvelle assemblée** et remplissez :
 - **Titre** (obligatoire) et **Description**.
-- **Date** (obligatoire, avec l'heure), **Heure de Début** et **Heure de Fin**.
+- **Date** (obligatoire, avec l'heure), **Heure de début** et **Heure de fin**.
 - **Lieu**.
 - **Type** : Ordinaire ou Extraordinaire.
 - **Statut** : Brouillon, Convoquée, En cours, Clôturée ou Annulée. Le statut se change à la main, en modifiant l'assemblée.
@@ -32,16 +32,16 @@ En haut, vous trouvez les boutons **Procès-verbal** et **Modifier** et quatre i
 - **Statut** ;
 - **Présent** : participants enregistrés comme présents ;
 - **Procuration** : participants enregistrés par procuration ;
-- **Quorum** : **Atteint** ou **Non Atteint**.
+- **Quorum** : **Atteint** ou **Non atteint**.
 
 Le quorum se calcule en additionnant les présents et les procurations et en comparant le total au nombre de membres actifs. Il est atteint si le pourcentage arrive au seuil de première convocation ou à celui de deuxième : en pratique, le seuil le plus bas suffit.
 
 En dessous se trouvent trois onglets.
 
 ### Participants
-Appuyez sur **Enregistrer la Présence** et indiquez :
-- **Sélectionner un Membre** (obligatoire) ;
-- **Type de Participation** : Présent, Procuration ou Absent ;
+Appuyez sur **Enregistrer la présence** et indiquez :
+- **Sélectionner un membre** (obligatoire) ;
+- **Type de participation** : Présent, Procuration ou Absent ;
 - **Rôle** : Membre, Président, Secrétaire ou Scrutateur ;
 - **Mandataire** : n'apparaît qu'avec le type Procuration ; choisissez le membre qui reçoit la procuration ;
 - **Notes**.
@@ -51,27 +51,27 @@ L'heure d'enregistrement est sauvegardée automatiquement. Le tableau affiche le
 > Les présents et les procurations déterminent le quorum et le nombre maximal de voix enregistrables pour chaque motion : mettez les présences à jour avant d'enregistrer les votes.
 
 ### Motions
-Appuyez sur **Ajouter une Motion** et remplissez :
+Appuyez sur **Ajouter une motion** et remplissez :
 - **Titre** (obligatoire) et **Description** ;
-- **Type de vote** : Majorité Simple, Majorité Qualifiée, Unanimité ou Consultatif ;
-- **Numéro d'Ordre** ;
+- **Type de vote** : Majorité simple, Majorité qualifiée, Unanimité ou Consultatif ;
+- **Numéro d'ordre** ;
 - **Prévu (à l'ordre du jour)** ;
 - **Notes**.
 
-Appuyez sur **Enregistrer la Motion**. Le tableau, trié par numéro d'ordre, affiche le type de vote, les voix et le **Résultat**. Les actions sont **Enregistrer le vote**, **Modifier** (tous les champs de la motion) et **Supprimer**.
+Appuyez sur **Enregistrer la motion**. Le tableau, trié par numéro d'ordre, affiche le type de vote, les voix et le **Résultat**. Les actions sont **Enregistrer le vote**, **Modifier** (tous les champs de la motion) et **Supprimer**.
 
 **Enregistrer le vote** ouvre une fenêtre avec **Pour**, **Contre** et **Abstentions**. Pendant la saisie, vous voyez les votes exprimés par rapport aux votants (présents + procurations) et le résultat calculé. Les nombres doivent être des entiers positifs ou nuls et le total ne peut pas dépasser les présents plus les procurations ; sans présents ni procurations, le vote n'est pas enregistré. Appuyez sur **Enregistrer** ; **Effacer le vote** remet la motion à **En attente**.
 
 Le résultat est calculé par le programme selon le type de vote :
-- **Majorité Simple** : adoptée si les voix pour dépassent les voix contre (en cas d'égalité, elle est rejetée) ;
-- **Majorité Qualifiée** : adoptée avec au moins 2/3 de voix pour sur les votes exprimés, abstentions comprises ;
+- **Majorité simple** : adoptée si les voix pour dépassent les voix contre (en cas d'égalité, elle est rejetée) ;
+- **Majorité qualifiée** : adoptée avec au moins 2/3 de voix pour sur les votes exprimés, abstentions comprises ;
 - **Unanimité** : adoptée si personne ne vote contre et s'il y a au moins une voix pour ;
 - **Consultatif** : aucun résultat contraignant, la motion est classée **Prise d'acte**.
 
 Si vous modifiez le type de vote d'une motion déjà votée, le résultat est recalculé avec les voix enregistrées.
 
 ### Documents
-Appuyez sur **Ajouter un Document** et indiquez **Nom du Document** (obligatoire), **Type de document** (Procès-verbal, Avis de convocation, Pièce jointe, Budget), **Description** et **Document Obligatoire**.
+Appuyez sur **Ajouter un document** et indiquez **Nom du document** (obligatoire), **Type de document** (Procès-verbal, Avis de convocation, Pièce jointe, Budget), **Description** et **Document obligatoire**.
 
 > Le champ **Fichier** est désactivé : le chargement de fichiers n'est pas encore disponible, seul le nom du document est donc enregistré.
 

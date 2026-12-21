@@ -39,21 +39,14 @@ public class DynamicDataSourceConfig {
         if (!config.isConfigured()) {
             logger.info("App not configured. Starting SQLite setup database in " + path);
             new File(path).mkdirs();
-            HikariConfig hikariConfig = new HikariConfig();
-            hikariConfig.setDriverClassName("org.sqlite.JDBC");
-            hikariConfig.setConnectionInitSql("PRAGMA foreign_keys=ON");
-            hikariConfig.setJdbcUrl("jdbc:sqlite:" + path + "/setup.db");
-            return new HikariDataSource(hikariConfig);
+            return new HikariDataSource(sqliteConfig("jdbc:sqlite:" + path + "/setup.db"));
         }
 
         if ("SQLITE".equalsIgnoreCase(config.getDbType())) {
             logger.info("Starting SQLite database in " + path);
             new File(path).mkdirs();
-            HikariConfig hikariConfig = new HikariConfig();
-            hikariConfig.setDriverClassName("org.sqlite.JDBC");
-            hikariConfig.setConnectionInitSql("PRAGMA foreign_keys=ON");
-            hikariConfig.setJdbcUrl("jdbc:sqlite:" + path + (new File(path + "/associago.db").exists() ? "/associago.db" : "/setup.db"));
-            return new HikariDataSource(hikariConfig);
+            return new HikariDataSource(sqliteConfig(
+                    "jdbc:sqlite:" + path + (new File(path + "/associago.db").exists() ? "/associago.db" : "/setup.db")));
         } else if ("MARIADB".equalsIgnoreCase(config.getDbType())) {
             logger.info("Starting MariaDB database.");
             String url = DatabaseConnectionSettings.url(config);
@@ -66,5 +59,23 @@ public class DynamicDataSourceConfig {
         }
 
         throw new IllegalStateException("Unknown DB Type: " + config.getDbType());
+    }
+
+    /**
+     * SQLite connections (ADR-002, B-23): foreign keys on, WAL journal so the
+     * app can read while a write is running, and a busy timeout so concurrent
+     * writers wait instead of failing with SQLITE_BUSY. The settings are
+     * applied by the driver on every new connection.
+     */
+    static HikariConfig sqliteConfig(String jdbcUrl) {
+        HikariConfig hikariConfig = new HikariConfig();
+        hikariConfig.setDriverClassName("org.sqlite.JDBC");
+        hikariConfig.setJdbcUrl(jdbcUrl);
+        hikariConfig.setConnectionInitSql("PRAGMA foreign_keys=ON");
+        hikariConfig.addDataSourceProperty("foreign_keys", "true");
+        hikariConfig.addDataSourceProperty("journal_mode", "WAL");
+        hikariConfig.addDataSourceProperty("synchronous", "NORMAL");
+        hikariConfig.addDataSourceProperty("busy_timeout", "5000");
+        return hikariConfig;
     }
 }

@@ -28,7 +28,7 @@ public record AssociationDTO(
         LocalDate foundationDate,
         boolean isActive,
         String membershipNumberFormat,
-        Double baseMembershipFee,
+        java.math.BigDecimal baseMembershipFee,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {}

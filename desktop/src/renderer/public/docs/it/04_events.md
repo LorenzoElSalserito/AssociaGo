@@ -1,6 +1,6 @@
-# 4. Gestione Eventi
+# 4. Gestione eventi
 
-La pagina **Eventi e Coupon** contiene due schede: **Eventi** (feste, riunioni, raccolte fondi, conferenze) e **Coupon** (vedi capitolo 9).
+La pagina **Eventi** raccoglie feste, riunioni, raccolte fondi e conferenze. Il pulsante **Coupon** in alto apre i coupon (vedi capitolo 9).
 
 ## 4.1 Elenco eventi
 
@@ -14,27 +14,27 @@ La tabella mostra per ogni evento:
 
 ## 4.2 Creare un evento
 
-Premi **Aggiungi Evento** e compila:
-- **Nome Evento** e **Tipo**, entrambi obbligatori. I tipi sono Riunione / Assemblea, Festa, Raccolta Fondi, Congresso, Conferenza, Altro.
-- **Stato**: Pianificato, Confermato, In Corso, Completato oppure Annullata. Gli eventi annullati non compaiono tra i prossimi eventi della Dashboard.
-- **Data Inizio** (obbligatoria), **Ora Inizio**, **Data Fine**, **Ora Fine**.
+Premi **Aggiungi evento** e compila:
+- **Nome evento** e **Tipo**, entrambi obbligatori. I tipi sono Riunione / assemblea, Festa, Raccolta fondi, Congresso, Conferenza, Altro.
+- **Stato**: Pianificato, Confermato, In corso, Completato oppure Annullata. Gli eventi annullati non compaiono tra i prossimi eventi della Dashboard.
+- **Data inizio** (obbligatoria), **Ora inizio**, **Data fine**, **Ora fine**.
 - **Luogo**, **Indirizzo** e **Descrizione**.
-- **Costo Soci** e **Costo Non Soci**.
-- **Max Partecipanti**. Se lo lasci vuoto, i posti sono illimitati.
-- Le opzioni **Evento Pubblico**, **Richiede Registrazione** e **Genera Fattura**.
+- **Costo soci** e **Costo non soci**.
+- **Max partecipanti**. Se lo lasci vuoto, i posti sono illimitati.
+- Le opzioni **Evento pubblico**, **Richiede registrazione** e **Genera fattura**.
 
 ## 4.3 Scheda dettaglio
 
 ### Indicatori
 - **Registrato**: numero di iscritti, esclusi annullati e lista d'attesa.
 - **Presente**: numero di partecipanti che hanno fatto il check-in.
-- **Tasso di Presenza**: presenti diviso iscritti.
+- **Tasso di presenza**: presenti diviso iscritti.
 - **Entrate**: somma dei pagamenti registrati; per chi è segnato come Pagato senza importo registrato conta la quota dovuta, già scontata.
 
 ### Partecipanti
-**Aggiungi Partecipante** propone due **tipi di partecipante**:
+**Aggiungi partecipante** propone due **tipi di partecipante**:
 - **Socio**: si sceglie dall'elenco dei soci.
-- **Ospite (Esterno)**: si indicano nome ed email.
+- **Ospite (esterno)**: si indicano nome ed email.
 
 La quota dovuta è il **costo soci** per i soci e il **costo non soci** per gli ospiti. Il campo facoltativo **Codice coupon** applica uno sconto (vedi 9.3); la tabella mostra la quota dovuta e, se usato, il coupon con lo sconto.
 
@@ -47,7 +47,7 @@ In ogni riga:
 Dopo ogni azione gli indicatori in alto si aggiornano.
 
 ### Attestati
-Scegli un modello e premi **Emetti in Blocco**: ogni partecipante iscritto come socio riceve un attestato. Gli ospiti esterni non ricevono attestati nominativi.
+Scegli un modello e premi **Emetti in blocco**: ogni partecipante iscritto come socio riceve un attestato. Gli ospiti esterni non ricevono attestati nominativi.
 
 ### Importazione CSV
 Qui importi i partecipanti da un file CSV. Il flusso (anteprima, poi conferma) è lo stesso delle attività: vedi il capitolo 3.

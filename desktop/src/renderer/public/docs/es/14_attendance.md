@@ -1,4 +1,4 @@
-# 14. Registro de Asistencia
+# 14. Registro de asistencia
 
 La página **Asistencias** registra la asistencia por sesión: para cada actividad creas las sesiones (cada clase o encuentro) y en cada una marcas el estado de cada participante.
 

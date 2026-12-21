@@ -1,6 +1,6 @@
 # 3. Aktivitätenverwaltung
 
-Die Seite **Aktivitäten und Gutscheine** hat zwei Registerkarten: **Aktivitäten** (Kurse, Workshops, Seminare) und **Gutscheine** (siehe Kapitel 9).
+Die Seite **Aktivitäten** umfasst Kurse, Workshops und Seminare. Die Schaltfläche **Gutscheine** oben öffnet die Gutscheine (siehe Kapitel 9).
 
 ## 3.1 Aktivitätenliste
 
@@ -43,7 +43,7 @@ In den **Einnahmen** zählen noch nicht bezahlte Beiträge mit dem bereits rabat
 **Zeitplan hinzufügen** erfasst die wiederkehrenden Termine: Wochentag, Start- und Endzeit, Ort (optional).
 
 ### Kursleiter
-**Kursleiter hinzufügen** erfasst:
+**Kursleitung hinzufügen** erfasst:
 - Vor- und Nachname (Pflicht), E-Mail, Telefon;
 - **Spezialisierung** und **Zertifizierungen** (z. B. CONI, FIGC);
 - **Vergütungsart** (Stündlich, Festpreis oder Prozentsatz) und Betrag.
@@ -56,8 +56,8 @@ In den **Einnahmen** zählen noch nicht bezahlte Beiträge mit dem bereits rabat
 
 Die Kosten fließen in den Nettogewinn ein.
 
-### Zertifikate
-Wählen Sie eine Vorlage und klicken Sie auf **Sammelausstellung**, um jedem aktiven, als Mitglied eingeschriebenen Teilnehmer ein Zertifikat auszustellen. Die Vorlagen werden im Bereich Zertifikate angelegt (Kapitel 11).
+### Bescheinigungen
+Wählen Sie eine Vorlage und klicken Sie auf **Sammelausstellung**, um jedem aktiven, als Mitglied eingeschriebenen Teilnehmer eine Bescheinigung auszustellen. Die Vorlagen werden im Bereich Bescheinigungen angelegt (Kapitel 11).
 
 ### CSV-Import
 Importiert die Teilnehmer aus einer CSV-Datei:
@@ -68,3 +68,5 @@ Importiert die Teilnehmer aus einer CSV-Datei:
 ## 3.4 Bericht
 
 Die Schaltfläche **Bericht** lädt ein zusammenfassendes PDF der Aktivität herunter: Hauptdaten und Teilnehmerzahl.
+
+**Register als Excel** lädt eine .xlsx-Datei mit zwei Blättern herunter: **Teilnehmende** (Anmeldung und Zahlungen) und **Anwesenheit** (eine Zeile pro Person und Termin), dazu das Blatt **Hinweis**.

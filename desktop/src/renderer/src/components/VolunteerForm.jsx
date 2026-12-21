@@ -2,9 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
+import { notify } from '../feedback';
+import ErrorSummary from './ErrorSummary';
+import FieldError from './FieldError';
+import { fieldErrorProps } from '../utils/fieldError';
+import useFormValidation from '../utils/useFormValidation';
 
 const VolunteerForm = ({ associationId, volunteerId, onSuccess, onCancel }) => {
     const { t } = useTranslation();
+    const { errors, submitCount, validate, formProps } = useFormValidation({ userId: t('common.memberIsRequired') });
     const { id: routeId } = useParams();
     const navigate = useNavigate();
 
@@ -14,7 +20,7 @@ const VolunteerForm = ({ associationId, volunteerId, onSuccess, onCancel }) => {
 
     const [members, setMembers] = useState([]);
     const [formData, setFormData] = useState({
-        memberId: '',
+        userId: '',
         skills: '',
         availability: '',
         status: 'ACTIVE',
@@ -30,7 +36,7 @@ const VolunteerForm = ({ associationId, volunteerId, onSuccess, onCancel }) => {
             associago.volunteers.getById(id)
                 .then(data => {
                     setFormData({
-                        memberId: data.memberId ?? '',
+                        userId: data.userId ?? '',
                         skills: data.skills || '',
                         availability: data.availability || '',
                         status: data.status || 'ACTIVE',
@@ -48,11 +54,12 @@ const VolunteerForm = ({ associationId, volunteerId, onSuccess, onCancel }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!validate(e.currentTarget)) return;
 
         try {
             const payload = {
                 ...formData,
-                memberId: formData.memberId ? parseInt(formData.memberId) : null
+                userId: formData.userId ? parseInt(formData.userId) : null
             };
 
             if (isEditMode) {
@@ -65,70 +72,73 @@ const VolunteerForm = ({ associationId, volunteerId, onSuccess, onCancel }) => {
             else navigate('/volunteers');
         } catch (err) {
             console.error(err);
-            alert(t('Error saving volunteer'));
+            notify.error(t('volunteers.errorSavingVolunteer'));
         }
     };
 
     return (
-        <form onSubmit={handleSubmit} className="p-2">
+        <form {...formProps} onSubmit={handleSubmit} className="p-2">
+            <ErrorSummary errors={errors} submitCount={submitCount} />
             <div className="mb-3">
-                <label className="form-label">{t('Member')}</label>
-                <select
-                    name="memberId"
-                    value={formData.memberId}
+                <label htmlFor="volunteer-form-user-id" className="form-label ag-required">{t('common.member')}</label>
+                <select id="volunteer-form-user-id"
+                    name="userId"
+                    value={formData.userId}
                     onChange={handleChange}
                     required
+                    {...fieldErrorProps(errors, 'userId', 'volunteer-form-user-id')}
                     className="form-select"
                 >
-                    <option value="">{t('Select a member...')}</option>
+                    <option value="">{t('common.selectAMember')}</option>
                     {members.map(m => (
                         <option key={m.id} value={m.id}>
                             {m.firstName} {m.lastName}
                         </option>
                     ))}
                 </select>
+                <FieldError error={errors.userId} field="volunteer-form-user-id" />
             </div>
 
             <div className="mb-3">
-                <label className="form-label">{t('Skills')}</label>
-                <input
+                <label htmlFor="volunteer-form-skills" className="form-label">{t('volunteers.skills')}</label>
+                <input id="volunteer-form-skills"
                     type="text"
                     name="skills"
                     value={formData.skills}
                     onChange={handleChange}
                     className="form-control"
-                    placeholder={t('e.g. First aid, Logistics, Communication')}
+                    placeholder={t('volunteers.skillsPlaceholder')}
                 />
             </div>
 
             <div className="mb-3">
-                <label className="form-label">{t('Availability')}</label>
-                <input
+                <label htmlFor="volunteer-form-availability" className="form-label">{t('volunteers.availability')}</label>
+                <input id="volunteer-form-availability"
                     type="text"
                     name="availability"
                     value={formData.availability}
                     onChange={handleChange}
                     className="form-control"
-                    placeholder={t('e.g. Weekends, Evenings')}
+                    placeholder={t('volunteers.availabilityPlaceholder')}
                 />
             </div>
 
             <div className="mb-3">
-                <label className="form-label">{t('Status')}</label>
-                <select
+                <label htmlFor="volunteer-form-status" className="form-label">{t('common.status')}</label>
+                <select id="volunteer-form-status"
                     name="status"
                     value={formData.status}
                     onChange={handleChange}
                     className="form-select"
                 >
-                    <option value="ACTIVE">{t('Active')}</option>
-                    <option value="INACTIVE">{t('Inactive')}</option>
+                    <option value="ACTIVE">{t('common.active')}</option>
+                    <option value="INACTIVE">{t('common.inactive')}</option>
                 </select>
             </div>
 
             <div className="mb-3">
-                <label className="form-label">{t('Notes')}</label>
-                <textarea
+                <label htmlFor="volunteer-form-notes" className="form-label">{t('common.notes')}</label>
+                <textarea id="volunteer-form-notes"
                     name="notes"
                     value={formData.notes}
                     onChange={handleChange}
@@ -143,13 +153,13 @@ const VolunteerForm = ({ associationId, volunteerId, onSuccess, onCancel }) => {
                     onClick={onCancel || (() => navigate('/volunteers'))}
                     className="btn btn-secondary"
                 >
-                    {t('Cancel')}
+                    {t('common.cancel')}
                 </button>
                 <button
                     type="submit"
                     className="btn btn-primary"
                 >
-                    {isEditMode ? t('Update') : t('Create')}
+                    {isEditMode ? t('common.update') : t('common.create')}
                 </button>
             </div>
         </form>

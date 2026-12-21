@@ -109,11 +109,9 @@ associago:
     allow-credentials: true
     max-age-seconds: 3600
 
-  # OAuth2 / OIDC (quando lo attiveremo davvero, lo userà Spring Security)
+  # Named accounts (B-15). No OAuth/OIDC login: owner decision of 2026-12-17.
   auth:
     enabled: false
-    registration-id: associago
-    post-login-redirect: http://localhost:5173/
 
 # ============================================
 # Logging
@@ -231,7 +229,6 @@ associago:
     max-age-seconds: 3600
   auth:
     enabled: true
-    post-login-redirect: https://example.com/
 
 logging:
   level:

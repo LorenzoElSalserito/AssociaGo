@@ -1,5 +1,6 @@
 package com.associago.association;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.association.repository.AssociationDeadlineRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +27,7 @@ public class AssociationDeadlineService {
 
     public AssociationDeadline findById(Long id) {
         return deadlineRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Deadline not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional

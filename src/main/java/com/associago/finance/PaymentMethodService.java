@@ -1,5 +1,6 @@
 package com.associago.finance;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.finance.repository.PaymentMethodRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +26,7 @@ public class PaymentMethodService {
 
     public PaymentMethod getById(Long id) {
         return paymentMethodRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Payment method not found"));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional

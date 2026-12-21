@@ -1,6 +1,6 @@
 # 4. Event Management
 
-The **Events & Coupons** page contains two tabs: **Events** (parties, meetings, fundraisers, conferences) and **Coupons** (see chapter 9).
+The **Events** page gathers parties, meetings, fundraisers and conferences. The **Coupons** button at the top opens the coupons (see chapter 9).
 
 ## 4.1 Event list
 

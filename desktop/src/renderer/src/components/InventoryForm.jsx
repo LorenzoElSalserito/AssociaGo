@@ -2,9 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
+import { notify } from '../feedback';
+import ErrorSummary from './ErrorSummary';
+import FieldError from './FieldError';
+import { fieldErrorProps } from '../utils/fieldError';
+import useFormValidation from '../utils/useFormValidation';
+import { Info } from 'lucide-react';
 
+import DateField from './DateField';
 const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
     const { t } = useTranslation();
+    const { errors, submitCount, validate, formProps } = useFormValidation({ name: t('common.nameIsRequired') });
     const { id: routeId } = useParams();
     const navigate = useNavigate();
 
@@ -29,6 +37,13 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
         assignedTo: '',
         notes: ''
     });
+
+    const [people, setPeople] = useState([]);
+    useEffect(() => {
+        associago.users.getAll()
+            .then(list => setPeople([...(list || [])].sort((x, y) => `${x.lastName} ${x.firstName}`.localeCompare(`${y.lastName} ${y.firstName}`))))
+            .catch(() => setPeople([]));
+    }, []);
 
     useEffect(() => {
         if (isEditMode) {
@@ -63,6 +78,7 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!validate(e.currentTarget)) return;
 
         try {
             const payload = {
@@ -84,27 +100,30 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
             else navigate('/inventory');
         } catch (err) {
             console.error(err);
-            alert(t('Error saving item'));
+            notify.error(t('inventory.errorSavingItem'));
         }
     };
 
     return (
-        <form onSubmit={handleSubmit} className="p-2">
+        <form {...formProps} onSubmit={handleSubmit} className="p-2">
+            <ErrorSummary errors={errors} submitCount={submitCount} />
             <div className="row g-3 mb-3">
                 <div className="col-md-8">
-                    <label className="form-label">{t('Item Name')}</label>
-                    <input
+                    <label htmlFor="inventory-form-name" className="form-label ag-required">{t('inventory.itemName')}</label>
+                    <input id="inventory-form-name"
                         type="text"
                         name="name"
                         value={formData.name}
                         onChange={handleChange}
                         required
+                        {...fieldErrorProps(errors, 'name', 'inventory-form-name')}
                         className="form-control"
                     />
+                    <FieldError error={errors.name} field="inventory-form-name" />
                 </div>
                 <div className="col-md-4">
-                    <label className="form-label">{t('Inventory Code')}</label>
-                    <input
+                    <label htmlFor="inventory-form-inventory-code" className="form-label">{t('inventory.inventoryCode')}</label>
+                    <input id="inventory-form-inventory-code"
                         type="text"
                         name="inventoryCode"
                         value={formData.inventoryCode}
@@ -116,8 +135,8 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
             </div>
 
             <div className="mb-3">
-                <label className="form-label">{t('Description')}</label>
-                <textarea
+                <label htmlFor="inventory-form-description" className="form-label">{t('common.description')}</label>
+                <textarea id="inventory-form-description"
                     name="description"
                     value={formData.description}
                     onChange={handleChange}
@@ -128,8 +147,8 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
 
             <div className="row g-3 mb-3">
                 <div className="col-md-4">
-                    <label className="form-label">{t('Category')}</label>
-                    <input
+                    <label htmlFor="inventory-form-category" className="form-label">{t('common.category')}</label>
+                    <input id="inventory-form-category"
                         type="text"
                         name="category"
                         value={formData.category}
@@ -138,18 +157,20 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
                     />
                 </div>
                 <div className="col-md-4">
-                    <label className="form-label">{t('Quantity')}</label>
-                    <input
+                    <label htmlFor="inventory-form-quantity" className="form-label">{t('inventory.quantity')}</label>
+                    <input id="inventory-form-quantity"
                         type="number"
                         name="quantity"
+                        {...fieldErrorProps(errors, 'quantity', 'inventory-form-quantity')}
                         value={formData.quantity}
                         onChange={handleChange}
                         className="form-control"
                     />
+                    <FieldError error={errors.quantity} field="inventory-form-quantity" />
                 </div>
                 <div className="col-md-4">
-                    <label className="form-label">{t('Location')}</label>
-                    <input
+                    <label htmlFor="inventory-form-location" className="form-label">{t('common.location')}</label>
+                    <input id="inventory-form-location"
                         type="text"
                         name="location"
                         value={formData.location}
@@ -161,54 +182,60 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
 
             <div className="row g-3 mb-3">
                 <div className="col-md-6">
-                    <label className="form-label">{t('Acquisition Method')}</label>
-                    <select
+                    <label htmlFor="inventory-form-acquisition-method" className="form-label">{t('inventory.acquisitionMethod')}</label>
+                    <select id="inventory-form-acquisition-method"
                         name="acquisitionMethod"
                         value={formData.acquisitionMethod}
                         onChange={handleChange}
                         className="form-select"
                     >
-                        <option value="PURCHASE">{t('Purchase')}</option>
-                        <option value="DONATION">{t('Donation')}</option>
-                        <option value="LOAN">{t('Loan')}</option>
-                        <option value="UNKNOWN">{t('Unknown')}</option>
+                        <option value="PURCHASE">{t('inventory.purchase')}</option>
+                        <option value="DONATION">{t('inventory.donation')}</option>
+                        <option value="LOAN">{t('inventory.loan')}</option>
+                        <option value="UNKNOWN">{t('common.unknown')}</option>
                     </select>
                 </div>
                 <div className="col-md-6">
-                    <label className="form-label">{t('Assigned To (User ID)')}</label>
-                    <input
-                        type="number"
+                    <label className="form-label" htmlFor="inventory-assignedTo">{t('inventory.assignedTo')}</label>
+                    {/* A person of this association (B-16: the link is a real key to the person registry). */}
+                    <select
+                        id="inventory-assignedTo"
                         name="assignedTo"
                         value={formData.assignedTo}
                         onChange={handleChange}
-                        className="form-control"
-                        placeholder={t('Optional')}
-                    />
+                        className="form-select"
+                    >
+                        <option value="">{t('common.none')}</option>
+                        {people.map(person => (
+                            <option key={person.id} value={person.id}>{[person.lastName, person.firstName].filter(Boolean).join(' ')}</option>
+                        ))}
+                    </select>
                 </div>
             </div>
 
             {formData.acquisitionMethod === 'PURCHASE' && (
                 <div className="row g-3 mb-3 bg-light p-3 rounded mx-0">
                     <div className="col-md-6">
-                        <label className="form-label">{t('Purchase Price')} (&euro;)</label>
-                        <input
+                        <label htmlFor="inventory-form-purchase-price" className="form-label">{t('inventory.purchasePrice')} (&euro;)</label>
+                        <input id="inventory-form-purchase-price"
                             type="number"
                             step="0.01"
                             name="purchasePrice"
+                            {...fieldErrorProps(errors, 'purchasePrice', 'inventory-form-purchase-price')}
                             value={formData.purchasePrice}
                             onChange={handleChange}
                             className="form-control"
                         />
+                        <FieldError error={errors.purchasePrice} field="inventory-form-purchase-price" />
                         {!isEditMode && (
                             <div className="form-text text-success">
-                                <i className="bi bi-info-circle"></i> {t('A transaction will be automatically created.')}
+                                <Info size={14} className="me-1" aria-hidden="true" />{t('inventoryForm.autoTransaction')}
                             </div>
                         )}
                     </div>
                     <div className="col-md-6">
-                        <label className="form-label">{t('Purchase Date')}</label>
-                        <input
-                            type="date"
+                        <label htmlFor="inventory-form-purchase-date" className="form-label">{t('inventory.purchaseDate')}</label>
+                        <DateField id="inventory-form-purchase-date"
                             name="purchaseDate"
                             value={formData.purchaseDate}
                             onChange={handleChange}
@@ -220,64 +247,68 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
 
             <div className="row g-3 mb-3">
                 <div className="col-md-4">
-                    <label className="form-label">{t('Current Value')} (&euro;)</label>
-                    <input
+                    <label htmlFor="inventory-form-current-value" className="form-label">{t('inventory.currentValue')} (&euro;)</label>
+                    <input id="inventory-form-current-value"
                         type="number"
                         step="0.01"
                         name="currentValue"
+                        {...fieldErrorProps(errors, 'currentValue', 'inventory-form-current-value')}
                         value={formData.currentValue}
                         onChange={handleChange}
                         className="form-control"
-                        placeholder={t('Optional')}
+                        placeholder={t('common.optional')}
                     />
+                    <FieldError error={errors.currentValue} field="inventory-form-current-value" />
                 </div>
                 <div className="col-md-4">
-                    <label className="form-label">{t('Depreciation Years')}</label>
-                    <input
+                    <label htmlFor="inventory-form-depreciation-years" className="form-label">{t('inventory.depreciationYears')}</label>
+                    <input id="inventory-form-depreciation-years"
                         type="number"
                         name="depreciationYears"
+                        {...fieldErrorProps(errors, 'depreciationYears', 'inventory-form-depreciation-years')}
                         value={formData.depreciationYears}
                         onChange={handleChange}
                         className="form-control"
-                        placeholder={t('Optional')}
+                        placeholder={t('common.optional')}
                     />
+                    <FieldError error={errors.depreciationYears} field="inventory-form-depreciation-years" />
                 </div>
                 <div className="col-md-4">
-                    <label className="form-label">{t('Condition')}</label>
-                    <select
+                    <label htmlFor="inventory-form-condition" className="form-label">{t('inventory.condition')}</label>
+                    <select id="inventory-form-condition"
                         name="condition"
                         value={formData.condition}
                         onChange={handleChange}
                         className="form-select"
                     >
-                        <option value="NEW">{t('New')}</option>
-                        <option value="GOOD">{t('Good')}</option>
-                        <option value="FAIR">{t('Fair')}</option>
-                        <option value="POOR">{t('Poor')}</option>
-                        <option value="BROKEN">{t('Broken')}</option>
+                        <option value="NEW">{t('inventory.new')}</option>
+                        <option value="GOOD">{t('inventory.good')}</option>
+                        <option value="FAIR">{t('inventory.fair')}</option>
+                        <option value="POOR">{t('inventory.poor')}</option>
+                        <option value="BROKEN">{t('inventory.broken')}</option>
                     </select>
                 </div>
             </div>
 
             <div className="mb-3">
-                <label className="form-label">{t('Status')}</label>
-                <select
+                <label htmlFor="inventory-form-status" className="form-label">{t('common.status')}</label>
+                <select id="inventory-form-status"
                     name="status"
                     value={formData.status}
                     onChange={handleChange}
                     className="form-select"
                 >
-                    <option value="AVAILABLE">{t('Available')}</option>
-                    <option value="IN_USE">{t('In Use')}</option>
-                    <option value="LOANED">{t('Loaned')}</option>
-                    <option value="LOST">{t('Lost')}</option>
-                    <option value="DISPOSED">{t('Disposed')}</option>
+                    <option value="AVAILABLE">{t('inventory.available')}</option>
+                    <option value="IN_USE">{t('inventory.inUse')}</option>
+                    <option value="LOANED">{t('inventory.loaned')}</option>
+                    <option value="LOST">{t('inventory.lost')}</option>
+                    <option value="DISPOSED">{t('inventory.disposed')}</option>
                 </select>
             </div>
 
             <div className="mb-3">
-                <label className="form-label">{t('Notes')}</label>
-                <textarea
+                <label htmlFor="inventory-form-notes" className="form-label">{t('common.notes')}</label>
+                <textarea id="inventory-form-notes"
                     name="notes"
                     value={formData.notes}
                     onChange={handleChange}
@@ -292,13 +323,13 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
                     onClick={onCancel || (() => navigate('/inventory'))}
                     className="btn btn-secondary"
                 >
-                    {t('Cancel')}
+                    {t('common.cancel')}
                 </button>
                 <button
                     type="submit"
                     className="btn btn-primary"
                 >
-                    {isEditMode ? t('Update') : t('Create')}
+                    {isEditMode ? t('common.update') : t('common.create')}
                 </button>
             </div>
         </form>

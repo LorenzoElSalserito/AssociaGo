@@ -1,5 +1,6 @@
 package com.associago.budget;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.finance.Transaction;
 import com.associago.finance.TransactionType;
 import com.associago.finance.repository.TransactionRepository;
@@ -33,7 +34,7 @@ public class BudgetService {
 
     public Budget findById(Long id) {
         return budgetRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Budget not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -75,7 +76,7 @@ public class BudgetService {
 
     public BudgetLine findLineById(Long lineId) {
         return budgetLineRepository.findById(lineId)
-                .orElseThrow(() -> new RuntimeException("Budget line not found: " + lineId));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -88,7 +89,7 @@ public class BudgetService {
     @Transactional
     public BudgetLine updateLine(Long lineId, BudgetLine details) {
         BudgetLine line = budgetLineRepository.findById(lineId)
-                .orElseThrow(() -> new RuntimeException("Budget line not found: " + lineId));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
         line.setLabel(details.getLabel());
         line.setType(details.getType());
         line.setBudgetedAmount(details.getBudgetedAmount());

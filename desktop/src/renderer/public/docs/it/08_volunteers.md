@@ -1,4 +1,4 @@
-# 8. Gestione Volontari
+# 8. Gestione volontari
 
 Apri **Volontari** dal gruppo **Persone** del menu laterale. Qui colleghi i soci al ruolo di volontario, registri i turni e gestisci i rimborsi spese.
 
@@ -12,14 +12,14 @@ Per ogni volontario la tabella mostra:
 
 **Cerca volontari...** filtra per nome. Le azioni di ogni riga sono **Visualizza dettagli**, **Modifica** ed **Elimina**.
 
-La colonna **Ore** somma le **Ore Lavorate** di tutti i turni del volontario; **Stato** indica Attivo o Inattivo.
+La colonna **Ore** somma le **Ore lavorate** di tutti i turni del volontario; **Stato** indica Attivo o Inattivo.
 
 ## 8.2 Aggiungere un volontario
 
-Premi **Aggiungi Volontario** e compila:
+Premi **Aggiungi volontario** e compila:
 - **Socio** (obbligatorio): scegli il socio da **Seleziona un socio...**;
-- **Competenze**: testo libero, es. Primo soccorso, Logistica, Comunicazione;
-- **Disponibilità**: testo libero, es. Weekend, Serate;
+- **Competenze**: testo libero, es. Primo soccorso, logistica, comunicazione;
+- **Disponibilità**: testo libero, es. Weekend, serate;
 - **Stato**: Attivo o Inattivo;
 - **Note**.
 
@@ -29,27 +29,27 @@ Premi **Crea** (o **Aggiorna** in modifica).
 
 ## 8.3 Scheda dettaglio
 
-L'intestazione mostra **Volontario** con il suo numero e l'**ID Socio**, più il pulsante **Modifica**. Tre riquadri riportano **Stato**, **Competenze** e **Disponibilità**. Sotto ci sono due schede.
+L'intestazione mostra **Volontario** con il suo numero e l'**ID socio**, più il pulsante **Modifica**. Tre riquadri riportano **Stato**, **Competenze** e **Disponibilità**. Sotto ci sono due schede.
 
 ### Turni
-Premi **Aggiungi Turno** e compila:
-- **Ora Inizio** e **Ora Fine** (data e ora, obbligatorie);
+Premi **Aggiungi turno** e compila:
+- **Ora inizio** e **Ora fine** (data e ora, obbligatorie);
 - **Ruolo**;
-- **Evento (Opzionale)** oppure **Attività (Opzionale)**, per collegare il turno;
-- **Ore Lavorate** e **Valore Orario (€)**;
+- **Evento (opzionale)** oppure **Attività (opzionale)**, per collegare il turno;
+- **Ore lavorate** e **Valore orario (€)**;
 - **Stato**: Programmato, Completato o Mancato;
-- **Descrizione / Note**.
+- **Descrizione / note**.
 
-Premi **Salva Turno**. La tabella mostra inizio, fine, ruolo, ore e stato; l'icona di modifica riapre il turno.
+Premi **Salva turno**. La tabella mostra inizio, fine, ruolo, ore e stato; l'icona di modifica riapre il turno.
 
 > Le ore lavorate non si calcolano dagli orari: inseriscile tu. Il valore orario viene salvato ma non è usato in nessun riepilogo. In modifica vengono aggiornati solo orari, ruolo, ore e stato; evento, attività, valore orario e note restano quelli iniziali. I turni non si possono eliminare.
 
 ### Uscite (rimborsi spese)
-Premi **Aggiungi Spesa** e indica **Data**, **Descrizione** e **Importo (€)**, tutti obbligatori, poi **Salva Spesa**. La spesa parte in attesa di approvazione.
+Premi **Aggiungi spesa** e indica **Data**, **Descrizione** e **Importo (€)**, tutti obbligatori, poi **Salva spesa**. La spesa parte in attesa di approvazione.
 
 Le azioni seguono lo stato della spesa:
 - in attesa: **Approva** o **Rifiuta**;
-- approvata: **Segna come Pagato**.
+- approvata: **Segna come pagato**.
 
 Quando segni una spesa come pagata, AssociaGo registra automaticamente un'uscita in Finanze, con la data di oggi e la categoria Reimbursement, intestata all'associazione con cui hai effettuato l'accesso.
 

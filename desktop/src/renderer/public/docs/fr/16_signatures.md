@@ -23,10 +23,10 @@ Il n'existe pas de statut actif/inactif : une signature existe ou n'existe pas.
 ## 16.3 Où elles sont utilisées
 
 Les signatures enregistrées ici sont imprimées dans les PDF : l'image, redimensionnée sans être déformée, au-dessus d'une ligne avec le nom et, en dessous, la fonction (le **Titre** s'il est rempli, sinon le nom du rôle dans la langue de l'interface).
-- **Bilan financier annuel** : Président, Secrétaire et Trésorier.
+- **Comptes annuels** : Président, Secrétaire et Trésorier.
 - **Attestations** : les rôles choisis dans l'onglet **Signataires** du modèle.
 - **Procès-verbaux d'assemblée** : Président et Secrétaire. L'image n'apparaît que si le nom indiqué dans l'assemblée coïncide avec celui de la signature ; sinon, la ligne reste vide pour une signature à la main.
 
-Si aucune signature n'est enregistrée pour un rôle, le PDF utilise le nom indiqué dans l'**Organigramme** (Paramètres › Profil de l'Association) et laisse la ligne vide. Une image illisible est elle aussi ignorée, sans bloquer le document.
+Si aucune signature n'est enregistrée pour un rôle, le PDF utilise le nom indiqué dans l'**Organigramme** (Paramètres › Profil de l'association) et laisse la ligne vide. Une image illisible est elle aussi ignorée, sans bloquer le document.
 
 > Les signatures sont des images : elles n'ont pas la valeur d'une signature électronique qualifiée (eIDAS). Pour les documents qui l'exigent, utilisez un outil de signature électronique certifiée.

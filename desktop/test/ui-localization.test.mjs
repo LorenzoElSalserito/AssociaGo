@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const locales=['it','en','de','es','fr'];
-const newKeys=['Are you sure you want to delete this volunteer?','Loading...','View Details','backupScope','Interface zoom','Donate to support','dataTransfer.title','dataTransfer.description','dataTransfer.template','dataTransfer.export','dataTransfer.file','dataTransfer.counts','databaseUi.saved','databaseUi.restartNotice','databaseUi.activeRemote','databaseUi.activeLocal','databaseUi.connected','databaseUi.test','databaseUi.dbHost','databaseUi.dbPort','databaseUi.dbName','databaseUi.dbUser','databaseUi.dbPassword','Association details','Administrator access','Remove association'];
+const newKeys=['volunteers.confirmDelete','common.loading','common.viewDetails','settings.backupScope','settings.interfaceZoom','common.donateToSupport','dataTransfer.title','dataTransfer.description','dataTransfer.template','dataTransfer.export','dataTransfer.file','dataTransfer.counts','databaseUi.saved','databaseUi.restartNotice','databaseUi.activeRemote','databaseUi.activeLocal','databaseUi.connected','databaseUi.test','databaseUi.dbHost','databaseUi.dbPort','databaseUi.dbName','databaseUi.dbUser','databaseUi.dbPassword','auth.associationDetails','auth.administratorAccess','auth.removeAssociation'];
 for(const locale of locales) test(`New UI labels are translated in ${locale}`,()=>{
   const data=JSON.parse(fs.readFileSync(new URL(`../src/renderer/src/locales/${locale}.json`,import.meta.url)));
   for(const key of newKeys) {

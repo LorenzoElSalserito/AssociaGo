@@ -21,6 +21,8 @@ import jakarta.persistence.criteria.Predicate;
 public class FinancialController {
 
     private final FinancialService financialService;
+    @Autowired
+    private com.associago.shared.tenant.AssociationScope associationScope;
 
     @Autowired
     public FinancialController(FinancialService financialService) {
@@ -62,8 +64,11 @@ public class FinancialController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
     ) {
+        Long associationId = associationScope.required();
         Specification<Transaction> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            // Always scoped to the active association (S-05).
+            predicates.add(cb.equal(root.get("associationId"), associationId));
 
             if (type != null) {
                 predicates.add(cb.equal(root.get("type"), type));
@@ -100,16 +105,16 @@ public class FinancialController {
 
     @GetMapping("/journal-entries")
     public List<JournalEntry> getJournalEntries(
-            @RequestParam(required = false) Long associationId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
     ) {
-        return financialService.getJournalEntries(associationId, startDate, endDate);
+        // The association comes from the request scope, never from a parameter (S-05).
+        return financialService.getJournalEntries(associationScope.required(), startDate, endDate);
     }
 
     @GetMapping("/yoy-comparison")
     public ResponseEntity<Map<String, BigDecimal>> getYoyComparison(@RequestParam(defaultValue = "2024") int year) {
-        return ResponseEntity.ok(financialService.getYearOverYearComparison(year));
+        return ResponseEntity.ok(financialService.getYearOverYearComparison(associationScope.required(), year));
     }
 
     @GetMapping("/comparison")
@@ -117,6 +122,6 @@ public class FinancialController {
             @RequestParam int year1,
             @RequestParam int year2
     ) {
-        return ResponseEntity.ok(financialService.getCustomComparison(year1, year2));
+        return ResponseEntity.ok(financialService.getCustomComparison(associationScope.required(), year1, year2));
     }
 }

@@ -1,6 +1,7 @@
 package com.associago.association;
 
 import com.associago.association.dto.AssociationCreateDTO;
+import com.associago.security.account.AssociationSetupService;
 import com.associago.association.dto.AssociationDTO;
 import com.associago.association.dto.AssociationUpdateDTO;
 import com.associago.association.mapper.AssociationMapper;
@@ -21,15 +22,17 @@ import java.util.List;
 public class AssociationController {
 
     private final AssociationService associationService;
+    private final AssociationSetupService setupService;
 
     @Autowired
-    public AssociationController(AssociationService associationService) {
+    public AssociationController(AssociationService associationService, AssociationSetupService setupService) {
         this.associationService = associationService;
+        this.setupService = setupService;
     }
 
     @GetMapping
-    public List<AssociationDTO> getAllAssociations() {
-        return associationService.findAll().stream()
+    public List<AssociationDTO> getAllAssociations(@RequestParam(defaultValue = "false") boolean includeArchived) {
+        return associationService.findAll(includeArchived).stream()
                 .map(AssociationMapper::toDTO)
                 .toList();
     }
@@ -50,8 +53,7 @@ public class AssociationController {
 
     @PostMapping("/setup")
     public AssociationDTO setupAssociation(@Valid @RequestBody AssociationCreateDTO dto) {
-        Association entity = AssociationMapper.toEntity(dto);
-        return AssociationMapper.toDTO(associationService.create(entity));
+        return AssociationMapper.toDTO(setupService.setup(dto));
     }
 
     @PutMapping("/{id}")
@@ -66,10 +68,16 @@ public class AssociationController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    /** Archives the association: its data are kept (S-03). */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteAssociation(@PathVariable Long id) {
         associationService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/restore")
+    public AssociationDTO restoreAssociation(@PathVariable Long id) {
+        return AssociationMapper.toDTO(associationService.restore(id));
     }
 
     // --- Logo Management ---

@@ -157,7 +157,10 @@ export const translateMemberStatus = (value, t) =>
     ACTIVE: 'enum.memberStatus.active',
     EXPIRED: 'enum.memberStatus.expired',
     SUSPENDED: 'enum.memberStatus.suspended',
-    RESIGNED: 'enum.memberStatus.resigned'
+    RESIGNED: 'enum.memberStatus.resigned',
+    EXCLUDED: 'enum.memberStatus.excluded',
+    DECEASED: 'enum.memberStatus.deceased',
+    REMOVED: 'enum.memberStatus.removed'
   }, t)(value)
 
 export const translateOrientation = (value, t) =>

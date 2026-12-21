@@ -8,10 +8,11 @@ Oben auf der Seite finden Sie:
 - **Gesamteinnahmen**, **Gesamtausgaben** und **Nettosaldo**;
 - ein Diagramm, das Monat für Monat das laufende Jahr mit dem Vorjahr vergleicht;
 - den Bereich **Steuerdokumente** mit dem **Jahresbericht**: ein PDF mit Einnahmen, Ausgaben und Saldo des Jahres.
+- im selben Bereich **Buchungen als Excel**: alle Buchungen des Jahres in einer .xlsx-Datei, mit einem Blatt für die Summen.
 
-## 5.2 Transaktion erfassen
+## 5.2 Buchung erfassen
 
-Klicken Sie auf **Neue Transaktion** und füllen Sie aus:
+Klicken Sie auf **Neue Buchung** und füllen Sie aus:
 - **Typ**: Einnahmen oder Ausgaben;
 - **Betrag**, **Datum** und **Beschreibung**;
 - **Kategorie**: ein freier Text, zum Beispiel „Beiträge“, „Miete“ oder „Nebenkosten“;
@@ -27,11 +28,11 @@ Kreuzen Sie **Ist Beitragserneuerung** an, um die Buchung mit einem Mitglied zu 
 
 ## 5.3 Liste und Filter
 
-In der Registerkarte **Buchungen** können Sie nach Typ (**Alle Typen**, Einnahmen, Ausgaben) und nach Datumsbereich filtern, mit **Startdatum** und **Enddatum**. Klicken Sie auf **Filter anwenden**, um die Liste zu aktualisieren, und auf **Filter löschen**, um zur vollständigen Ansicht zurückzukehren.
+In der Registerkarte **Buchungen** können Sie nach Typ (**Alle Typen**, Einnahmen, Ausgaben) und nach Datumsbereich filtern, mit **Startdatum** und **Enddatum**; die Schaltflächen **Dieser Monat**, **Laufendes Geschäftsjahr** und **Vorheriges Geschäftsjahr** füllen beide Daten mit einem Klick aus. Klicken Sie auf **Filter anwenden**, um die Liste zu aktualisieren, und auf **Filter löschen**, um zur vollständigen Ansicht zurückzukehren.
 
 Jede Zeile bietet diese Aktionen:
 - **Bearbeiten** und **Löschen**;
-- **Quittung herunterladen**, das die Quittung als PDF erzeugt;
+- **Quittung herunterladen**, das die Quittung als PDF erzeugt, mit derselben Nummer wie in der Spalte **Nr.** (zum Beispiel „Buchung Nr. 187“);
 - **E-Mail senden**, das das E-Mail-Programm mit einer bereits ausgefüllten Nachricht öffnet.
 
 ## 5.4 Buchungseinträge und Vergleiche

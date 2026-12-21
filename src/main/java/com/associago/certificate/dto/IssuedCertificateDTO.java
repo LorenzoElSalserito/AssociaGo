@@ -22,5 +22,7 @@ public record IssuedCertificateDTO(
         String status,
         LocalDateTime revokedAt,
         String revokedReason,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String verificationCode,
+        Long replacedById
 ) {}

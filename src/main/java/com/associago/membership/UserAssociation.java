@@ -46,6 +46,13 @@ public class UserAssociation {
     @Column(name = "is_board_member")
     private boolean isBoardMember = false;
 
+    // Leaving the association (ADR-015): date and reason go to the members register.
+    @Column(name = "exit_date")
+    private LocalDate exitDate;
+
+    @Column(name = "exit_reason")
+    private String exitReason;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -78,4 +85,9 @@ public class UserAssociation {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public LocalDate getExitDate() { return exitDate; }
+    public void setExitDate(LocalDate exitDate) { this.exitDate = exitDate; }
+    public String getExitReason() { return exitReason; }
+    public void setExitReason(String exitReason) { this.exitReason = exitReason; }
 }

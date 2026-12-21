@@ -1,5 +1,6 @@
 package com.associago.attendance;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.attendance.repository.AttendanceRecordRepository;
 import com.associago.attendance.repository.AttendanceSessionRepository;
 import org.springframework.stereotype.Service;
@@ -46,7 +47,7 @@ public class AttendanceService {
             session.setNotes(sessionDetails.getNotes());
             session.setUpdatedAt(LocalDateTime.now());
             return sessionRepository.save(session);
-        }).orElseThrow(() -> new RuntimeException("Session not found"));
+        }).orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -76,12 +77,11 @@ public class AttendanceService {
     public AttendanceRecord updateRecord(Long id, AttendanceRecord recordDetails) {
         return recordRepository.findById(id).map(record -> {
             record.setSessionId(recordDetails.getSessionId());
-            record.setMemberId(recordDetails.getMemberId());
             record.setUserId(recordDetails.getUserId());
             record.setStatus(recordDetails.getStatus());
             record.setCheckInTime(recordDetails.getCheckInTime());
             record.setNotes(recordDetails.getNotes());
             return recordRepository.save(record);
-        }).orElseThrow(() -> new RuntimeException("Record not found"));
+        }).orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 }

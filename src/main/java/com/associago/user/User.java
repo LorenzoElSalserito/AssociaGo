@@ -1,5 +1,6 @@
 package com.associago.user;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -44,7 +45,14 @@ public class User {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();
 
+    /** When the person was anonymized (UTC): set only by the anonymizer, never from a request body. */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Column(name = "anonymized_at")
+    private LocalDateTime anonymizedAt;
+
     // Getters and Setters
+    public LocalDateTime getAnonymizedAt() { return anonymizedAt; }
+    public void setAnonymizedAt(LocalDateTime anonymizedAt) { this.anonymizedAt = anonymizedAt; }
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getFirstName() { return firstName; }

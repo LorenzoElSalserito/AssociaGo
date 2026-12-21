@@ -24,7 +24,7 @@ public record AssociationUpdateDTO(
         String partnerLogoPath,
         LocalDate foundationDate,
         String membershipNumberFormat,
-        Double baseMembershipFee,
+        java.math.BigDecimal baseMembershipFee,
         Boolean useRemoteDb,
         String dbType,
         String dbHost,

@@ -11,6 +11,7 @@ import com.associago.member.Member;
 import com.associago.shared.SignatureResolver;
 import com.associago.shared.i18n.Messages;
 import com.associago.shared.pdf.PdfDocument;
+import com.associago.shared.pdf.PdfFooter;
 import com.associago.shared.pdf.PdfText;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.springframework.stereotype.Service;
@@ -26,7 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-/** PDFs downloadable from the UI, localized in the request language (A4, Helvetica/WinAnsi). */
+/** PDFs downloadable from the UI, localized in the request language (A4, embedded Outfit). */
 @Service
 public class ReportService {
 
@@ -64,15 +65,7 @@ public class ReportService {
         if (association.getTaxCode() != null) parts.add(msg(locale, "pdf.taxCode", association.getTaxCode()));
         if (association.getVatNumber() != null) parts.add(msg(locale, "pdf.vatNumber", association.getVatNumber()));
         if (association.getEmail() != null) parts.add(association.getEmail());
-        String text = String.join(" - ", parts);
-        return (pdf, page, count) -> {
-            String pageLabel = msg(locale, "pdf.page", page, count);
-            float pageWidth = pdf.textWidth(pageLabel, pdf.regular, 8);
-            pdf.hLine(pdf.left(), pdf.right(), 42, java.awt.Color.LIGHT_GRAY);
-            pdf.text(pdf.left(), 30, pdf.fit(text, pdf.regular, 8, pdf.contentWidth() - pageWidth - 20),
-                    pdf.regular, 8, PdfDocument.MUTED);
-            pdf.text(pdf.right() - pageWidth, 30, pageLabel, pdf.regular, 8, PdfDocument.MUTED);
-        };
+        return PdfFooter.standard(messages, locale, String.join(" - ", parts));
     }
 
     private String msg(Locale locale, String code, Object... args) {
@@ -109,6 +102,10 @@ public class ReportService {
         try (PdfDocument pdf = open(association, locale)) {
             pdf.heading(msg(locale, "receipt.title"), 18);
             pdf.space(6);
+            // Same reference as the app's entry list ("Reference edition"): the record id, never a made-up sequence.
+            if (transaction.getId() != null) {
+                pdf.field(msg(locale, "label.reference"), msg(locale, "reference.transaction", String.valueOf(transaction.getId())));
+            }
             pdf.field(msg(locale, "label.date"), orNa(locale, PdfText.date(transaction.getDate(), locale)));
             pdf.field(msg(locale, "label.description"), Objects.requireNonNullElse(transaction.getDescription(), ""));
             pdf.field(msg(locale, "label.amount"), PdfText.money(transaction.getAmount(), locale));
@@ -217,6 +214,49 @@ public class ReportService {
                         Objects.requireNonNullElse(m.getFiscalCode(), ""), Objects.requireNonNullElse(m.getEmail(), ""),
                         messages.label(locale, "enum.memberStatus", m.getMembershipStatus())}, null, pdf.regular, 8);
             }
+            return pdf.finish(footer(association, locale));
+        }
+    }
+
+    /**
+     * The members register (libro soci, ADR-015): one line per membership by
+     * register number, with admission and exit. Landscape for the wider table.
+     */
+    public byte[] generateMembersRegister(List<com.associago.membership.register.RegisterLine> lines,
+                                          Association association, Integer year, Locale locale) throws IOException {
+        try (PdfDocument pdf = new PdfDocument(new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth()),
+                page -> header(page, association, locale))) {
+            pdf.heading(year == null ? msg(locale, "register.title") : msg(locale, "register.titleYear", String.valueOf(year)), 16);
+            pdf.line(msg(locale, "register.total", PdfText.number(lines.size(), locale)), pdf.regular, 10);
+            pdf.space(6);
+            float l = pdf.left();
+            float[] columns = {l, l + 40, l + 150, l + 250, l + 360, l + 430, l + 500, l + 570, l + 640};
+            String[] headers = {msg(locale, "label.number"), msg(locale, "label.lastName"), msg(locale, "label.firstName"),
+                    msg(locale, "label.fiscalCode"), msg(locale, "register.birthDate"), msg(locale, "register.card"),
+                    msg(locale, "register.admission"), msg(locale, "register.exit"), msg(locale, "register.exitReason")};
+            pdf.row(columns, headers, null, pdf.bold, 8);
+            pdf.rule();
+            for (var line : lines) {
+                if (pdf.y() - 14 < 60) {
+                    pdf.newPage();
+                    pdf.row(columns, headers, null, pdf.bold, 8);
+                    pdf.rule();
+                }
+                String reason = line.exitReason() == null ? "" : line.exitReason();
+                if (line.exitDate() != null && line.status() != null) {
+                    String status = messages.label(locale, "enum.memberStatus", line.status());
+                    reason = reason.isBlank() || reason.equals(line.status()) ? status : status + ": " + reason;
+                }
+                pdf.row(columns, new String[]{
+                        line.registerNumber() == null ? "" : String.valueOf(line.registerNumber()),
+                        Objects.requireNonNullElse(line.lastName(), ""), Objects.requireNonNullElse(line.firstName(), ""),
+                        Objects.requireNonNullElse(line.taxCode(), ""), PdfText.date(line.birthDate(), locale),
+                        Objects.requireNonNullElse(line.cardNumber(), ""), PdfText.date(line.admissionDate(), locale),
+                        PdfText.date(line.exitDate(), locale), pdf.fit(reason, pdf.regular, 7, pdf.right() - columns[8])},
+                        null, pdf.regular, 7);
+            }
+            pdf.space(10);
+            pdf.line(msg(locale, "register.footnote"), pdf.regular, 7);
             return pdf.finish(footer(association, locale));
         }
     }

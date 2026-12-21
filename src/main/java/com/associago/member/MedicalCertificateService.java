@@ -1,5 +1,6 @@
 package com.associago.member;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.member.dto.MedicalCertificateDTO;
 import com.associago.member.dto.MedicalCertificateUpsertDTO;
 import com.associago.member.repository.MedicalCertificateRepository;
@@ -30,8 +31,8 @@ public class MedicalCertificateService {
         this.repository = repository;
     }
 
-    public Optional<MedicalCertificateDTO> getByMember(Long memberId, Long associationId) {
-        return repository.findByMemberIdAndAssociationId(memberId, associationId)
+    public Optional<MedicalCertificateDTO> getByPerson(Long userId, Long associationId) {
+        return repository.findByUserIdAndAssociationId(userId, associationId)
                 .map(this::toDTO);
     }
 
@@ -57,10 +58,10 @@ public class MedicalCertificateService {
 
     public MedicalCertificateDTO save(MedicalCertificateUpsertDTO dto) {
         MedicalCertificate cert = repository
-                .findByMemberIdAndAssociationId(dto.memberId(), dto.associationId())
+                .findByUserIdAndAssociationId(dto.userId(), dto.associationId())
                 .orElseGet(MedicalCertificate::new);
 
-        cert.setMemberId(dto.memberId());
+        cert.setUserId(dto.userId());
         cert.setAssociationId(dto.associationId());
         if (dto.certificateType() != null) cert.setCertificateType(dto.certificateType());
         if (dto.issueDate() != null) cert.setIssueDate(dto.issueDate());
@@ -76,7 +77,7 @@ public class MedicalCertificateService {
 
     public MedicalCertificateDTO uploadFile(Long id, MultipartFile file) throws IOException {
         MedicalCertificate cert = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Medical certificate not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
 
         Path dir = Paths.get(storagePath, "medical-certificates");
         Files.createDirectories(dir);
@@ -114,7 +115,7 @@ public class MedicalCertificateService {
 
     private MedicalCertificateDTO toDTO(MedicalCertificate c) {
         return new MedicalCertificateDTO(
-                c.getId(), c.getMemberId(), c.getAssociationId(),
+                c.getId(), c.getUserId(), c.getAssociationId(),
                 c.getCertificateType(), c.getIssueDate(), c.getExpiryDate(),
                 c.getIssuedBy(), c.getMedicalFacility(), c.getFilePath(),
                 c.getStatus(), c.getNotes(), c.getCreatedAt(), c.getUpdatedAt()

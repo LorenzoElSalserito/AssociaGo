@@ -20,10 +20,10 @@ public class MedicalCertificateController {
     }
 
     @GetMapping
-    public ResponseEntity<MedicalCertificateDTO> getByMember(
-            @RequestParam Long memberId,
+    public ResponseEntity<MedicalCertificateDTO> getByPerson(
+            @RequestParam Long userId,
             @RequestParam Long associationId) {
-        return service.getByMember(memberId, associationId)
+        return service.getByPerson(userId, associationId)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

@@ -7,18 +7,19 @@ La página **Comunicaciones** (barra lateral, grupo **Gobernanza**) sirve para p
 En la pestaña **Plantillas** pulsa **Nueva plantilla** y rellena:
 - **Nombre** (obligatorio; sin él, el botón **Crear** sigue desactivado);
 - **Asunto**;
-- **Cuerpo (HTML)**: el texto del mensaje. Puedes usar los marcadores `{{name}}` (nombre y apellido del destinatario) y `{{associationName}}` (nombre de la asociación).
+- **Texto del mensaje**: el mensaje, escrito con los botones de formato que hay encima: título, negrita, cursiva, lista con viñetas y numerada, enlace (solo direcciones web o de correo) y quitar formato. **Insertar campo** añade `{{name}}` (nombre y apellido del destinatario) o `{{associationName}}` (nombre de la asociación) en la posición del cursor; se rellenan al enviar. El texto pegado llega sin formato y, desde el texto, Alt+F10 lleva a los botones.
 
 La tabla muestra **Nombre de plantilla** y **Asunto**. Las acciones de cada fila son editar (lápiz y después **Guardar**) y eliminar (papelera, con confirmación).
 
 ## 15.2 Crear un mensaje
 
-En la pestaña **Mensajes** pulsa **Nuevo Mensaje**.
+En la pestaña **Mensajes** pulsa **Nuevo mensaje**.
 - **Aplicar plantilla**: solo aparece si existe al menos una plantilla y solo para los mensajes nuevos. Copia el asunto y el cuerpo de la plantilla en el mensaje.
 - **Asunto** (obligatorio).
 - **Nombre del remitente** y **Email del remitente**. El correo pasa a ser el remitente del mensaje; si lo dejas vacío se usa `noreply@associago.local`. El nombre del remitente se guarda, pero no aparece en el correo.
 - **Filtro de segmento**: campo de texto libre. Si contiene la palabra `active`, el mensaje va solo a los socios con inscripción activa; cualquier otro texto, o el campo vacío, significa todos los socios de la asociación con una dirección de correo.
-- **Cuerpo del mensaje (HTML)**, con los mismos marcadores que las plantillas.
+- **Finalidad del mensaje**: **Institucional** (convocatorias, cuotas, plazos y vida de la asociación) llega a todos los socios; **Informativo o promocional** (boletines y promociones) llega solo a quien tiene un consentimiento válido a recibir correos informativos (capítulo 2, Consentimientos). Un mensaje nuevo empieza como Institucional. Si cambias la finalidad o el filtro de un borrador, los destinatarios se resuelven de nuevo.
+- **Texto del mensaje**, con el mismo editor y los mismos campos que las plantillas.
 
 Pulsa **Crear**. El mensaje nace en estado **Borrador**.
 
@@ -27,14 +28,14 @@ La tabla de mensajes muestra **Asunto**, **Estado**, número de **Destinatarios*
 ## 15.3 Destinatarios y envío
 
 Haz clic en un mensaje para abrir su detalle. Para un borrador:
-1. pulsa **Resolver destinatarios**: la app calcula la lista a partir de los socios de la asociación, según el Filtro de segmento, y muestra cuántos destinatarios ha encontrado. Cada dirección de correo aparece una sola vez; si vuelves a pulsar, la lista se recalcula desde cero;
+1. pulsa **Resolver destinatarios**: la app calcula la lista a partir de los socios de la asociación, según el Filtro de segmento, y muestra cuántos destinatarios ha encontrado. Cada dirección de correo aparece una sola vez; si vuelves a pulsar, la lista se recalcula desde cero. En un mensaje informativo, quien no tiene un consentimiento válido queda en la lista con el estado **Excluido: sin consentimiento** y no recibe nada; el consentimiento se comprueba de nuevo al enviar. Al final del correo informativo la app añade una línea que explica por qué la persona lo recibe y cómo dejar de recibirlo;
 2. pulsa **Enviar** (activo solo después de resolver los destinatarios) y confirma.
 
 El correo se envía como texto simple: el contenido escrito en el editor se convierte manteniendo párrafos y saltos de línea, sin formato. Antes de una comunicación importante, prueba un envío a una dirección tuya.
 
 ## 15.4 Detalle y estadísticas
 
-Arriba hay cuatro recuadros: **Destinatarios totales**, **Entregados**, **Fallidos** y **Enviado el**. Debajo encuentras el **Contenido del mensaje** y la tabla **Destinatarios** con nombre, correo, estado (Pendiente, Enviado o Fallido) y hora de envío.
+Arriba hay cuatro recuadros: **Destinatarios totales**, **Entregados**, **Fallidos** y **Enviado el**. Debajo encuentras el **Contenido del mensaje** y la tabla **Destinatarios** con nombre, correo, estado (Pendiente, Enviado, Fallido o Excluido: sin consentimiento) y hora de envío.
 
 "Entregados" significa que el servidor de correo aceptó el mensaje, no que haya llegado al buzón del socio.
 

@@ -1,6 +1,9 @@
 package com.associago.config;
 
 import com.associago.shared.i18n.Messages;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.Enumeration;
+import java.util.Locale;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,7 +21,23 @@ public class I18nConfig {
 
     @Bean
     public LocaleResolver localeResolver() {
-        AcceptHeaderLocaleResolver resolver = new AcceptHeaderLocaleResolver();
+        // The first language of Accept-Language that the app offers, in the order the request prefers them;
+        // the plain resolver would also take pt-BR as Portuguese, which is the European variant only.
+        AcceptHeaderLocaleResolver resolver = new AcceptHeaderLocaleResolver() {
+            @Override
+            public Locale resolveLocale(HttpServletRequest request) {
+                if (request.getHeader("Accept-Language") == null) {
+                    return getDefaultLocale();
+                }
+                for (Enumeration<Locale> locales = request.getLocales(); locales.hasMoreElements();) {
+                    Locale match = Messages.match(locales.nextElement());
+                    if (match != null) {
+                        return match;
+                    }
+                }
+                return getDefaultLocale();
+            }
+        };
         resolver.setSupportedLocales(Messages.SUPPORTED_LOCALES);
         resolver.setDefaultLocale(Messages.DEFAULT_LOCALE);
         return resolver;

@@ -17,6 +17,8 @@ import java.util.stream.StreamSupport;
 public class InventoryController {
 
     private final InventoryService inventoryService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.associago.shared.tenant.AssociationScope associationScope;
 
     public InventoryController(InventoryService inventoryService) {
         this.inventoryService = inventoryService;
@@ -24,7 +26,7 @@ public class InventoryController {
 
     @GetMapping
     public ResponseEntity<List<InventoryItemDTO>> getAllItems() {
-        List<InventoryItemDTO> items = StreamSupport.stream(inventoryService.getAllItems().spliterator(), false)
+        List<InventoryItemDTO> items = StreamSupport.stream(inventoryService.getAllItems(associationScope.required()).spliterator(), false)
                 .map(InventoryItemMapper::toDTO)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(items);

@@ -1,5 +1,6 @@
 package com.associago.stats;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.activity.Activity;
 import com.associago.activity.repository.ActivityCostRepository;
 import com.associago.activity.repository.ActivityParticipantRepository;
@@ -9,7 +10,8 @@ import com.associago.event.Event;
 import com.associago.event.repository.EventRepository;
 import com.associago.finance.TransactionType;
 import com.associago.finance.repository.TransactionRepository;
-import com.associago.member.repository.MemberRepository;
+import com.associago.membership.MembershipService;
+import com.associago.membership.repository.UserAssociationRepository;
 import com.associago.stats.dto.ActivityStatsDTO;
 import com.associago.stats.dto.AssemblyStatsDTO;
 import com.associago.stats.dto.FinancialStatsDTO;
@@ -28,7 +30,7 @@ import java.util.Map;
 @Service
 public class StatsService {
 
-    private final MemberRepository memberRepository;
+    private final UserAssociationRepository memberships;
     private final EventRepository eventRepository;
     private final TransactionRepository transactionRepository;
     private final ActivityRepository activityRepository;
@@ -36,14 +38,14 @@ public class StatsService {
     private final ActivityCostRepository activityCostRepository;
     private final AssemblyRepository assemblyRepository;
 
-    public StatsService(MemberRepository memberRepository,
+    public StatsService(UserAssociationRepository memberships,
                         EventRepository eventRepository,
                         TransactionRepository transactionRepository,
                         ActivityRepository activityRepository,
                         ActivityParticipantRepository activityParticipantRepository,
                         ActivityCostRepository activityCostRepository,
                         AssemblyRepository assemblyRepository) {
-        this.memberRepository = memberRepository;
+        this.memberships = memberships;
         this.eventRepository = eventRepository;
         this.transactionRepository = transactionRepository;
         this.activityRepository = activityRepository;
@@ -52,7 +54,7 @@ public class StatsService {
         this.assemblyRepository = assemblyRepository;
     }
 
-    public Map<String, Object> getDashboardStats() {
+    public Map<String, Object> getDashboardStats(Long associationId) {
         Map<String, Object> stats = new HashMap<>();
         LocalDateTime now = LocalDateTime.now();
         LocalDate today = LocalDate.now();
@@ -61,9 +63,10 @@ public class StatsService {
 
         // --- Members ---
         Map<String, Object> members = new HashMap<>();
-        members.put("total", memberRepository.count());
-        members.put("active", memberRepository.countByMembershipStatus("ACTIVE"));
-        members.put("newThisMonth", memberRepository.countByCreatedAtBetween(startOfMonth.atStartOfDay(), endOfMonth.atTime(23, 59, 59)));
+        // Memberships of this association (ADR-015); members who left are not counted.
+        members.put("total", memberships.countByAssociationIdAndStatusNotIn(associationId, MembershipService.EXIT_STATUSES));
+        members.put("active", memberships.countByAssociationIdAndStatus(associationId, "ACTIVE"));
+        members.put("newThisMonth", memberships.countByAssociationIdAndJoinDateBetween(associationId, startOfMonth, endOfMonth));
         stats.put("members", members);
 
         // --- Treasury ---
@@ -72,24 +75,19 @@ public class StatsService {
         LocalDate farPast = LocalDate.of(1900, 1, 1);
         LocalDate farFuture = LocalDate.of(2100, 12, 31);
 
-        BigDecimal totalIncome = transactionRepository.sumByTypeAndDateRange(TransactionType.INCOME, farPast, farFuture);
-        BigDecimal totalExpense = transactionRepository.sumByTypeAndDateRange(TransactionType.EXPENSE, farPast, farFuture);
-        
-        if (totalIncome == null) totalIncome = BigDecimal.ZERO;
-        if (totalExpense == null) totalExpense = BigDecimal.ZERO;
-        
+        BigDecimal totalIncome = transactionRepository.sumAmount(associationId, TransactionType.INCOME, farPast, farFuture);
+        BigDecimal totalExpense = transactionRepository.sumAmount(associationId, TransactionType.EXPENSE, farPast, farFuture);
+
         treasury.put("balance", totalIncome.subtract(totalExpense));
         
-        BigDecimal incomeMonth = transactionRepository.sumByTypeAndDateRange(TransactionType.INCOME, startOfMonth, endOfMonth);
-        BigDecimal expenseMonth = transactionRepository.sumByTypeAndDateRange(TransactionType.EXPENSE, startOfMonth, endOfMonth);
-        treasury.put("incomeMonth", incomeMonth != null ? incomeMonth : BigDecimal.ZERO);
-        treasury.put("expenseMonth", expenseMonth != null ? expenseMonth : BigDecimal.ZERO);
+        treasury.put("incomeMonth", transactionRepository.sumAmount(associationId, TransactionType.INCOME, startOfMonth, endOfMonth));
+        treasury.put("expenseMonth", transactionRepository.sumAmount(associationId, TransactionType.EXPENSE, startOfMonth, endOfMonth));
         stats.put("treasury", treasury);
 
         // --- Events ---
         Map<String, Object> events = new HashMap<>();
-        events.put("upcoming", eventRepository.countByStartDatetimeAfter(now));
-        Event nextEvent = eventRepository.findFirstByStartDatetimeAfterOrderByStartDatetimeAsc(now);
+        events.put("upcoming", eventRepository.countByAssociationIdAndStartDatetimeAfter(associationId, now));
+        Event nextEvent = eventRepository.findFirstByAssociationIdAndStartDatetimeAfterOrderByStartDatetimeAsc(associationId, now);
         if (nextEvent != null) {
             Map<String, Object> nextEventMap = new HashMap<>();
             nextEventMap.put("title", nextEvent.getName());
@@ -107,13 +105,13 @@ public class StatsService {
         return stats;
     }
     
-    public Map<String, Object> getGeneralStats() {
-        return getDashboardStats();
+    public Map<String, Object> getGeneralStats(Long associationId) {
+        return getDashboardStats(associationId);
     }
 
     public ActivityStatsDTO getActivityStats(Long activityId) {
         Activity activity = activityRepository.findById(activityId)
-                .orElseThrow(() -> new RuntimeException("Activity not found"));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
 
         ActivityStatsDTO stats = new ActivityStatsDTO();
         stats.setActivityId(activity.getId());

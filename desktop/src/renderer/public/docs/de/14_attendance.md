@@ -31,4 +31,4 @@ Solange Sie nichts auswählen, ist der Status **Nicht erfasst**. Jede Auswahl wi
 
 Ist die Tabelle leer, fügen Sie zuerst die Teilnehmer in der Detailansicht der Aktivität hinzu (Kapitel 3). Eventuelle Anwesenheiten aus früheren Versionen erscheinen in einem Feld **Erhaltene frühere Anwesenheiten**.
 
-> Es gibt keine Filter nach Mitglied oder Zeitraum und keine Berichte oder Statistiken zu den Anwesenheiten. Zertifikate berücksichtigen die erfassten Anwesenheiten nicht.
+> Es gibt keine Filter nach Mitglied oder Zeitraum und keine Berichte oder Statistiken zu den Anwesenheiten. Bescheinigungen berücksichtigen die erfassten Anwesenheiten nicht.

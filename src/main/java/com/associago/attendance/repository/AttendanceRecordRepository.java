@@ -8,5 +8,5 @@ import java.util.List;
 @Repository
 public interface AttendanceRecordRepository extends CrudRepository<AttendanceRecord, Long> {
     List<AttendanceRecord> findBySessionId(Long sessionId);
-    List<AttendanceRecord> findByMemberId(Long memberId);
+    List<AttendanceRecord> findByUserId(Long userId);
 }

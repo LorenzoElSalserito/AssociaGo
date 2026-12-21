@@ -1,7 +1,8 @@
 package com.associago.assembly;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.assembly.repository.*;
-import com.associago.member.repository.MemberRepository;
+import com.associago.membership.repository.UserAssociationRepository;
 import com.associago.stats.dto.AssemblyWithDetailsDTO;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +24,7 @@ public class AssemblyService {
     private final AssemblyMotionRepository motionRepository;
     private final AssemblyDocumentRepository documentRepository;
     private final AssemblyVoteRepository voteRepository;
-    private final MemberRepository memberRepository;
+    private final UserAssociationRepository memberships;
 
     @Autowired
     public AssemblyService(AssemblyRepository assemblyRepository,
@@ -31,19 +32,20 @@ public class AssemblyService {
                            AssemblyMotionRepository motionRepository,
                            AssemblyDocumentRepository documentRepository,
                            AssemblyVoteRepository voteRepository,
-                           MemberRepository memberRepository) {
+                           UserAssociationRepository memberships) {
         this.assemblyRepository = assemblyRepository;
         this.participantRepository = participantRepository;
         this.motionRepository = motionRepository;
         this.documentRepository = documentRepository;
         this.voteRepository = voteRepository;
-        this.memberRepository = memberRepository;
+        this.memberships = memberships;
     }
 
     // --- CRUD ---
 
-    public Iterable<Assembly> getAllAssemblies() {
-        return assemblyRepository.findAll();
+    /** Assemblies of one association only (S-05). */
+    public Iterable<Assembly> getAllAssemblies(Long associationId) {
+        return assemblyRepository.findByAssociationId(associationId);
     }
 
     public Optional<Assembly> getAssemblyById(Long id) {
@@ -78,7 +80,7 @@ public class AssemblyService {
             assembly.setNotes(assemblyDetails.getNotes());
             assembly.setUpdatedAt(LocalDateTime.now());
             return assemblyRepository.save(assembly);
-        }).orElseThrow(() -> new RuntimeException("Assembly not found"));
+        }).orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -228,7 +230,7 @@ public class AssemblyService {
 
     public AssemblyWithDetailsDTO getAssemblyWithDetails(Long assemblyId) {
         Assembly assembly = assemblyRepository.findById(assemblyId)
-                .orElseThrow(() -> new RuntimeException("Assembly not found"));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
 
         List<AssemblyParticipant> participants = participantRepository.findByAssemblyId(assemblyId);
         List<AssemblyMotion> motions = motionRepository.findByAssemblyId(assemblyId);
@@ -241,7 +243,8 @@ public class AssemblyService {
         dto.setDocuments(documents);
 
         // Stats
-        long totalActiveMembers = memberRepository.countByMembershipStatus("ACTIVE");
+        // Quorum base: active members of the assembly's association (ADR-015).
+        long totalActiveMembers = memberships.countByAssociationIdAndStatus(assembly.getAssociationId(), "ACTIVE");
         dto.setTotalParticipants((int) totalActiveMembers);
         
         int present = (int) participants.stream()

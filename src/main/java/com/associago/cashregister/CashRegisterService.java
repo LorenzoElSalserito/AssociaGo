@@ -1,5 +1,6 @@
 package com.associago.cashregister;
 
+import com.associago.shared.i18n.LocalizedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +27,7 @@ public class CashRegisterService {
 
     public CashRegister findById(Long id) {
         return registerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Cash register not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     public CashRegister findOpen(Long associationId) {
@@ -43,7 +44,7 @@ public class CashRegisterService {
         // Check if there's already an open register
         CashRegister existing = findOpen(associationId);
         if (existing != null) {
-            throw new IllegalStateException("Cash register for " + existing.getDate() + " is still open. Close it first.");
+            throw new LocalizedException("error.cashRegister.stillOpen");
         }
 
         LocalDate today = LocalDate.now();
@@ -83,7 +84,7 @@ public class CashRegisterService {
     public CashRegister close(Long registerId, Long closedBy) {
         CashRegister register = findById(registerId);
         if (!"OPEN".equals(register.getStatus())) {
-            throw new IllegalStateException("Register is not open.");
+            throw new LocalizedException("error.cashRegister.notOpen");
         }
 
         List<CashRegisterEntry> entries = entryRepository.findByCashRegisterIdOrderByTimeAsc(registerId);
@@ -118,7 +119,7 @@ public class CashRegisterService {
     public CashRegisterEntry addEntry(CashRegisterEntry entry) {
         CashRegister register = findById(entry.getCashRegisterId());
         if (!"OPEN".equals(register.getStatus())) {
-            throw new IllegalStateException("Cannot add entries to a closed register.");
+            throw new LocalizedException("error.cashRegister.closed");
         }
         entry.setTime(LocalDateTime.now());
         return entryRepository.save(entry);
@@ -127,10 +128,10 @@ public class CashRegisterService {
     @Transactional
     public void deleteEntry(Long entryId) {
         CashRegisterEntry entry = entryRepository.findById(entryId)
-                .orElseThrow(() -> new RuntimeException("Entry not found: " + entryId));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
         CashRegister register = findById(entry.getCashRegisterId());
         if (!"OPEN".equals(register.getStatus())) {
-            throw new IllegalStateException("Cannot remove entries from a closed register.");
+            throw new LocalizedException("error.cashRegister.closed");
         }
         entryRepository.deleteById(entryId);
     }

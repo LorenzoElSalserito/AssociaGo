@@ -1,5 +1,6 @@
 package com.associago.finance.fiscal;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.finance.Invoice;
 import com.associago.finance.TransactionType;
 import com.associago.finance.fiscal.repository.FiscalComparisonRepository;
@@ -49,17 +50,14 @@ public class FiscalService {
     public FiscalYearClosure closeFiscalYear(Long associationId, Integer year, Long userId) {
         Optional<FiscalYearClosure> existing = closureRepository.findByAssociationIdAndYear(associationId, year);
         if (existing.isPresent() && "CLOSED".equals(existing.get().getStatus())) {
-            throw new IllegalStateException("Fiscal year " + year + " is already closed.");
+            throw new LocalizedException("error.fiscal.yearClosed", year);
         }
 
         LocalDate startDate = LocalDate.of(year, 1, 1);
         LocalDate endDate = LocalDate.of(year, 12, 31);
 
-        BigDecimal income = transactionRepository.sumByTypeAndDateRange(TransactionType.INCOME, startDate, endDate);
-        BigDecimal expenses = transactionRepository.sumByTypeAndDateRange(TransactionType.EXPENSE, startDate, endDate);
-        
-        if (income == null) income = BigDecimal.ZERO;
-        if (expenses == null) expenses = BigDecimal.ZERO;
+        BigDecimal income = transactionRepository.sumAmount(associationId, TransactionType.INCOME, startDate, endDate);
+        BigDecimal expenses = transactionRepository.sumAmount(associationId, TransactionType.EXPENSE, startDate, endDate);
 
         FiscalYearClosure closure = existing.orElse(new FiscalYearClosure());
         closure.setAssociationId(associationId);

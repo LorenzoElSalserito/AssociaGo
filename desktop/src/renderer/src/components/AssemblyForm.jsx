@@ -2,9 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
+import { notify } from '../feedback';
+import ErrorSummary from './ErrorSummary';
+import FieldError from './FieldError';
+import { fieldErrorProps } from '../utils/fieldError';
+import useFormValidation from '../utils/useFormValidation';
 
 const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
     const { t } = useTranslation();
+    const { errors, submitCount, validate, formProps } = useFormValidation({ title: t('assemblies.titleIsRequired'), date: t('common.dateIsRequired') });
     const { id: routeId } = useParams();
     const navigate = useNavigate();
 
@@ -61,6 +67,7 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!validate(e.currentTarget)) return;
 
         try {
             const payload = {
@@ -79,27 +86,30 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
             else navigate('/assemblies');
         } catch (err) {
             console.error(err);
-            alert(t('Error saving assembly'));
+            notify.error(t('assemblies.errorSavingAssembly'));
         }
     };
 
     return (
-        <form onSubmit={handleSubmit} className="p-2">
+        <form {...formProps} onSubmit={handleSubmit} className="p-2">
+            <ErrorSummary errors={errors} submitCount={submitCount} />
             <div className="mb-3">
-                <label className="form-label">{t('Title')}</label>
-                <input
+                <label htmlFor="assembly-form-title" className="form-label ag-required">{t('common.title')}</label>
+                <input id="assembly-form-title"
                     type="text"
                     name="title"
                     value={formData.title}
                     onChange={handleChange}
                     required
+                    {...fieldErrorProps(errors, 'title', 'assembly-form-title')}
                     className="form-control"
                 />
+                <FieldError error={errors.title} field="assembly-form-title" />
             </div>
 
             <div className="mb-3">
-                <label className="form-label">{t('Description')}</label>
-                <textarea
+                <label htmlFor="assembly-form-description" className="form-label">{t('common.description')}</label>
+                <textarea id="assembly-form-description"
                     name="description"
                     value={formData.description}
                     onChange={handleChange}
@@ -110,19 +120,21 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
 
             <div className="row g-3 mb-3">
                 <div className="col-md-4">
-                    <label className="form-label">{t('Date')}</label>
-                    <input
+                    <label htmlFor="assembly-form-date" className="form-label ag-required">{t('common.date')}</label>
+                    <input id="assembly-form-date"
                         type="datetime-local"
                         name="date"
                         value={formData.date}
                         onChange={handleChange}
                         required
+                        {...fieldErrorProps(errors, 'date', 'assembly-form-date')}
                         className="form-control"
                     />
+                    <FieldError error={errors.date} field="assembly-form-date" />
                 </div>
                 <div className="col-md-4">
-                    <label className="form-label">{t('Start Time')}</label>
-                    <input
+                    <label htmlFor="assembly-form-start-time" className="form-label">{t('common.startTime')}</label>
+                    <input id="assembly-form-start-time"
                         type="time"
                         name="startTime"
                         value={formData.startTime}
@@ -131,8 +143,8 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
                     />
                 </div>
                 <div className="col-md-4">
-                    <label className="form-label">{t('End Time')}</label>
-                    <input
+                    <label htmlFor="assembly-form-end-time" className="form-label">{t('common.endTime')}</label>
+                    <input id="assembly-form-end-time"
                         type="time"
                         name="endTime"
                         value={formData.endTime}
@@ -143,8 +155,8 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
             </div>
 
             <div className="mb-3">
-                <label className="form-label">{t('Location')}</label>
-                <input
+                <label htmlFor="assembly-form-location" className="form-label">{t('common.location')}</label>
+                <input id="assembly-form-location"
                     type="text"
                     name="location"
                     value={formData.location}
@@ -155,65 +167,66 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
 
             <div className="row g-3 mb-3">
                 <div className="col-md-6">
-                    <label className="form-label">{t('Type')}</label>
-                    <select
+                    <label htmlFor="assembly-form-type" className="form-label">{t('common.type')}</label>
+                    <select id="assembly-form-type"
                         name="type"
                         value={formData.type}
                         onChange={handleChange}
                         className="form-select"
                     >
-                        <option value="ORDINARY">{t('Ordinary')}</option>
-                        <option value="EXTRAORDINARY">{t('Extraordinary')}</option>
+                        <option value="ORDINARY">{t('assemblies.ordinary')}</option>
+                        <option value="EXTRAORDINARY">{t('assemblies.extraordinary')}</option>
                     </select>
                 </div>
                 <div className="col-md-6">
-                    <label className="form-label">{t('Status')}</label>
-                    <select
+                    <label htmlFor="assembly-form-status" className="form-label">{t('common.status')}</label>
+                    <select id="assembly-form-status"
                         name="status"
                         value={formData.status}
                         onChange={handleChange}
                         className="form-select"
                     >
-                        <option value="DRAFT">{t('Draft')}</option>
-                        <option value="CALLED">{t('Called')}</option>
-                        <option value="IN_PROGRESS">{t('In Progress')}</option>
-                        <option value="CLOSED">{t('Closed')}</option>
-                        <option value="CANCELLED">{t('Cancelled')}</option>
+                        <option value="DRAFT">{t('common.draft')}</option>
+                        <option value="CALLED">{t('common.called')}</option>
+                        <option value="IN_PROGRESS">{t('common.inProgress')}</option>
+                        <option value="CLOSED">{t('common.closed')}</option>
+                        <option value="CANCELLED">{t('common.cancelled')}</option>
                     </select>
                 </div>
             </div>
 
             <div className="row g-3 mb-3">
                 <div className="col-md-6">
-                    <label className="form-label">{t('President')}</label>
-                    <input
+                    <label htmlFor="assembly-form-president" className="form-label">{t('common.president')}</label>
+                    <input id="assembly-form-president"
                         type="text"
                         name="president"
                         value={formData.president}
                         onChange={handleChange}
                         className="form-control"
-                        placeholder={t('Assembly president')}
+                        placeholder={t('assemblies.assemblyPresident')}
                     />
                 </div>
                 <div className="col-md-6">
-                    <label className="form-label">{t('Secretary')}</label>
-                    <input
+                    <label htmlFor="assembly-form-secretary" className="form-label">{t('common.secretary')}</label>
+                    <input id="assembly-form-secretary"
                         type="text"
                         name="secretary"
                         value={formData.secretary}
                         onChange={handleChange}
                         className="form-control"
-                        placeholder={t('Assembly secretary')}
+                        placeholder={t('assemblies.assemblySecretary')}
                     />
                 </div>
             </div>
 
             <div className="row g-3 mb-3">
                 <div className="col-md-6">
-                    <label className="form-label">{t('First Call Quorum')} (%)</label>
-                    <input
+                    <label htmlFor="assembly-form-first-call-quorum" className="form-label">{t('assemblies.firstCallQuorum')} (%)</label>
+                    <input id="assembly-form-first-call-quorum"
                         type="number"
                         name="firstCallQuorum"
+                        {...fieldErrorProps(errors, 'firstCallQuorum', 'assembly-form-first-call-quorum')}
                         value={formData.firstCallQuorum}
                         onChange={handleChange}
                         min="0"
@@ -221,12 +234,14 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
                         step="0.1"
                         className="form-control"
                     />
+                    <FieldError error={errors.firstCallQuorum} field="assembly-form-first-call-quorum" />
                 </div>
                 <div className="col-md-6">
-                    <label className="form-label">{t('Second Call Quorum')} (%)</label>
-                    <input
+                    <label htmlFor="assembly-form-second-call-quorum" className="form-label">{t('assemblies.secondCallQuorum')} (%)</label>
+                    <input id="assembly-form-second-call-quorum"
                         type="number"
                         name="secondCallQuorum"
+                        {...fieldErrorProps(errors, 'secondCallQuorum', 'assembly-form-second-call-quorum')}
                         value={formData.secondCallQuorum}
                         onChange={handleChange}
                         min="0"
@@ -234,12 +249,13 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
                         step="0.1"
                         className="form-control"
                     />
+                    <FieldError error={errors.secondCallQuorum} field="assembly-form-second-call-quorum" />
                 </div>
             </div>
 
             <div className="mb-3">
-                <label className="form-label">{t('Notes')}</label>
-                <textarea
+                <label htmlFor="assembly-form-notes" className="form-label">{t('common.notes')}</label>
+                <textarea id="assembly-form-notes"
                     name="notes"
                     value={formData.notes}
                     onChange={handleChange}
@@ -254,13 +270,13 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
                     onClick={onCancel || (() => navigate('/assemblies'))}
                     className="btn btn-secondary"
                 >
-                    {t('Cancel')}
+                    {t('common.cancel')}
                 </button>
                 <button
                     type="submit"
                     className="btn btn-primary"
                 >
-                    {isEditMode ? t('Update') : t('Create')}
+                    {isEditMode ? t('common.update') : t('common.create')}
                 </button>
             </div>
         </form>

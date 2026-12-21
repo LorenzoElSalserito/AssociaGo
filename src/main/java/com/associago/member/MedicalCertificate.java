@@ -12,8 +12,12 @@ public class MedicalCertificate {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "member_id", nullable = false)
+    // Legacy link to the old members table (ADR-015): read only, never written.
+    @Column(name = "member_id", insertable = false, updatable = false)
     private Long memberId;
+
+    @Column(name = "user_id")
+    private Long userId;
 
     @Column(name = "association_id", nullable = false)
     private Long associationId;
@@ -64,6 +68,8 @@ public class MedicalCertificate {
 
     public Long getMemberId() { return memberId; }
     public void setMemberId(Long memberId) { this.memberId = memberId; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 
     public Long getAssociationId() { return associationId; }
     public void setAssociationId(Long associationId) { this.associationId = associationId; }

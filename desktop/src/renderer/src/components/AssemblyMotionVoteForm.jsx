@@ -114,9 +114,9 @@ const AssemblyMotionVoteForm = ({ motion, voters, onSuccess, onCancel }) => {
                         {t('assemblyVoting.clear')}
                     </button>
                 )}
-                <button type="button" onClick={onCancel} className="btn btn-secondary">{t('Cancel')}</button>
+                <button type="button" onClick={onCancel} className="btn btn-secondary">{t('common.cancel')}</button>
                 <button type="submit" disabled={submitting || !!error || empty} className="btn btn-primary">
-                    {submitting ? t('Saving...') : t('assemblyVoting.save')}
+                    {submitting ? t('common.saving') : t('assemblyVoting.save')}
                 </button>
             </div>
         </form>

@@ -1,5 +1,6 @@
 package com.associago.signature;
 
+import com.associago.shared.i18n.LocalizedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -48,11 +49,11 @@ public class SignatureService {
     @Transactional
     public InstitutionalSignature uploadImage(Long signatureId, MultipartFile file) throws IOException {
         InstitutionalSignature sig = repository.findById(signatureId)
-                .orElseThrow(() -> new RuntimeException("Signature not found: " + signatureId));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
 
         String contentType = file.getContentType();
         if (contentType == null || (!contentType.startsWith("image/png") && !contentType.startsWith("image/jpeg"))) {
-            throw new IllegalArgumentException("Only PNG and JPEG images are accepted");
+            throw new LocalizedException("error.signature.imageType");
         }
 
         sig.setSignatureImage(file.getBytes());

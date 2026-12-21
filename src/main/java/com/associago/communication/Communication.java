@@ -34,6 +34,10 @@ public class Communication {
 
     private String channel = "EMAIL";
 
+    // INSTITUTIONAL or INFORMATIONAL (CommunicationPurpose): informational messages need the recipient's consent.
+    @Column(nullable = false)
+    private String purpose = CommunicationPurpose.INSTITUTIONAL.name();
+
     private String status = "DRAFT";
 
     @Column(name = "scheduled_at")
@@ -74,7 +78,7 @@ public class Communication {
     public String getSubject() { return subject; }
     public void setSubject(String subject) { this.subject = subject; }
     public String getBodyHtml() { return bodyHtml; }
-    public void setBodyHtml(String bodyHtml) { this.bodyHtml = bodyHtml; }
+    public void setBodyHtml(String bodyHtml) { this.bodyHtml = com.associago.shared.html.SafeHtml.clean(bodyHtml); }
     public String getBodyText() { return bodyText; }
     public void setBodyText(String bodyText) { this.bodyText = bodyText; }
     public String getSenderEmail() { return senderEmail; }
@@ -83,6 +87,8 @@ public class Communication {
     public void setSenderName(String senderName) { this.senderName = senderName; }
     public String getChannel() { return channel; }
     public void setChannel(String channel) { this.channel = channel; }
+    public String getPurpose() { return purpose; }
+    public void setPurpose(String purpose) { this.purpose = purpose; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public LocalDateTime getScheduledAt() { return scheduledAt; }

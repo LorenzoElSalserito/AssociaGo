@@ -1,5 +1,6 @@
 package com.associago.association;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.association.repository.AssociationLocationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +22,7 @@ public class AssociationLocationService {
 
     public AssociationLocation findById(Long id) {
         return locationRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Location not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional

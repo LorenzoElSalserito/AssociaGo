@@ -1,25 +1,28 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Form, InputGroup, Badge, Spinner, Nav } from 'react-bootstrap';
-import { Search, Plus, Edit, Trash2, Calendar, Users, Eye } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Card, Form, InputGroup } from 'react-bootstrap';
+import { Search, Plus, Edit, Trash2, Calendar, Users, Eye, Ticket } from 'lucide-react';
 import RowActions from './common/RowActions';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import ActivityDetail from './ActivityDetail';
-import CouponList from './CouponList';
+import { confirmAction, notify } from '../feedback';
 
+import StatusChip from './StatusChip';
+import { ResultCount } from './ListStates';
+import DataTable from './DataTable';
+import PageToolbar from './PageToolbar';
 const ActivityList = ({ associationId, shell }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [activities, setActivities] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedActivityId, setSelectedActivityId] = useState(null);
-    const [activeTab, setActiveTab] = useState('activities');
 
     useEffect(() => {
-        if (associationId && activeTab === 'activities') {
+        if (associationId) {
             fetchActivities();
         }
-    }, [associationId, activeTab]);
+    }, [associationId]);
 
     const fetchActivities = async () => {
         setLoading(true);
@@ -33,13 +36,13 @@ const ActivityList = ({ associationId, shell }) => {
         }
     };
 
-    const handleDelete = async (id) => {
-        if (!confirm(t('Are you sure you want to delete this activity?'))) return;
+    const handleDelete = async (id, name) => {
+        if (!(await confirmAction({ title: t('confirm.activity.title', { name: name }), message: t('confirm.cannotUndo'), confirmLabel: t('confirm.activity.action'), danger: true }))) return;
         try {
             await associago.activities.delete(id);
             fetchActivities();
         } catch (error) {
-            alert(t('Error deleting activity'));
+            notify.error(t('activities.errorDeletingActivity'));
         }
     };
 
@@ -47,6 +50,36 @@ const ActivityList = ({ associationId, shell }) => {
         activity.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         activity.description?.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    // Sorted by name; the name opens the detail from the keyboard too, the row stays a mouse shortcut (DESIGN_BRIEF §5.7).
+    const columns = useMemo(() => [
+        { id: 'name', header: t('common.name'), accessorFn: x => x.name || '', meta: { className: 'ps-4' },
+            cell: ({ row: { original: activity } }) => (
+                <div className="d-flex align-items-center">
+                    <div className="rounded bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{width: '40px', height: '40px'}} aria-hidden="true">
+                        <Calendar size={20} />
+                    </div>
+                    <div>
+                        <button type="button" className="ag-cell-link" onClick={() => setSelectedActivityId(activity.id)}>{activity.name}</button>
+                        <div className="small text-muted">{activity.category}</div>
+                    </div>
+                </div>
+            ) },
+        { id: 'schedule', header: t('activities.schedule'), accessorFn: a => a.startDate || '',
+            cell: ({ row: { original: activity } }) => <span className="text-muted small">{activity.startDate} {activity.endDate ? `- ${activity.endDate}` : ''}</span> },
+        { id: 'participants', header: t('common.participants'), accessorFn: a => a.maxParticipants || Infinity, sortingFn: 'basic',
+            cell: ({ row: { original: activity } }) => <span className="text-muted small"><Users size={14} className="me-1" aria-hidden="true" />{activity.maxParticipants ? t('activityList.maxParticipants', { count: activity.maxParticipants }) : t('common.unlimited')}</span> },
+        { id: 'status', header: t('common.status'), accessorFn: a => (a.active ? t('common.active') : t('activities.archived')),
+            cell: ({ row: { original: activity }, getValue }) => <StatusChip domain="active" value={!!activity.active}>{getValue()}</StatusChip> },
+        { id: 'actions', header: t('common.actions'), enableSorting: false, meta: { align: 'end', className: 'pe-4' },
+            cell: ({ row: { original: activity } }) => (
+                <RowActions actions={[
+                    { key: 'view', icon: <Eye size={16} />, label: t('common.viewDetails'), textClass: 'text-primary', onClick: () => setSelectedActivityId(activity.id) },
+                    { key: 'edit', icon: <Edit size={16} />, label: t('common.edit'), onClick: () => shell.openModal('activity-form', { associationId, activityId: activity.id, onSuccess: fetchActivities }) },
+                    { key: 'delete', icon: <Trash2 size={16} />, label: t('common.delete'), textClass: 'text-danger', onClick: () => handleDelete(activity.id, activity.name) },
+                ]} />
+            ) },
+    ], [t, i18n.language]);
 
     // --- RENDER DETAIL VIEW ---
     if (selectedActivityId) {
@@ -63,146 +96,44 @@ const ActivityList = ({ associationId, shell }) => {
     }
 
     const renderHeader = () => (
-        <div className="mb-4">
-             <div className="d-flex justify-content-between align-items-center mb-3">
-                <div>
-                    <h2 className="fw-bold text-dark mb-1">{t('Activities & Coupons')}</h2>
-                    <p className="text-muted mb-0">{t('Manage courses, activities and discounts')}</p>
-                </div>
-             </div>
-             <Nav variant="tabs" activeKey={activeTab} onSelect={(k) => setActiveTab(k)}>
-                <Nav.Item>
-                    <Nav.Link eventKey="activities" className="px-4">{t('Activities')}</Nav.Link>
-                </Nav.Item>
-                <Nav.Item>
-                    <Nav.Link eventKey="coupons" className="px-4">{t('Coupons')}</Nav.Link>
-                </Nav.Item>
-             </Nav>
+        <div className="ag-page-heading">
+            <p className="text-muted mb-0">{t('activityList.subtitle')}</p>
+            <PageToolbar actions={[
+                { id: 'add', primary: true, icon: Plus, label: t('activities.addActivity'), onClick: () => shell.openModal('activity-form', { associationId, onSuccess: fetchActivities }) },
+                { id: 'coupons', icon: Ticket, label: t('common.coupons'), onClick: () => shell.navigate('coupons') },
+            ]} />
         </div>
     );
-
-    if (activeTab === 'coupons') {
-        return (
-            <div className="fade-in">
-                {renderHeader()}
-                <CouponList associationId={associationId} shell={shell} />
-            </div>
-        );
-    }
 
     // --- RENDER LIST VIEW (ACTIVITIES) ---
     return (
         <div className="fade-in">
             {renderHeader()}
 
-            <div className="d-flex justify-content-end mb-3">
-                <Button variant="primary" className="d-flex align-items-center" onClick={() => shell.openModal('activity-form', { associationId, onSuccess: fetchActivities })}>
-                    <Plus size={18} className="me-2" />
-                    {t('Add Activity')}
-                </Button>
-            </div>
 
             <Card className="border-0 shadow-sm">
                 <Card.Header className="bg-white border-bottom-0 pt-4 pb-0">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="d-flex gap-2" style={{ width: '300px' }}>
+                    <div className="ag-list-toolbar">
+                        <div className="ag-list-search">
                             <InputGroup>
                                 <InputGroup.Text className="bg-light border-end-0">
                                     <Search size={16} className="text-muted" />
                                 </InputGroup.Text>
-                                <Form.Control
-                                    placeholder={t('Search activities...')}
+                                <Form.Control aria-label={t('activities.searchActivities')}
+                                    placeholder={t('activities.searchActivities')}
                                     className="bg-light border-start-0 ps-0"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                 />
                             </InputGroup>
+                            <ResultCount count={filteredActivities.length} total={activities.length} active={searchQuery !== ''} />
                         </div>
                     </div>
                 </Card.Header>
                 <Card.Body className="p-0">
-                    {loading ? (
-                        <div className="text-center p-5">
-                            <Spinner animation="border" variant="primary" />
-                        </div>
-                    ) : (
-                        <Table hover responsive className="mb-0 align-middle">
-                            <thead className="bg-light">
-                                <tr>
-                                    <th className="border-0 ps-4">{t('Name')}</th>
-                                    <th className="border-0">{t('Schedule')}</th>
-                                    <th className="border-0">{t('Participants')}</th>
-                                    <th className="border-0">{t('Status')}</th>
-                                    <th className="border-0 text-end pe-4">{t('Actions')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {filteredActivities.length > 0 ? (
-                                    filteredActivities.map(activity => (
-                                        <tr key={activity.id} style={{cursor: 'pointer'}} onClick={() => setSelectedActivityId(activity.id)}>
-                                            <td className="ps-4">
-                                                <div className="d-flex align-items-center">
-                                                    <div className="rounded bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-3" style={{width: '40px', height: '40px'}}>
-                                                        <Calendar size={20} />
-                                                    </div>
-                                                    <div>
-                                                        <div className="fw-bold text-dark">{activity.name}</div>
-                                                        <div className="small text-muted">{activity.category}</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <div className="text-muted small">
-                                                    {activity.startDate} {activity.endDate ? `- ${activity.endDate}` : ''}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <div className="d-flex align-items-center text-muted small">
-                                                    <Users size={14} className="me-1" />
-                                                    {activity.maxParticipants ? t('activityList.maxParticipants', { count: activity.maxParticipants }) : t('Unlimited')}
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <Badge bg={activity.active ? "success" : "secondary"} className="fw-normal px-2 py-1">
-                                                    {activity.active ? t('Active') : t('Archived')}
-                                                </Badge>
-                                            </td>
-                                            <td className="text-end pe-4" onClick={(e) => e.stopPropagation()}>
-                                                <RowActions actions={[
-                                                    {
-                                                        key: 'view',
-                                                        icon: <Eye size={16} />,
-                                                        label: t('View Details'),
-                                                        textClass: 'text-primary',
-                                                        onClick: () => setSelectedActivityId(activity.id),
-                                                    },
-                                                    {
-                                                        key: 'edit',
-                                                        icon: <Edit size={16} />,
-                                                        label: t('Edit'),
-                                                        onClick: () => shell.openModal('activity-form', { associationId, activityId: activity.id, onSuccess: fetchActivities }),
-                                                    },
-                                                    {
-                                                        key: 'delete',
-                                                        icon: <Trash2 size={16} />,
-                                                        label: t('Delete'),
-                                                        textClass: 'text-danger',
-                                                        onClick: () => handleDelete(activity.id),
-                                                    },
-                                                ]} />
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="5" className="text-center py-5 text-muted">
-                                            {t('No activities found.')}
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </Table>
-                    )}
+                    <DataTable id="activities" caption={t('activities.activities')} columns={columns} data={filteredActivities}
+                        getRowId={x => String(x.id)} loading={loading} initialSort={[{ id: 'name', desc: false }]} onRowClick={x => setSelectedActivityId(x.id)}
+                        filtered={searchQuery !== ''} emptyText={t('common.noActivitiesFound')} onClearFilters={() => setSearchQuery('')} />
                 </Card.Body>
             </Card>
         </div>

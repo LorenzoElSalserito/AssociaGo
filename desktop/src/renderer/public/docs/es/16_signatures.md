@@ -1,4 +1,4 @@
-# 16. Firmas Institucionales
+# 16. Firmas institucionales
 
 Las firmas se gestionan en **Ajustes › Firmas**. Hay tres pestañas, una por rol: **Presidente**, **Secretario** y **Tesorero**.
 
@@ -23,10 +23,10 @@ No existe un estado activa/inactiva: una firma existe o no.
 ## 16.3 Dónde se usan
 
 Las firmas guardadas aquí se imprimen en los PDF: la imagen, redimensionada sin deformarla, sobre una línea con el nombre y, debajo, el cargo (el **Título** si está rellenado; si no, el nombre del rol en el idioma de la interfaz).
-- **Balance anual**: Presidente, Secretario y Tesorero.
+- **Cuentas anuales**: Presidente, Secretario y Tesorero.
 - **Certificados**: los roles elegidos en la pestaña **Firmantes** de la plantilla.
 - **Actas de asamblea**: Presidente y Secretario. La imagen solo aparece si el nombre indicado en la asamblea coincide con el de la firma; si no, queda la línea vacía para firmar a mano.
 
-Si un rol no tiene una firma guardada, el PDF usa el nombre indicado en el **Organigrama** (Ajustes › Perfil de la Asociación) y deja la línea vacía. Una imagen ilegible también se ignora, sin bloquear el documento.
+Si un rol no tiene una firma guardada, el PDF usa el nombre indicado en el **Organigrama** (Ajustes › Perfil de la asociación) y deja la línea vacía. Una imagen ilegible también se ignora, sin bloquear el documento.
 
 > Las firmas son imágenes: no tienen valor de firma digital cualificada (eIDAS). Para los documentos que la requieren, usa una herramienta de firma electrónica certificada.

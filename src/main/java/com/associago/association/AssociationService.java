@@ -1,5 +1,6 @@
 package com.associago.association;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.association.repository.AssociationRepository;
 import com.associago.security.dto.AuthRecoveryAssociationDTO;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,8 +26,15 @@ public class AssociationService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /** Associations in use; archived ones are left out (S-03). */
     public List<Association> findAll() {
-        return associationRepository.findAll();
+        return findAll(false);
+    }
+
+    public List<Association> findAll(boolean includeArchived) {
+        return associationRepository.findAll().stream()
+                .filter(association -> includeArchived || !association.isArchived())
+                .toList();
     }
 
     public Optional<Association> findById(Long id) {
@@ -38,7 +46,7 @@ public class AssociationService {
     }
 
     public List<AuthRecoveryAssociationDTO> findRecoverableAssociations() {
-        return associationRepository.findAll().stream()
+        return findAll().stream()
                 .map(association -> new AuthRecoveryAssociationDTO(
                         association.getId(),
                         association.getName(),
@@ -51,7 +59,7 @@ public class AssociationService {
     @Transactional
     public Association create(Association association) {
         if (associationRepository.findBySlug(association.getSlug()).isPresent()) {
-            throw new IllegalArgumentException("Slug already exists: " + association.getSlug());
+            throw new LocalizedException("error.association.slugExists");
         }
         // Hash the password before saving
         if (association.getPassword() != null && !association.getPassword().isEmpty()) {
@@ -73,17 +81,17 @@ public class AssociationService {
     @Transactional
     public Association resetPasswordWithFiscalCode(Long associationId, String fiscalCode, String newPassword) {
         if (newPassword == null || newPassword.length() < 6) {
-            throw new IllegalArgumentException("Password must be at least 6 characters");
+            throw new LocalizedException("error.association.passwordShort");
         }
         return associationRepository.findById(associationId)
                 .map(association -> {
                     if (!sameNormalizedCode(fiscalCode, association.getTaxCode())) {
-                        throw new IllegalArgumentException("Fiscal code does not match");
+                        throw new LocalizedException("error.association.fiscalCodeMismatch");
                     }
                     association.setPassword(passwordEncoder.encode(newPassword));
                     return associationRepository.save(association);
                 })
-                .orElseThrow(() -> new IllegalArgumentException("Association not found"));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -139,7 +147,7 @@ public class AssociationService {
                     
                     return associationRepository.save(existing);
                 })
-                .orElseThrow(() -> new IllegalArgumentException("Association not found with id: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -157,9 +165,28 @@ public class AssociationService {
                 .orElse(null);
     }
 
+    /**
+     * Archives the association (S-03, B-11): it is never deleted, because its
+     * accounting records must be kept. The archive is reversible with {@link #restore}.
+     */
     @Transactional
     public void delete(Long id) {
-        associationRepository.deleteById(id);
+        Association association = associationRepository.findById(id)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Association " + id + " not found"));
+        if (!association.isArchived()) {
+            association.setArchivedAt(java.time.LocalDateTime.now());
+            association.setActive(false);
+            associationRepository.save(association);
+        }
+    }
+
+    @Transactional
+    public Association restore(Long id) {
+        Association association = associationRepository.findById(id)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Association " + id + " not found"));
+        association.setArchivedAt(null);
+        association.setActive(true);
+        return associationRepository.save(association);
     }
 
     private String encodePasswordIfNeeded(String password) {
@@ -171,6 +198,14 @@ public class AssociationService {
 
     private boolean isBcryptHash(String password) {
         return password != null && BCRYPT_PATTERN.matcher(password).matches();
+    }
+
+    /** Whether the code is the tax code of the association (recovery of access, TRD-SEC-007). */
+    @Transactional(readOnly = true)
+    public boolean taxCodeMatches(Long associationId, String fiscalCode) {
+        return associationRepository.findById(associationId)
+                .map(association -> sameNormalizedCode(fiscalCode, association.getTaxCode()))
+                .orElse(false);
     }
 
     private boolean sameNormalizedCode(String submittedCode, String storedCode) {

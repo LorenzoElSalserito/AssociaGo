@@ -71,7 +71,7 @@ Das Ergebnis berechnet das Programm anhand der Abstimmungsart:
 Ändern Sie die Abstimmungsart eines bereits abgestimmten Antrags, wird das Ergebnis mit den erfassten Stimmen neu berechnet.
 
 ### Dokumente
-Klicken Sie auf **Dokument hinzufügen** und geben Sie **Dokumentname** (Pflicht), **Dokumenttyp** (Protokoll, Einberufung, Anhang, Jahresabschluss), **Beschreibung** und **Pflichtdokument** an.
+Klicken Sie auf **Dokument hinzufügen** und geben Sie **Dokumentname** (Pflicht), **Dokumenttyp** (Protokoll, Einberufung, Anhang, Budget), **Beschreibung** und **Pflichtdokument** an.
 
 > Das Feld **Datei** ist deaktiviert: Das Hochladen von Dateien ist noch nicht verfügbar, daher wird nur der Name des Dokuments erfasst.
 

@@ -6,14 +6,25 @@
  * @updated 0.6.2 - Added Splash Screen & Custom Logo
  */
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, safeStorage, screen } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
 const os = require("os");
 const { spawn, spawnSync } = require("child_process");
 const { electronApp, optimizer, is } = require('@electron-toolkit/utils');
-import { createTranslator, normalizeLanguage } from "./i18n.mjs";
+import { chromiumLocale, createTranslator, normalizeLanguage } from "./i18n.mjs";
+import { createAppUrlMatcher, isSafeExternalUrl } from "./security.mjs";
+import { claimSupportReminder, SUPPORT_STATE_FILE } from "./support-reminder.mjs";
+import { loadSecretKey, SECRET_KEY_ENV } from "./secret-key.mjs";
+import { stageRestore, applyRestore, clearStaging } from "./database-restore.mjs";
+import { backendJvmArgs, stopBackendProcess } from "./backend-process.mjs";
+import { readStartupFailure, clearStartupFailure, restorableBackup, restorePreUpgradeBackup, diagnostics } from "./startup-recovery.mjs";
+import { pruneDailyLogs } from "./log-retention.mjs";
+import { initialWindowSize } from "./window-size.mjs";
+import { SCHEME, parseDeepLink, findDeepLink } from "./deep-link.mjs";
+import { locatePeer, launchPeer, readRegistry } from "./suite-peer.mjs";
+import { writeOwn as writeSuiteDiscovery, removeOwn as removeSuiteDiscovery, readPeer as readSuitePeer, processAlive } from "./suite-discovery.mjs";
 
 const APP_SYSTEM_NAME = "associago-desktop";
 const APP_DISPLAY_NAME = "AssociaGo";
@@ -33,6 +44,7 @@ let LOG_FILE_PATH = null;
 (function setupFileLogging() {
     try {
         if (!fs.existsSync(LOG_DIR)) fs.mkdirSync(LOG_DIR, { recursive: true });
+        pruneDailyLogs(LOG_DIR);
         const stamp = new Date().toISOString().slice(0, 10);
         LOG_FILE_PATH = path.join(LOG_DIR, `electron-main-${stamp}.log`);
         const stream = fs.createWriteStream(LOG_FILE_PATH, { flags: "a" });
@@ -52,7 +64,9 @@ let LOG_FILE_PATH = null;
         console.warn = wrap("WARN", console.warn);
         console.error = wrap("ERROR", console.error);
 
-        process.on("uncaughtException", (err) => {
+        // A monitor only records: Electron's own handling of the crash (its error dialog) stays as it is.
+        // A plain "uncaughtException" listener would swallow the error and leave the app running half-broken.
+        process.on("uncaughtExceptionMonitor", (err) => {
             try { stream.write(fmt("FATAL", ["uncaughtException:", err && (err.stack || err.message)])); } catch (_) {}
         });
         process.on("unhandledRejection", (reason) => {
@@ -87,6 +101,19 @@ function readSavedLanguage() {
 }
 const savedLanguage = readSavedLanguage();
 const tr = createTranslator(savedLanguage);
+// AUD-30, DESIGN_BRIEF §5.4: Chromium formats native date and time fields with its own locale,
+// so it starts in the language chosen in the app (a change applies from the next start).
+// On Linux Chromium ignores --lang and reads LANGUAGE while it starts: set it only until then, so the
+// backend and the programs opened from the app (browser, mail) keep the user's own environment.
+const systemLanguageEnv = process.env.LANGUAGE;
+if (savedLanguage) {
+    app.commandLine.appendSwitch("lang", chromiumLocale(savedLanguage));
+    if (process.platform === "linux") process.env.LANGUAGE = chromiumLocale(savedLanguage).replace("-", "_");
+}
+function restoreSystemLanguageEnv() {
+    if (systemLanguageEnv === undefined) delete process.env.LANGUAGE;
+    else process.env.LANGUAGE = systemLanguageEnv;
+}
 
 const BACKEND_DEFAULT_PORT = 8080;
 
@@ -101,7 +128,6 @@ let backendManaged = false;
 // =========================================================
 // Focus Broker v2.1 (Conservativo + webContents key focus)
 // =========================================================
-let _lastFocusReqAt = 0;
 let _hardFocusCount = 0;
 
 function hardFocus(win, reason = 'unknown', force = false) {
@@ -155,31 +181,6 @@ function hardFocus(win, reason = 'unknown', force = false) {
         console.warn(`[Main] hardFocus #${focusId} FAILED:`, e);
         return false;
     }
-}
-
-function throttledHardFocus(win, reason, force = false) {
-    const now = Date.now();
-    if (now - _lastFocusReqAt < 300) {
-        console.log(`[Main] hardFocus THROTTLED (too soon) reason: ${reason}`);
-        return;
-    }
-    _lastFocusReqAt = now;
-    hardFocus(win, reason, force);
-}
-
-// ----------------------------
-// Utility Functions
-// ----------------------------
-
-function pad2(n) {
-    return String(n).padStart(2, "0");
-}
-
-function nowStamp() {
-    const d = new Date();
-    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(
-        d.getHours()
-    )}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
 }
 
 // ----------------------------
@@ -261,7 +262,10 @@ function buildBackendInfo(raw = {}) {
             : `${baseUrl}/api`,
         healthUrl: raw?.healthUrl && !String(raw.healthUrl).includes("localhost")
             ? raw.healthUrl
-            : `${baseUrl}/actuator/health`
+            : `${baseUrl}/actuator/health`,
+        // Per-launch API token (ADR-014); reaches the renderer only through
+        // the trusted get-backend-info channel.
+        apiToken: typeof raw?.apiToken === "string" && raw.apiToken ? raw.apiToken : null
     };
 }
 
@@ -550,6 +554,7 @@ async function startBackend() {
         backendPort = backendInfo.port;
         if (await waitForBackendReady(backendInfo, 2, 250)) {
             console.log('[Main] Using healthy external development backend');
+            publishSuiteDiscovery();
             return;
         }
         console.log('[Main] Development backend unavailable; starting local JAR.');
@@ -601,19 +606,31 @@ async function startBackend() {
     if (fs.existsSync(portFile)) {
         try { fs.unlinkSync(portFile); } catch(e) {}
     }
+    // Only a report written by this start counts.
+    try { clearStartupFailure(dataPath); } catch (e) { console.warn(`[Main] Could not clear the startup report: ${e.message}`); }
+
+    // Key for the secrets at rest (ADR-017), from the system keyring when there is one.
+    const backendEnv = { ...process.env };
+    delete backendEnv[SECRET_KEY_ENV];
+    try {
+        const secretKey = loadSecretKey(app.getPath("userData"), safeStorage, (message) => console.log(message));
+        if (secretKey) backendEnv[SECRET_KEY_ENV] = secretKey;
+    } catch (e) {
+        console.error(`[Main] secret key unavailable, backend uses its key file: ${e.message}`);
+    }
 
     try {
         backendManaged = true;
-        backendProcess = spawn(javaExec, [
-            `-Dassociago.data.path=${dataPath}`,
-            "-Dspring.profiles.active=desktop",
-            "-Dserver.address=127.0.0.1",
-            "-Dfile.encoding=UTF-8",
-            "-jar",
-            jarPath
-        ], {
+        // B-35: heap cap (ARC-054), parent PID watched by the backend (ARC-053).
+        backendProcess = spawn(javaExec, backendJvmArgs({
+            dataPath,
+            jarPath,
+            parentPid: process.pid,
+            heap: process.env.ASSOCIAGO_BACKEND_HEAP
+        }), {
             cwd: path.dirname(jarPath),
             detached: false,
+            env: backendEnv,
             stdio: 'pipe'
         });
     } catch (e) {
@@ -637,9 +654,11 @@ async function startBackend() {
         console.error(`[Backend] ${data}`);
     });
 
+    // A restarted backend (restore) must not lose its handle when the old process closes late.
+    const spawnedBackend = backendProcess;
     backendProcess.on('close', (code) => {
         console.log(`[Backend] Process exited with code ${code}`);
-        backendProcess = null;
+        if (backendProcess === spawnedBackend) backendProcess = null;
     });
 
     // Step 1: Wait for port file
@@ -648,10 +667,15 @@ async function startBackend() {
     if (!info) {
         console.error("[Main] Failed to retrieve backend port after spawn — backend never wrote connection.json.");
         if (backendProcess) { try { backendProcess.kill(); } catch (_) {} }
-        dialog.showErrorBox(
-            tr('backendTimeout.title'),
-            tr('backendTimeout.message', { log: LOG_FILE_PATH || LOG_DIR })
-        );
+        const failure = readStartupFailure(dataPath);
+        if (failure) {
+            await showStartupRecovery(dataPath, failure);
+        } else {
+            dialog.showErrorBox(
+                tr('backendTimeout.title'),
+                tr('backendTimeout.message', { log: LOG_FILE_PATH || LOG_DIR })
+            );
+        }
         // app.exit() è sincrono e termina subito: evita che createWindow venga
         // comunque chiamato dopo il return.
         app.exit(1);
@@ -668,14 +692,153 @@ async function startBackend() {
         if (backendProcess) { try { backendProcess.kill(); } catch (_) {} }
         throw new Error(tr('backendUnhealthy.message', { log: LOG_FILE_PATH || LOG_DIR }));
     }
+    publishSuiteDiscovery();
 }
 
-function stopBackend() {
-    if (backendProcess) {
-        console.log("[Main] Stopping backend process...");
-        backendProcess.kill();
-        backendProcess = null;
+// Suite discovery on this computer (INT1): the other app finds where AssociaGo's suite API answers. No token
+// in the file: the suite API answers only an app paired with a one-time code.
+function publishSuiteDiscovery() {
+    try {
+        writeSuiteDiscovery({ appData: app.getPath("appData"), app: "associago", apiBaseUrl: backendInfo?.apiBaseUrl, pid: process.pid, fs });
+    } catch (error) {
+        console.warn("[Suite] Discovery file not written:", error?.message);
     }
+}
+
+// The splash stays on top of everything: hide it so a dialog is not covered. Hidden, not
+// closed: closing the last window would quit the app before the user can choose.
+function closeSplashForDialog() {
+    if (splashWindow && !splashWindow.isDestroyed()) splashWindow.hide();
+}
+
+// The database upgrade failed (backup or migration): the data were not changed. Offers the
+// four ways out, in this order, until the user restores or quits.
+async function showStartupRecovery(dataPath, failure) {
+    closeSplashForDialog();
+    const backup = restorableBackup(dataPath, failure);
+    const actions = [...(backup ? ['restore'] : []), 'openLogs', 'exportDiagnostics', 'quit'];
+    const detail = tr('startupFailure.detail', {
+        from: failure.fromVersion ?? '—',
+        target: failure.targetVersion ?? '—',
+        backup: backup ? path.basename(backup) : tr('startupFailure.noBackup'),
+        error: failure.error || '—'
+    });
+    for (;;) {
+        const { response } = await dialog.showMessageBox({
+            type: 'error',
+            title: tr('startupFailure.title'),
+            message: tr(failure.phase === 'backup' ? 'startupFailure.backupMessage' : 'startupFailure.migrationMessage'),
+            detail,
+            buttons: actions.map((action) => tr(`startupFailure.${action}`)),
+            defaultId: actions.indexOf('exportDiagnostics'),
+            cancelId: actions.indexOf('quit'),
+            noLink: true
+        });
+        const action = actions[response] ?? 'quit';
+        if (action === 'quit') return;
+        if (action === 'openLogs') {
+            await shell.openPath(LOG_DIR);
+        } else if (action === 'exportDiagnostics') {
+            const stampText = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+            const { canceled, filePath } = await dialog.showSaveDialog({
+                title: tr('startupFailure.diagnosticsTitle'),
+                defaultPath: path.join(app.getPath('downloads'), `associago-diagnostics-${stampText}.txt`)
+            });
+            if (canceled || !filePath) continue;
+            let logText = '';
+            try { logText = LOG_FILE_PATH ? fs.readFileSync(LOG_FILE_PATH, 'utf8') : ''; } catch (_) { /* no log yet */ }
+            fs.writeFileSync(filePath, diagnostics({
+                failure,
+                logText,
+                versions: { app: app.getVersion(), electron: process.versions.electron, os: `${os.platform()} ${os.release()} ${os.arch()}` }
+            }));
+            await dialog.showMessageBox({ type: 'info', title: tr('startupFailure.title'), message: tr('startupFailure.diagnosticsSaved', { file: filePath }), buttons: ['OK'] });
+        } else if (action === 'restore') {
+            const { response: confirmed } = await dialog.showMessageBox({
+                type: 'warning',
+                title: tr('startupFailure.title'),
+                message: tr('startupFailure.restoreConfirm'),
+                detail: tr('startupFailure.restoreConfirmDetail'),
+                buttons: [tr('startupFailure.restoreConfirmButton'), tr('startupFailure.cancel')],
+                defaultId: 1,
+                cancelId: 1,
+                noLink: true
+            });
+            if (confirmed !== 0) continue;
+            try {
+                const { kept } = restorePreUpgradeBackup({ dataPath, failure });
+                console.log(`[Main] Restored the backup taken before the upgrade; previous database kept in ${kept}`);
+                await dialog.showMessageBox({ type: 'info', title: tr('startupFailure.title'), message: tr('startupFailure.restoreDone'), detail: kept ? tr('startupFailure.restoreKept', { file: kept }) : undefined, buttons: ['OK'] });
+                return;
+            } catch (e) {
+                console.error(`[Main] Restore of the pre-upgrade backup failed: ${e.message}`);
+                dialog.showErrorBox(tr('startupFailure.title'), tr('startupFailure.restoreFailed', { error: e.message }));
+            }
+        }
+    }
+}
+
+// Asks the managed backend to stop in order (TRD-ARC-052). Resolves true when accepted.
+async function requestBackendShutdown() {
+    const info = readBackendInfoFromDisk() || backendInfo;
+    if (!info?.apiBaseUrl) return false;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    try {
+        const response = await fetch(`${info.apiBaseUrl}/v1/system/shutdown`, {
+            method: "POST",
+            headers: info.apiToken ? { "X-AssociaGo-Token": info.apiToken } : {},
+            signal: controller.signal
+        });
+        return response.status === 202;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+// Stops the backend and waits until the process has really exited (SQLite file closed):
+// ordered stop request, then SIGTERM, then SIGKILL (B-35).
+let backendStopping = null;
+function stopBackendAndWait(timeoutMs = 15000) {
+    const child = backendProcess;
+    if (!child) return Promise.resolve();
+    if (backendStopping) return backendStopping;
+    console.log("[Main] Stopping backend process...");
+    backendStopping = stopBackendProcess(child, {
+        requestShutdown: requestBackendShutdown,
+        termAfterMs: Math.round(timeoutMs * 0.6),
+        timeoutMs,
+        log: (message) => console.log(`[Main] ${message}`)
+    }).then((step) => {
+        console.log(`[Main] Backend stopped (${step}).`);
+        if (backendProcess === child) backendProcess = null;
+    }).finally(() => { backendStopping = null; });
+    return backendStopping;
+}
+
+// Session of the person signed in to the window (named accounts): the main process calls the backend on
+// their behalf, so the backend checks their role. Kept in memory only, never written anywhere.
+let rendererSession = null;
+
+// Calls the managed backend from the main process, with the per-launch token (ADR-014).
+async function backendCall(method, endpoint, body) {
+    const info = readBackendInfoFromDisk() || backendInfo;
+    if (!info?.apiBaseUrl) throw new Error(tr("restore.backendUnavailable"));
+    const response = await fetch(`${info.apiBaseUrl}${endpoint}`, {
+        method,
+        headers: {
+            "Content-Type": "application/json",
+            "Accept-Language": savedLanguage,
+            ...(info.apiToken ? { "X-AssociaGo-Token": info.apiToken } : {}),
+            ...(rendererSession ? { "X-Session-Token": rendererSession } : {})
+        },
+        body: body ? JSON.stringify(body) : undefined
+    });
+    const text = await response.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (_) { data = null; }
+    if (!response.ok) throw new Error(data?.message || `HTTP ${response.status}`);
+    return data;
 }
 
 // ----------------------------
@@ -683,23 +846,29 @@ function stopBackend() {
 // ----------------------------
 
 function createSplashWindow() {
+    // Same size as LibrePM's startup window, so the two apps of the suite open alike.
     splashWindow = new BrowserWindow({
-        width: 400,
-        height: 400,
+        width: 520,
+        height: 560,
         frame: false,
         transparent: false,
+        // --ag-sidebar-bg, so the window opens navy instead of flashing white before the page paints.
+        backgroundColor: "#0b2559",
         alwaysOnTop: true,
         resizable: false,
         icon: getWindowIconPath(),
         webPreferences: {
             nodeIntegration: false,
-            contextIsolation: true
+            contextIsolation: true,
+            sandbox: true
         }
     });
 
+    // B-40: the splash declares the same language as its text.
     const splashEntry = resolveRendererEntry("splash");
-    if (splashEntry.startsWith("http")) splashWindow.loadURL(splashEntry);
-    else splashWindow.loadFile(splashEntry);
+    const splashLanguage = tr.getLanguage();
+    if (splashEntry.startsWith("http")) splashWindow.loadURL(`${splashEntry}?lang=${encodeURIComponent(splashLanguage)}`);
+    else splashWindow.loadFile(splashEntry, { query: { lang: splashLanguage } });
 
     splashWindow.webContents.once('did-finish-load', () => sendSplashStatus(lastSplashStatus || tr('splash.loading')));
     splashWindow.center();
@@ -710,11 +879,15 @@ function createSplashWindow() {
 }
 
 function createWindow() {
+    // 720p baseline, clamped to the screen's work area (dev and packaged alike).
+    const { width, height } = initialWindowSize(screen.getPrimaryDisplay().workAreaSize);
     mainWindow = new BrowserWindow({
-        width: 1400,
-        height: 900,
-        minWidth: 800,
-        minHeight: 600,
+        width,
+        height,
+        center: true,
+        // Small screens: the window may get this small; below 320 × 480 CSS px the app scrolls instead of clipping.
+        minWidth: 480,
+        minHeight: 360,
         title: APP_DISPLAY_NAME,
         icon: getWindowIconPath(),
         show: false, // Hidden initially, shown when ready
@@ -723,7 +896,7 @@ function createWindow() {
             preload: path.join(__dirname, "../preload/index.js"),
             nodeIntegration: false,
             contextIsolation: true,
-            sandbox: false
+            sandbox: true
         }
     });
 
@@ -771,10 +944,6 @@ function createWindow() {
         mainWindow = null;
     });
 
-    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-        shell.openExternal(url);
-        return { action: "deny" };
-    });
     mainWindow.webContents.on("did-fail-load", (_e, code, desc, url) => {
         console.error("[Main] did-fail-load", { code, desc, url });
     });
@@ -798,6 +967,60 @@ function createWindow() {
 }
 
 // ----------------------------
+// Suite deep links and the other app (contract §3.2, SUITE_CONTRACTS §Installation identity)
+// ----------------------------
+
+// associago://open/<type>/<id>. The installed app runs once: a second launch, or a link opened while AssociaGo
+// runs, reaches the open window. The link waits here until the signed-in shell takes it, so the sign-in always
+// comes first. Development runs register nothing, so they never take over the installed app.
+let pendingDeepLink = null;
+function receiveDeepLink(raw) {
+    if (!raw) return;
+    const link = parseDeepLink(raw);
+    if (!link) {
+        console.warn("[DeepLink] Ignored a link outside the allowed list");
+        return;
+    }
+    console.log(`[DeepLink] ${link.type}`);
+    pendingDeepLink = link;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        try { mainWindow.webContents.send("app:deep-link"); } catch { /* The window may be closing. */ }
+        hardFocus(mainWindow, "deep-link", true);
+    }
+}
+if (app.isPackaged) {
+    if (!app.requestSingleInstanceLock()) app.exit(0);
+    app.on("second-instance", (_event, argv) => {
+        receiveDeepLink(findDeepLink(argv));
+        if (mainWindow && !mainWindow.isDestroyed()) hardFocus(mainWindow, "second-instance", true);
+    });
+    app.setAsDefaultProtocolClient(SCHEME);
+}
+app.on("open-url", (event, url) => { event.preventDefault(); receiveDeepLink(url); });
+receiveDeepLink(findDeepLink(process.argv));
+
+// The rail offers "Open LibrePM" only when LibrePM is installed (owner, 2026-12-12), so people who use one app
+// never see the other. Only a program on disk counts: a registered librepm:// link survives uninstalling. The rail asks again whenever the window gets focus; the answer is kept for half a minute.
+let peerLookup = { at: 0, found: null };
+function findPeer() {
+    if (Date.now() - peerLookup.at < 30_000) return peerLookup.found;
+    let found = null;
+    try {
+        found = locatePeer({
+            platform: process.platform,
+            env: process.env,
+            home: os.homedir(),
+            registry: (key, value) => readRegistry(spawnSync, key, value),
+            fs: { exists: (file) => fs.existsSync(file), readdir: (dir) => fs.readdirSync(dir), readFile: (file) => fs.readFileSync(file, "utf8") },
+        });
+    } catch (error) {
+        console.warn("[Suite] LibrePM lookup failed:", error?.message);
+    }
+    peerLookup = { at: Date.now(), found };
+    return found;
+}
+
+// ----------------------------
 // App lifecycle
 // ----------------------------
 
@@ -806,6 +1029,7 @@ app.whenReady().then(async () => {
     app.setPath("userData", getUserDataPath());
     electronApp.setAppUserModelId(APP_USER_MODEL_ID);
     Menu.setApplicationMenu(null);
+    restoreSystemLanguageEnv();
     if (!savedLanguage) tr.setLanguage(app.getLocale());
 
     app.on('browser-window-created', (_, window) => {
@@ -844,75 +1068,64 @@ app.whenReady().then(async () => {
 });
 
 app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") {
-        stopBackend();
-        app.quit();
-    }
+    if (process.platform !== "darwin") app.quit();
 });
 
-app.on("will-quit", () => {
-    stopBackend();
+// Quit waits for the ordered stop of the backend (B-35, TRD-ARC-052): the database is
+// closed before the app exits, and no Java process is left behind.
+let quitAfterBackendStop = false;
+app.on("before-quit", (event) => {
+    removeSuiteDiscovery({ appData: app.getPath("appData"), app: "associago", pid: process.pid, fs });
+    if (quitAfterBackendStop || !backendProcess) return;
+    event.preventDefault();
+    quitAfterBackendStop = true;
+    stopBackendAndWait().finally(() => app.quit());
 });
+
+// ----------------------------
+// Navigation and window policy (ADR-011)
+// ----------------------------
+
+const isAppUrl = createAppUrlMatcher({
+    rendererDir: path.join(__dirname, "../renderer"),
+    devServerUrl: isDev ? process.env["ELECTRON_RENDERER_URL"] || null : null
+});
+
+app.on("web-contents-created", (_event, contents) => {
+    // New windows are never created by the renderer: safe links go to the
+    // system browser or mail client, everything else is dropped.
+    contents.setWindowOpenHandler(({ url }) => {
+        if (isSafeExternalUrl(url)) shell.openExternal(url).catch((e) => console.warn("[Main] openExternal failed:", e.message));
+        else console.warn("[Main] blocked window.open to", url);
+        return { action: "deny" };
+    });
+    // The app is a single page: any navigation away from it is refused.
+    const blockForeignNavigation = (event, url) => {
+        if (isAppUrl(url)) return;
+        event.preventDefault();
+        console.warn("[Main] blocked navigation to", url);
+    };
+    contents.on("will-navigate", blockForeignNavigation);
+    contents.on("will-redirect", blockForeignNavigation);
+    contents.on("will-attach-webview", (event) => event.preventDefault());
+});
+
+// IPC is accepted only from the app's own top-level pages.
+function handleTrusted(channel, handler) {
+    ipcMain.handle(channel, (event, ...args) => {
+        const frameUrl = event.senderFrame?.url;
+        if (!frameUrl || !isAppUrl(frameUrl) || event.senderFrame.parent) {
+            throw new Error(`IPC ${channel} refused for ${frameUrl || "unknown sender"}`);
+        }
+        return handler(event, ...args);
+    });
+}
 
 // ----------------------------
 // IPC - Core
 // ----------------------------
 
-ipcMain.on('jl:force-focus', (event, payload) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    const reason = payload?.reason || 'async';
-    console.log('[Main] jl:force-focus RECEIVED reason:', reason);
-    if (!win) return;
-    throttledHardFocus(win, `ipc:${reason}`, false);
-});
-
-ipcMain.on('jl:force-focus-sync', (event, payload) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    const reason = payload?.reason || 'sync';
-    if (win && !win.isFocused()) {
-        throttledHardFocus(win, `ipc-sync:${reason}`, false);
-    } else {
-        console.log(`[Main] jl:force-focus-sync SKIPPED (already focused) reason: ${reason}`);
-    }
-    event.returnValue = true;
-});
-
-ipcMain.on('jl:ensure-webcontent-focus', (event, payload) => {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    const reason = payload?.reason || 'ensure';
-
-    if (!win || win.isDestroyed()) {
-        event.returnValue = false;
-        return;
-    }
-
-    console.log(`[Main] jl:ensure-webcontent-focus reason: ${reason}`);
-
-    if (!win.isVisible()) win.show();
-    if (!win.isFocused()) win.focus();
-
-    try {
-        win.webContents.focus();
-        console.log('[Main] webContents.focus() called');
-    } catch (e) {
-        console.warn('[Main] webContents.focus() failed:', e);
-    }
-
-    event.returnValue = true;
-});
-
-ipcMain.handle("associago:focus-window", () => {
-    const win = BrowserWindow.getFocusedWindow() || mainWindow;
-    if (!win) return false;
-    if (win.isFocused()) {
-        console.log('[Main] associago:focus-window SKIPPED (already focused)');
-        return true;
-    }
-    throttledHardFocus(win, "ipc:associago:focus-window", false);
-    return true;
-});
-
-ipcMain.handle("get-backend-port", () => {
+handleTrusted("get-backend-port", () => {
     try {
         const info = readBackendInfoFromDisk();
         if (info) {
@@ -926,7 +1139,7 @@ ipcMain.handle("get-backend-port", () => {
     return backendPort;
 });
 
-ipcMain.handle("get-backend-info", () => {
+handleTrusted("get-backend-info", () => {
     const info = readBackendInfoFromDisk();
     if (info) {
         backendInfo = info;
@@ -938,15 +1151,17 @@ ipcMain.handle("get-backend-info", () => {
     return buildBackendInfo({ port: backendPort });
 });
 
-ipcMain.handle('ui:set-zoom', (event, percent) => {
-    if (!Number.isInteger(percent) || percent < 50 || percent > 200 || percent % 25 !== 0) {
-        throw new Error('Zoom must be between 50 and 200 in steps of 25');
+// Same list as the renderer's ZOOM_LEVELS (src/renderer/src/zoom.js); a unit test keeps them equal.
+const ZOOM_LEVELS = [25, 50, 75, 100, 125, 150, 200];
+handleTrusted('ui:set-zoom', (event, percent) => {
+    if (!ZOOM_LEVELS.includes(percent)) {
+        throw new Error(`Zoom must be one of ${ZOOM_LEVELS.join(', ')}`);
     }
     event.sender.setZoomFactor(percent / 100);
     return percent;
 });
 
-ipcMain.handle('ui:set-language', (_event, language) => {
+handleTrusted('ui:set-language', (_event, language) => {
     const next = normalizeLanguage(language);
     if (!next) return tr.getLanguage();
     tr.setLanguage(next);
@@ -959,229 +1174,94 @@ ipcMain.handle('ui:set-language', (_event, language) => {
     return next;
 });
 
-ipcMain.handle("backend:refreshPort", () => {
-    // In standalone mode, we rely on the port we found at startup
-    // But we can re-check the file if needed
-    return backendPort;
-});
-
-ipcMain.handle("app:getPath", (_, name) => {
-    try {
-        return app.getPath(name);
-    } catch (e) {
-        return null;
-    }
-});
-
-ipcMain.handle("data:getLocalDataPath", () => getAssociaGoHome());
-
-ipcMain.handle("app:getLogPath", () => LOG_FILE_PATH || LOG_DIR);
-ipcMain.handle("app:openLogsFolder", async () => {
-    try {
-        if (!fs.existsSync(LOG_DIR)) fs.mkdirSync(LOG_DIR, { recursive: true });
-        return await shell.openPath(LOG_DIR);
-    } catch (e) {
-        console.error("[Main] openLogsFolder failed:", e.message);
-        return e.message;
-    }
-});
-
-ipcMain.handle("shell:openPath", async (_, filePath) => shell.openPath(filePath));
-ipcMain.handle("shell:showItemInFolder", (_, filePath) => shell.showItemInFolder(filePath));
-ipcMain.handle("shell:openExternal", async (_, url) => shell.openExternal(url));
-
-ipcMain.on("window:minimize", () => mainWindow?.minimize());
-ipcMain.on("window:maximize", () => {
-    if (mainWindow?.isMaximized()) mainWindow.unmaximize();
-    else mainWindow?.maximize();
-});
-ipcMain.on("window:close", () => mainWindow?.close());
-
-ipcMain.on("renderer:log", (_, level, ...args) => {
-    const prefix = "[Renderer]";
-    if (level === "warn") console.warn(prefix, ...args);
-    else if (level === "error") console.error(prefix, ...args);
-    else console.log(prefix, ...args);
-});
-
-// ----------------------------
-// Proxy IPC -> Backend HTTP
-// ----------------------------
-
-async function callBackend(method, apiPath, body = null, extraHeaders = {}) {
-    return new Promise((resolve, reject) => {
-        const info = backendInfo || readBackendInfoFromDisk() || buildBackendInfo({ port: backendPort });
-        const options = {
-            hostname: info.host,
-            port: info.port,
-            path: `/api${apiPath}`,
-            method,
-            headers: {
-                "Content-Type": "application/json",
-                Accept: "application/json",
-                ...extraHeaders
-            }
-        };
-
-        const req = http.request(options, (res) => {
-            let data = "";
-            res.on("data", (chunk) => (data += chunk));
-            res.on("end", () => {
-                if (res.statusCode >= 200 && res.statusCode < 300) {
-                    try {
-                        resolve(data ? JSON.parse(data) : null);
-                    } catch (e) {
-                        reject(e);
-                    }
-                } else {
-                    reject(new Error(`HTTP ${res.statusCode}: ${data}`));
-                }
-            });
-        });
-
-        req.on("error", reject);
-        req.setTimeout(10000, () => {
-            req.destroy();
-            reject(new Error("Request timeout"));
-        });
-
-        if (body) req.write(JSON.stringify(body));
-        req.end();
-    });
-}
-
-// ----------------------------
-// IPC - Export/Import Data
-// ----------------------------
-
-ipcMain.handle("data:exportJsonDialog", async () => {
-    const defaultPath = path.join(
-        app.getPath("documents"),
-        `AssociaGo-export-${nowStamp()}.json`
-    );
-
-    const res = await dialog.showSaveDialog({
-        title: tr('dialog.exportJson'),
-        defaultPath,
-        buttonLabel: tr('dialog.export'),
-        filters: [{ name: "JSON", extensions: ["json"] }],
-    });
-
-    if (res.canceled || !res.filePath) {
-        return { ok: false, canceled: true };
-    }
-
-    try {
-        // TODO: Implement backend export endpoint
-        // const data = await callBackend("GET", "/export");
-        const exportData = {
-            version: app.getVersion(),
-            exportedAt: new Date().toISOString(),
-            data: {},
-        };
-
-        fs.writeFileSync(res.filePath, JSON.stringify(exportData, null, 2), "utf-8");
-        return { ok: true, filePath: res.filePath };
-    } catch (e) {
-        return { ok: false, error: e.message };
-    }
-});
-
-ipcMain.handle("data:importJsonDialog", async () => {
-    const res = await dialog.showOpenDialog({
-        title: tr('dialog.importJson'),
-        buttonLabel: tr('dialog.import'),
-        filters: [{ name: "JSON", extensions: ["json"] }],
-        properties: ["openFile"],
-    });
-
-    if (res.canceled || !res.filePaths || res.filePaths.length === 0) {
-        return { ok: false, canceled: true };
-    }
-
-    const importPath = res.filePaths[0];
-
-    try {
-        const raw = fs.readFileSync(importPath, "utf-8");
-        const data = JSON.parse(raw);
-        return { ok: true, importPath, data };
-    } catch (e) {
-        return { ok: false, error: e.message };
-    }
-});
-
-ipcMain.handle("data:exportDbDialog", async () => {
-    const defaultPath = path.join(
-        app.getPath("documents"),
-        `AssociaGo-db-${nowStamp()}.db`
-    );
-
-    const res = await dialog.showSaveDialog({
-        title: tr('dialog.exportDb'),
-        defaultPath,
-        buttonLabel: tr('dialog.export'),
-        filters: [{ name: tr('dialog.sqliteFilter'), extensions: ["db"] }],
-    });
-
-    if (res.canceled || !res.filePath) {
-        return { ok: false, canceled: true };
-    }
-
-    try {
-        // Trova il file database nella nuova posizione
-        const dbPath = path.join(getAssociaGoHome(), "associago.db");
-
-        if (!fs.existsSync(dbPath)) {
-            return { ok: false, error: tr('dialog.dbNotFound', { path: dbPath }) };
-        }
-
-        fs.copyFileSync(dbPath, res.filePath);
-        return { ok: true, filePath: res.filePath };
-    } catch (e) {
-        return { ok: false, error: e.message };
-    }
-});
-
-ipcMain.handle("data:importDbDialog", async () => {
-    const res = await dialog.showOpenDialog({
-        title: tr('dialog.importDb'),
-        buttonLabel: tr('dialog.import'),
-        filters: [{ name: tr('dialog.sqliteFilter'), extensions: ["db"] }],
-        properties: ["openFile"],
-    });
-
-    if (res.canceled || !res.filePaths || res.filePaths.length === 0) {
-        return { ok: false, canceled: true };
-    }
-
-    const importPath = res.filePaths[0];
-
-    try {
-        const destDb = path.join(getAssociaGoHome(), "associago.db");
-
-        // Backup del database esistente
-        if (fs.existsSync(destDb)) {
-            const backupPath = destDb.replace(".db", `.backup-${nowStamp()}.db`);
-            fs.copyFileSync(destDb, backupPath);
-        }
-
-        // Copia il nuovo database
-        fs.copyFileSync(importPath, destDb);
-
-        return {
-            ok: true,
-            importPath,
-            destPath: destDb,
-            message: tr('dialog.dbImported')
-        };
-    } catch (e) {
-        return { ok: false, error: e.message };
-    }
-});
-
 // Add getAppVersion handler
-ipcMain.handle("getAppVersion", () => {
+handleTrusted("getAppVersion", () => {
     return app.getVersion();
+});
+
+// Monthly / after-update support appeal: the main process owns the state so it
+// survives renderer storage resets and is shared by dev and packaged builds.
+handleTrusted("deep-link:take", () => {
+    const link = pendingDeepLink;
+    pendingDeepLink = null;
+    return link;
+});
+handleTrusted("suite:peer-installed", () => findPeer() !== null);
+// Where LibrePM's suite API answers on this computer, when LibrePM is running (for pairing from Settings › Suite).
+handleTrusted("suite:discover-peer", () => readSuitePeer({ appData: app.getPath("appData"), app: "librepm", fs, isAlive: processAlive }));
+handleTrusted("suite:open-peer", async () => {
+    try { return await launchPeer(findPeer(), { shell, spawn }); } catch (error) {
+        console.warn("[Suite] Could not open LibrePM:", error?.message);
+        return false;
+    }
+});
+handleTrusted("support:claim-reminder", () => {
+    try {
+        return claimSupportReminder(path.join(getAssociaGoHome(), "config", SUPPORT_STATE_FILE), { version: app.getVersion() });
+    } catch (e) {
+        console.warn("[Main] Support reminder state unavailable:", e.message);
+        return null; // never block the app because of the appeal
+    }
+});
+
+// Remote storage: the folder a cloud client keeps in sync (Google Drive, OneDrive, Dropbox, iCloud…).
+handleTrusted("storage:choose-folder", async () => {
+    const choice = await dialog.showOpenDialog(mainWindow, {
+        title: tr("storage.chooseFolderTitle"),
+        properties: ["openDirectory", "createDirectory"]
+    });
+    return choice.canceled || !choice.filePaths?.length ? null : choice.filePaths[0];
+});
+
+// Verified database restore (B-10): choose and check, then confirm in the renderer.
+let pendingRestore = null;
+
+handleTrusted("data:restore-choose", async () => {
+    const choice = await dialog.showOpenDialog(mainWindow, {
+        title: tr("restore.chooseTitle"),
+        properties: ["openFile"],
+        filters: [{ name: "AssociaGo (.db)", extensions: ["db"] }]
+    });
+    if (choice.canceled || !choice.filePaths?.length) return { canceled: true };
+    try {
+        pendingRestore = await stageRestore({ dataPath: getAssociaGoHome(), source: choice.filePaths[0], backend: backendCall });
+        return { ok: true, fileName: pendingRestore.sourceName, check: pendingRestore.check };
+    } catch (e) {
+        pendingRestore = null;
+        return { ok: false, message: e.message };
+    }
+});
+
+handleTrusted("auth:set-session", (_event, token) => {
+    rendererSession = typeof token === "string" && /^[A-Za-z0-9_-]{20,200}$/.test(token) ? token : null;
+    return true;
+});
+
+handleTrusted("data:restore-cancel", () => {
+    pendingRestore = null;
+    clearStaging(getAssociaGoHome());
+    return true;
+});
+
+handleTrusted("data:restore-apply", async () => {
+    if (!pendingRestore) return { ok: false, message: tr("restore.nothingPending") };
+    const staged = pendingRestore;
+    pendingRestore = null;
+    try {
+        const result = await applyRestore({
+            ...staged,
+            dataPath: getAssociaGoHome(),
+            backend: backendCall,
+            stop: () => stopBackendAndWait(),
+            start: () => startBackend(),
+            log: (message) => console.log(message)
+        });
+        // The renderer reloads itself once it has shown the outcome.
+        return { ok: true, rolledBack: result.rolledBack, backup: path.basename(result.backup) };
+    } catch (e) {
+        console.error("[Main] Restore failed:", e.message);
+        return { ok: false, message: e.message };
+    }
 });
 
 console.log("[Main] IPC handlers registered");

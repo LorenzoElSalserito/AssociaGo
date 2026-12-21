@@ -18,6 +18,8 @@ import java.util.stream.StreamSupport;
 public class EventController {
 
     private final EventService eventService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.associago.shared.tenant.AssociationScope associationScope;
 
     public EventController(EventService eventService) {
         this.eventService = eventService;
@@ -27,7 +29,7 @@ public class EventController {
 
     @GetMapping
     public ResponseEntity<List<EventDTO>> getAllEvents() {
-        List<EventDTO> events = StreamSupport.stream(eventService.getAllEvents().spliterator(), false)
+        List<EventDTO> events = StreamSupport.stream(eventService.getAllEvents(associationScope.required()).spliterator(), false)
                 .map(EventMapper::toDTO)
                 .toList();
         return ResponseEntity.ok(events);

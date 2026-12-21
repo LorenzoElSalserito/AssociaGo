@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 
 public record VolunteerDTO(
         Long id,
-        Long memberId,
+        Long userId,
+        Long associationId,
         String skills,
         String availability,
         String status,

@@ -1,5 +1,6 @@
 package com.associago.utils;
 
+import com.associago.shared.i18n.LocalizedException;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
@@ -33,7 +34,7 @@ public class FiscalCodeUtils {
 
     public static String calculate(String firstName, String lastName, LocalDate birthDate, String gender, String birthPlaceCode) {
         if (firstName == null || lastName == null || birthDate == null || gender == null || birthPlaceCode == null) {
-            throw new IllegalArgumentException("All fields are required for Fiscal Code calculation");
+            throw new LocalizedException("error.fiscalCode.fieldsRequired");
         }
 
         StringBuilder fc = new StringBuilder();

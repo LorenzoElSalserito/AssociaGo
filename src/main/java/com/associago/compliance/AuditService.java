@@ -15,9 +15,20 @@ import java.util.List;
 public class AuditService {
 
     private final AuditLogRepository repository;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
-    public AuditService(AuditLogRepository repository) {
+    public AuditService(AuditLogRepository repository, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.repository = repository;
+        this.jdbc = jdbc;
+    }
+
+    /** Snapshot of the association name: the log outlives the association (S-02). */
+    private String associationLabel(Long associationId) {
+        if (associationId == null) {
+            return null;
+        }
+        return jdbc.query("SELECT name FROM associations WHERE id = ?",
+                rs -> rs.next() ? rs.getString(1) : null, associationId);
     }
 
     /**
@@ -29,7 +40,54 @@ public class AuditService {
                           String entityType, Long entityId, String description) {
         AuditEntry entry = new AuditEntry();
         entry.setAssociationId(associationId);
+        entry.setAssociationLabel(associationLabel(associationId));
         entry.setUserId(userId);
+        entry.setAction(action);
+        entry.setEntityType(entityType);
+        entry.setEntityId(entityId);
+        entry.setDescription(description);
+        return repository.save(entry);
+    }
+
+    /** Like {@link #log}, naming who acted where nobody is signed in yet (sign-in, recovery). */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public AuditEntry logAs(Long actorAccountId, String actorName, Long associationId, String action,
+                            String entityType, Long entityId, String description) {
+        AuditEntry entry = new AuditEntry();
+        entry.setAssociationId(associationId);
+        entry.setAssociationLabel(associationLabel(associationId));
+        entry.setAction(action);
+        entry.setEntityType(entityType);
+        entry.setEntityId(entityId);
+        entry.setDescription(description);
+        entry.actedBy(actorAccountId, actorName);
+        return repository.save(entry);
+    }
+
+    /** Like {@link #record}, naming who acted where nobody is signed in yet (first account, recovery). */
+    @Transactional
+    public AuditEntry recordAs(Long actorAccountId, String actorName, Long associationId, String action,
+                               String entityType, Long entityId, String description) {
+        AuditEntry entry = new AuditEntry();
+        entry.setAssociationId(associationId);
+        entry.setAssociationLabel(associationLabel(associationId));
+        entry.setAction(action);
+        entry.setEntityType(entityType);
+        entry.setEntityId(entityId);
+        entry.setDescription(description);
+        entry.actedBy(actorAccountId, actorName);
+        return repository.save(entry);
+    }
+
+    /**
+     * Logs an audit entry inside the caller's transaction, so it is kept only if the change it describes is.
+     * Needed where the caller already writes (on SQLite a second transaction would wait for its lock).
+     */
+    @Transactional
+    public AuditEntry record(Long associationId, String action, String entityType, Long entityId, String description) {
+        AuditEntry entry = new AuditEntry();
+        entry.setAssociationId(associationId);
+        entry.setAssociationLabel(associationLabel(associationId));
         entry.setAction(action);
         entry.setEntityType(entityType);
         entry.setEntityId(entityId);
@@ -43,6 +101,7 @@ public class AuditService {
                                     String oldValue, String newValue) {
         AuditEntry entry = new AuditEntry();
         entry.setAssociationId(associationId);
+        entry.setAssociationLabel(associationLabel(associationId));
         entry.setUserId(userId);
         entry.setAction(action);
         entry.setEntityType(entityType);

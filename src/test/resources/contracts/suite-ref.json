@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "app": "associago",
+  "type": "event",
+  "id": "42",
+  "code": null,
+  "label": "Cena sociale",
+  "state": "PLANNED",
+  "url": "associago://open/event/42"
+}

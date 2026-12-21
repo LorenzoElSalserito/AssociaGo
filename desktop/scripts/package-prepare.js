@@ -88,6 +88,8 @@ run('Building backend JAR (gradle bootJar)', gradleCmd, ['bootJar'], repoRoot);
 pruneStaleBackendJars();
 run('Building bundled JRE (build:jre)', npmCmd, ['run', 'build:jre'], desktopDir);
 run('Building renderer/main bundle (build)', npmCmd, ['run', 'build'], desktopDir);
+// The renderer's libraries are bundled, not shipped as node_modules: their license texts go here.
+run('Writing third-party notices', process.execPath, [path.join(__dirname, 'third-party-notices.js')], desktopDir);
 
 copyIcons();
 run('Verifying packaging assets', npmCmd, ['run', 'verify:packaging'], desktopDir);

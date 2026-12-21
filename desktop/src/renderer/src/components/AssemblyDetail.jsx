@@ -5,10 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import Modal from './Modal';
 import AssemblyMotionVoteForm, { OutcomeBadge } from './AssemblyMotionVoteForm';
+import { confirmAction, notify } from '../feedback';
 
-const VOTING_TYPE_LABELS = { SIMPLE: 'Simple Majority', QUALIFIED: 'Qualified Majority', UNANIMITY: 'Unanimity', CONSULTATIVE: 'Consultative' };
-const PARTICIPATION_LABELS = { PRESENT: 'Present', PROXY: 'Proxy', ABSENT: 'Absent' };
-const ROLE_LABELS = { MEMBER: 'Member', PRESIDENT: 'President', SECRETARY: 'Secretary', SCRUTINEER: 'Scrutineer' };
+import StatusChip from './StatusChip';
+import { statusLabel } from '../utils/status.js';
+import { saveBlob } from '../utils/download';
+const VOTING_TYPE_LABELS = { SIMPLE: 'assemblies.simpleMajority', QUALIFIED: 'assemblies.qualifiedMajority', UNANIMITY: 'assemblies.unanimity', CONSULTATIVE: 'assemblies.consultative' };
+const PARTICIPATION_LABELS = { PRESENT: 'assemblies.present', PROXY: 'assemblies.proxy', ABSENT: 'assemblies.absent' };
+const ROLE_LABELS = { MEMBER: 'common.member', PRESIDENT: 'common.president', SECRETARY: 'common.secretary', SCRUTINEER: 'assemblies.scrutineer' };
 
 const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
     const { t, i18n } = useTranslation();
@@ -38,35 +42,29 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
         }
     };
 
-    const handleDeleteSubResource = async (type, id) => {
-        if (!confirm(t('Are you sure?'))) return;
+    const handleDeleteSubResource = async (type, id, name) => {
+        const entity = { participant: 'assemblyParticipant', motion: 'assemblyMotion', document: 'assemblyDocument', cost: 'activityCost', instructor: 'activityInstructor', schedule: 'activitySchedule' }[type];
+        if (!(await confirmAction({ title: t(`confirm.${entity}.title`, { name }), message: t('confirm.cannotUndo'), confirmLabel: t(`confirm.${entity}.action`), danger: true }))) return;
         try {
             if (type === 'participant') await associago.assemblies.removeParticipant(id);
             if (type === 'motion') await associago.assemblies.deleteMotion(id);
             if (type === 'document') await associago.assemblies.deleteDocument(id);
             loadData();
         } catch (error) {
-            alert(t('Error deleting item'));
+            notify.error(t('common.errorDeletingItem'));
         }
     };
 
     const handleDownloadMinutes = async () => {
         try {
-            const blob = await associago.reports.downloadAssemblyMinutes(assemblyId);
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `minutes_${assemblyId}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
+            saveBlob(await associago.reports.downloadAssemblyMinutes(assemblyId), `minutes_${assemblyId}.pdf`);
         } catch (error) {
-            alert(t('Error downloading minutes'));
+            notify.error(t('assemblies.errorDownloadingMinutes'));
         }
     };
 
     if (loading) return <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>;
-    if (!details) return <div className="text-center p-5 text-muted">{t('Assembly not found')}</div>;
+    if (!details) return <div className="text-center p-5 text-muted">{t('assemblies.assemblyNotFound')}</div>;
 
     const { assembly, participants, motions, documents } = details;
     const voters = (details.presentParticipants || 0) + (details.proxyParticipants || 0);
@@ -83,8 +81,8 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
     return (
         <div className="fade-in">
             <div className="d-flex align-items-center mb-4">
-                <Button variant="link" className="p-0 me-3 text-dark" onClick={onBack}>
-                    <ArrowLeft size={24} />
+                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 me-3 text-dark" onClick={onBack}>
+                    <ArrowLeft aria-hidden="true" size={24} />
                 </Button>
                 <div>
                     <h2 className="fw-bold text-dark mb-0">{assembly.title}</h2>
@@ -94,10 +92,10 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                 </div>
                 <div className="ms-auto d-flex gap-2">
                     <Button variant="outline-secondary" onClick={handleDownloadMinutes}>
-                        <Download size={18} className="me-2" /> {t('Minutes')}
+                        <Download size={18} className="me-2" /> {t('assemblies.minutes')}
                     </Button>
                     <Button variant="outline-primary" onClick={() => shell.openModal('assembly-form', { associationId: assembly.associationId, assemblyId: assembly.id, onSuccess: loadData })}>
-                        <Edit size={18} className="me-2" /> {t('Edit')}
+                        <Edit size={18} className="me-2" /> {t('common.edit')}
                     </Button>
                 </div>
             </div>
@@ -106,17 +104,15 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Status')}</h6>
-                            <Badge bg={assembly.status === 'CLOSED' ? 'secondary' : 'success'} className="fs-6">
-                                {t(assembly.status)}
-                            </Badge>
+                            <h6 className="text-muted text-uppercase small fw-bold">{t('common.status')}</h6>
+                            <StatusChip domain="assembly" value={assembly.status}>{statusLabel('assembly', assembly.status, t)}</StatusChip>
                         </Card.Body>
                     </Card>
                 </div>
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Present')}</h6>
+                            <h6 className="text-muted text-uppercase small fw-bold">{t('assemblies.present')}</h6>
                             <h3 className="fw-bold mb-0">{details.presentParticipants}</h3>
                         </Card.Body>
                     </Card>
@@ -124,7 +120,7 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Proxy')}</h6>
+                            <h6 className="text-muted text-uppercase small fw-bold">{t('assemblies.proxy')}</h6>
                             <h3 className="fw-bold mb-0">{details.proxyParticipants}</h3>
                         </Card.Body>
                     </Card>
@@ -132,9 +128,9 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('Quorum')}</h6>
+                            <h6 className="text-muted text-uppercase small fw-bold">{t('assemblies.quorum')}</h6>
                             <h3 className={`fw-bold mb-0 ${details.quorumReached ? 'text-success' : 'text-danger'}`}>
-                                {details.quorumReached ? t('Reached') : t('Not Reached')}
+                                {details.quorumReached ? t('assemblies.reached') : t('assemblies.notReached')}
                             </h3>
                         </Card.Body>
                     </Card>
@@ -144,9 +140,9 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
             <Card className="border-0 shadow-sm">
                 <Card.Header className="bg-white border-bottom-0 pt-0 px-0">
                     <Nav variant="tabs" className="px-3 pt-3" activeKey={activeTab} onSelect={k => setActiveTab(k)}>
-                        <Nav.Item><Nav.Link eventKey="participants" className="d-flex align-items-center gap-2"><Users size={18}/> {t('Participants')}</Nav.Link></Nav.Item>
-                        <Nav.Item><Nav.Link eventKey="motions" className="d-flex align-items-center gap-2"><CheckSquare size={18}/> {t('Motions')}</Nav.Link></Nav.Item>
-                        <Nav.Item><Nav.Link eventKey="documents" className="d-flex align-items-center gap-2"><FileText size={18}/> {t('Documents')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="participants" className="d-flex align-items-center gap-2"><Users size={18}/> {t('common.participants')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="motions" className="d-flex align-items-center gap-2"><CheckSquare size={18}/> {t('assemblies.motions')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="documents" className="d-flex align-items-center gap-2"><FileText size={18}/> {t('common.documents')}</Nav.Link></Nav.Item>
                     </Nav>
                 </Card.Header>
                 <Card.Body className="p-0">
@@ -154,11 +150,11 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                         <div>
                             <div className="p-3 text-end border-bottom">
                                 <Button size="sm" onClick={() => shell.openModal('assembly-participant-form', { assemblyId, onSuccess: loadData })}>
-                                    <Plus size={16} className="me-1"/> {t('Register Presence')}
+                                    <Plus size={16} className="me-1"/> {t('assemblies.registerPresence')}
                                 </Button>
                             </div>
                             <Table hover responsive className="mb-0 align-middle">
-                                <thead className="bg-light"><tr><th className="ps-4">{t('Member')}</th><th>{t('Type')}</th><th>{t('Role')}</th><th>{t('Proxy Receiver')}</th><th className="text-end pe-4">{t('Actions')}</th></tr></thead>
+                                <thead className="bg-light"><tr><th className="ps-4">{t('common.member')}</th><th>{t('common.type')}</th><th>{t('common.role')}</th><th>{t('assemblies.proxyReceiver')}</th><th className="text-end pe-4">{t('common.actions')}</th></tr></thead>
                                 <tbody>
                                     {participants.map(p => (
                                         <tr key={p.id}>
@@ -167,12 +163,12 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                                             <td>{p.role ? t(ROLE_LABELS[p.role] || p.role) : '-'}</td>
                                             <td>{p.participationType === 'PROXY' && p.proxyReceiverId ? memberName(p.proxyReceiverId) : '-'}</td>
                                             <td className="text-end pe-4 text-nowrap">
-                                                {iconButton(t('Edit'), () => shell.openModal('assembly-participant-form', { assemblyId, participant: p, onSuccess: loadData }), <Edit size={16}/>)}
-                                                {iconButton(t('Delete'), () => handleDeleteSubResource('participant', p.id), <Trash2 size={16}/>, 'text-danger')}
+                                                {iconButton(t('common.edit'), () => shell.openModal('assembly-participant-form', { assemblyId, participant: p, onSuccess: loadData }), <Edit size={16}/>)}
+                                                {iconButton(t('common.delete'), () => handleDeleteSubResource('participant', p.id, memberName(p.userAssociationId)), <Trash2 size={16}/>, 'text-danger')}
                                             </td>
                                         </tr>
                                     ))}
-                                    {participants.length === 0 && <tr><td colSpan="5" className="text-center py-4 text-muted">{t('No participants')}</td></tr>}
+                                    {participants.length === 0 && <tr><td colSpan="5" className="text-center py-4 text-muted">{t('common.noParticipants')}</td></tr>}
                                 </tbody>
                             </Table>
                         </div>
@@ -182,11 +178,11 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                         <div>
                             <div className="p-3 text-end border-bottom">
                                 <Button size="sm" onClick={() => shell.openModal('assembly-motion-form', { assemblyId, onSuccess: loadData })}>
-                                    <Plus size={16} className="me-1"/> {t('Add Motion')}
+                                    <Plus size={16} className="me-1"/> {t('assemblies.addMotion')}
                                 </Button>
                             </div>
                             <Table hover responsive className="mb-0 align-middle">
-                                <thead className="bg-light"><tr><th className="ps-4">#</th><th>{t('Title')}</th><th>{t('Type')}</th><th>{t('assemblyVoting.votesColumn')}</th><th>{t('assemblyVoting.outcomeColumn')}</th><th className="text-end pe-4">{t('Actions')}</th></tr></thead>
+                                <thead className="bg-light"><tr><th className="ps-4">#</th><th>{t('common.title')}</th><th>{t('common.type')}</th><th>{t('assemblyVoting.votesColumn')}</th><th>{t('assemblyVoting.outcomeColumn')}</th><th className="text-end pe-4">{t('common.actions')}</th></tr></thead>
                                 <tbody>
                                     {sortedMotions.map(m => (
                                         <tr key={m.id}>
@@ -203,12 +199,12 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                                                 <Button size="sm" variant="outline-primary" className="me-2" onClick={() => setVoteMotion(m)}>
                                                     <Vote size={14} className="me-1" aria-hidden="true" /> {t('assemblyVoting.recordVote')}
                                                 </Button>
-                                                {iconButton(t('Edit'), () => shell.openModal('assembly-motion-form', { assemblyId, motion: m, onSuccess: loadData }), <Edit size={16}/>)}
-                                                {iconButton(t('Delete'), () => handleDeleteSubResource('motion', m.id), <Trash2 size={16}/>, 'text-danger')}
+                                                {iconButton(t('common.edit'), () => shell.openModal('assembly-motion-form', { assemblyId, motion: m, onSuccess: loadData }), <Edit size={16}/>)}
+                                                {iconButton(t('common.delete'), () => handleDeleteSubResource('motion', m.id, m.title), <Trash2 size={16}/>, 'text-danger')}
                                             </td>
                                         </tr>
                                     ))}
-                                    {motions.length === 0 && <tr><td colSpan="6" className="text-center py-4 text-muted">{t('No motions')}</td></tr>}
+                                    {motions.length === 0 && <tr><td colSpan="6" className="text-center py-4 text-muted">{t('assemblies.noMotions')}</td></tr>}
                                 </tbody>
                             </Table>
                         </div>
@@ -218,21 +214,21 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                         <div>
                             <div className="p-3 text-end border-bottom">
                                 <Button size="sm" onClick={() => shell.openModal('assembly-document-form', { assemblyId, onSuccess: loadData })}>
-                                    <Plus size={16} className="me-1"/> {t('Add Document')}
+                                    <Plus size={16} className="me-1"/> {t('assemblies.addDocument')}
                                 </Button>
                             </div>
                             <Table hover responsive className="mb-0 align-middle">
-                                <thead className="bg-light"><tr><th className="ps-4">{t('Name')}</th><th className="text-end pe-4">{t('Actions')}</th></tr></thead>
+                                <thead className="bg-light"><tr><th className="ps-4">{t('common.name')}</th><th className="text-end pe-4">{t('common.actions')}</th></tr></thead>
                                 <tbody>
                                     {documents.map(d => (
                                         <tr key={d.id}>
                                             <td className="ps-4">{d.name}</td>
                                             <td className="text-end pe-4">
-                                                <Button variant="link" className="text-danger p-0" onClick={() => handleDeleteSubResource('document', d.id)}><Trash2 size={16}/></Button>
+                                                <Button aria-label={t('common.delete')} title={t('common.delete')} variant="link" className="ag-icon-btn text-danger p-0" onClick={() => handleDeleteSubResource('document', d.id, d.name)}><Trash2 aria-hidden="true" size={16}/></Button>
                                             </td>
                                         </tr>
                                     ))}
-                                    {documents.length === 0 && <tr><td colSpan="2" className="text-center py-4 text-muted">{t('No documents')}</td></tr>}
+                                    {documents.length === 0 && <tr><td colSpan="2" className="text-center py-4 text-muted">{t('assemblies.noDocuments')}</td></tr>}
                                 </tbody>
                             </Table>
                         </div>

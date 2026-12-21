@@ -1,9 +1,8 @@
 # 9. Coupons and Discounts
 
-Coupons are discount codes for activities and events. You manage them from three places, which show the same list:
-- the **Coupons** item in the **Activities** group of the sidebar;
-- the **Coupons** tab of the **Activities & Coupons** page;
-- the **Coupons** tab of the **Events & Coupons** page.
+Coupons are discount codes for activities and events. You manage them from the **Coupons** item in the **Administration** group of the sidebar.
+
+On the page of an activity or an event, the **Applicable coupons** button opens the list of coupons that apply to that activity or event (active or not: see the **Status** column); **Show all coupons** goes back to the full list.
 
 ## 9.1 Coupon list
 

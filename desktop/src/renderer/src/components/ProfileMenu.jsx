@@ -1,110 +1,137 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { Modal } from "react-bootstrap";
 import { Settings, Info, FolderOpen, Upload, User, LogOut } from "lucide-react";
 import { useTranslation } from 'react-i18next';
+import { DONATION_URL } from '../support';
+
+const ICONS = {
+    "bi-gear": Settings,
+    "bi-info-circle": Info,
+    "bi-folder2-open": FolderOpen,
+    "bi-box-arrow-up": Upload,
+    "bi-person-badge": User,
+    "bi-box-arrow-right": LogOut,
+};
 
 /**
- * ProfileMenu - Menu dropdown profilo utente
- *
- * Features:
- * - Avatar con iniziali
- * - Menu dropdown con azioni custom
- * - Separatori
- *
- * @author Lorenzo DM
- * @since 0.2.0
+ * Profile menu of the header: the WAI-ARIA menu button pattern (B-44, AUD-16).
+ * Enter, Space or ArrowDown open it on the first item, ArrowUp on the last; arrows,
+ * Home and End move between items; Escape closes it and gives the focus back to the
+ * avatar; Tab or a click outside closes it. "App info" opens a real dialog.
  */
 export default function ProfileMenu({ initials = "U", title, subtitle, items = [] }) {
+    const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const [showInfoModal, setShowInfoModal] = useState(false);
+    const [appVersion, setAppVersion] = useState('');
     const menuRef = useRef(null);
-    const { t } = useTranslation();
-    const [appVersion, setAppVersion] = useState(''); // Loaded from Electron
-
-    // Chiudi menu quando si clicca fuori
-    useEffect(() => {
-        function handleClickOutside(event) {
-            if (menuRef.current && !menuRef.current.contains(event.target)) {
-                setIsOpen(false);
-            }
-        }
-
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
+    const buttonRef = useRef(null);
+    const itemRefs = useRef([]);
+    const focusOnOpen = useRef(0);
+    const menuId = useId();
+    const buttonId = useId();
+    const actions = items.filter((item) => item.type !== "sep");
 
     useEffect(() => {
-        // Fetch version dynamically if available via window.api
-        if (window.api && window.api.getAppVersion) {
-            window.api.getAppVersion().then(v => setAppVersion(v));
-        }
+        if (!isOpen) return undefined;
+        const handlePointerDown = (event) => {
+            if (menuRef.current && !menuRef.current.contains(event.target)) setIsOpen(false);
+        };
+        document.addEventListener("mousedown", handlePointerDown);
+        return () => document.removeEventListener("mousedown", handlePointerDown);
+    }, [isOpen]);
+
+    useEffect(() => {
+        if (isOpen) itemRefs.current[focusOnOpen.current]?.focus();
+    }, [isOpen]);
+
+    useEffect(() => {
+        window.api?.getAppVersion?.().then(setAppVersion);
     }, []);
 
-    const handleItemClick = (item) => {
-        if (item.id === 'info') {
-            setShowInfoModal(true);
-            setIsOpen(false);
-            return;
-        }
-        if (item.onClick) {
-            item.onClick();
-        }
-        setIsOpen(false);
+    const open = (index) => {
+        focusOnOpen.current = index;
+        setIsOpen(true);
     };
 
-    // Helper to render icon
-    const renderIcon = (iconName) => {
-        switch (iconName) {
-            case "bi-gear": return <Settings size={16} className="me-2" />;
-            case "bi-info-circle": return <Info size={16} className="me-2" />;
-            case "bi-folder2-open": return <FolderOpen size={16} className="me-2" />;
-            case "bi-box-arrow-up": return <Upload size={16} className="me-2" />;
-            case "bi-person-badge": return <User size={16} className="me-2" />;
-            case "bi-box-arrow-right": return <LogOut size={16} className="me-2" />;
-            default: return null;
+    const close = (returnFocus) => {
+        setIsOpen(false);
+        if (returnFocus) buttonRef.current?.focus();
+    };
+
+    const handleButtonKeyDown = (event) => {
+        if (event.key === "ArrowDown") { event.preventDefault(); open(0); }
+        if (event.key === "ArrowUp") { event.preventDefault(); open(actions.length - 1); }
+    };
+
+    const handleMenuKeyDown = (event) => {
+        const current = itemRefs.current.indexOf(document.activeElement);
+        const last = actions.length - 1;
+        const moveTo = (index) => { event.preventDefault(); itemRefs.current[index]?.focus(); };
+        switch (event.key) {
+            case "ArrowDown": moveTo(current >= last ? 0 : current + 1); break;
+            case "ArrowUp": moveTo(current <= 0 ? last : current - 1); break;
+            case "Home": moveTo(0); break;
+            case "End": moveTo(last); break;
+            case "Escape": event.preventDefault(); close(true); break;
+            case "Tab": close(false); break;
+            default: break;
         }
+    };
+
+    const handleItemClick = (item) => {
+        close(true);
+        if (item.id === 'info') {
+            setShowInfoModal(true);
+            return;
+        }
+        item.onClick?.();
     };
 
     return (
         <div className="profile-menu" ref={menuRef}>
-            {/* Avatar Button */}
             <button
+                ref={buttonRef}
+                id={buttonId}
+                type="button"
                 className="profile-avatar"
-                onClick={() => setIsOpen(!isOpen)}
+                onClick={() => (isOpen ? close(false) : open(0))}
+                onKeyDown={handleButtonKeyDown}
                 title={title}
-                aria-label={t("navigation.profile")}
+                aria-label={`${t("navigation.profile")} ${initials}`}
+                aria-haspopup="menu"
                 aria-expanded={isOpen}
+                aria-controls={isOpen ? menuId : undefined}
             >
                 {initials}
             </button>
 
-            {/* Dropdown Menu */}
             {isOpen && (
                 <div className="profile-dropdown">
-                    {/* Header */}
                     <div className="profile-dropdown-header">
-                        <div className="profile-dropdown-avatar">{initials}</div>
+                        <div className="profile-dropdown-avatar" aria-hidden="true">{initials}</div>
                         <div className="profile-dropdown-info">
                             <div className="profile-dropdown-title">{title}</div>
                             {subtitle && <div className="profile-dropdown-subtitle">{subtitle}</div>}
                         </div>
                     </div>
-
                     <hr className="dropdown-divider" />
-
-                    {/* Items */}
-                    <div className="profile-dropdown-items">
+                    <div id={menuId} role="menu" aria-labelledby={buttonId} className="profile-dropdown-items" onKeyDown={handleMenuKeyDown}>
                         {items.map((item, index) => {
-                            if (item.type === "sep") {
-                                return <hr key={index} className="dropdown-divider" />;
-                            }
-
+                            if (item.type === "sep") return <hr key={`sep-${index}`} role="separator" className="dropdown-divider" />;
+                            const position = actions.indexOf(item);
+                            const Icon = ICONS[item.icon];
                             return (
                                 <button
                                     key={item.id || index}
+                                    ref={(element) => { itemRefs.current[position] = element; }}
+                                    type="button"
+                                    role="menuitem"
+                                    tabIndex={-1}
                                     className={`profile-dropdown-item ${item.danger ? "text-danger" : ""}`}
                                     onClick={() => handleItemClick(item)}
                                 >
-                                    {item.icon && renderIcon(item.icon)}
+                                    {Icon && <Icon size={16} aria-hidden="true" />}
                                     {item.label}
                                 </button>
                             );
@@ -113,160 +140,30 @@ export default function ProfileMenu({ initials = "U", title, subtitle, items = [
                 </div>
             )}
 
-            {/* Info Modal */}
-            {showInfoModal && (
-                <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-                    <div className="modal-dialog modal-dialog-centered">
-                        <div className="modal-content">
-                            <div className="modal-header">
-                                <h5 className="modal-title">{t('App Info')}</h5>
-                                <button type="button" className="btn-close" onClick={() => setShowInfoModal(false)}></button>
-                            </div>
-                            <div className="modal-body text-center">
-                                <h4 className="fw-bold mb-1">AssociaGo</h4>
-                                <p className="text-muted mb-3">{t('Version')} {appVersion}</p>
-
-                                <p className="mb-1">Copyright © Lorenzo De Marco (Lorenzo DM)</p>
-                                <p className="mb-3 text-muted small">{t('License')}: AGPLv3</p>
-
-                                <p className="mb-3">
-                                    <a href="https://www.lorenzodm.it" target="_blank" rel="noopener noreferrer" className="text-decoration-none">
-                                        www.lorenzodm.it
-                                    </a>
-                                </p>
-
-                                <a className="btn btn-primary mb-3" data-testid="donate-app-info" href="https://www.paypal.com/paypalme/lorenzodemarco92" target="_blank" rel="noopener noreferrer">
-                                    {t('Donate to support')}
-                                </a>
-                                <div className="alert alert-warning small text-start">
-                                    <strong>{t('Disclaimer')}:</strong> {t('AssociaGo may make errors, always check the outputs provided before forwarding them.')}
-                                </div>
-                            </div>
-                            <div className="modal-footer">
-                                <button type="button" className="btn btn-secondary" onClick={() => setShowInfoModal(false)}>
-                                    {t('Close')}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            <style>{`
-                .profile-menu {
-                    position: relative;
-                }
-
-                .profile-avatar {
-                    width: 36px;
-                    height: 36px;
-                    border-radius: 50%;
-                    background: var(--brand-primary);
-                    color: white;
-                    border: none;
-                    font-weight: 600;
-                    font-size: 0.9rem;
-                    cursor: pointer;
-                    transition: transform 0.15s, box-shadow 0.15s;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                }
-
-                .profile-avatar:hover {
-                    outline: 2px solid var(--primary-color);
-                    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-                }
-
-                .profile-dropdown {
-                    position: absolute;
-                    top: 100%;
-                    right: 0;
-                    margin-top: 0.5rem;
-                    background: var(--card-bg);
-                    border-radius: 8px;
-                    box-shadow: var(--card-shadow);
-                    min-width: 220px;
-                    z-index: 1000;
-                    animation: fadeIn 0.15s ease;
-                    border: 1px solid var(--border-color);
-                    color: var(--text-color);
-                }
-
-                @keyframes fadeIn {
-                    from { opacity: 0; transform: translateY(-8px); }
-                    to { opacity: 1; transform: translateY(0); }
-                }
-
-                .profile-dropdown-header {
-                    display: flex;
-                    align-items: center;
-                    gap: 0.75rem;
-                    padding: 0.75rem 1rem;
-                }
-
-                .profile-dropdown-avatar {
-                    width: 40px;
-                    height: 40px;
-                    border-radius: 50%;
-                    background: var(--brand-primary);
-                    color: white;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-weight: 600;
-                }
-
-                .profile-dropdown-info {
-                    flex: 1;
-                    overflow: hidden;
-                }
-
-                .profile-dropdown-title {
-                    font-weight: 600;
-                    font-size: 0.9rem;
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    color: var(--text-color);
-                }
-
-                .profile-dropdown-subtitle {
-                    font-size: 0.75rem;
-                    color: var(--text-muted);
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-
-                .profile-dropdown-items {
-                    padding: 0.25rem 0;
-                }
-
-                .profile-dropdown-item {
-                    display: flex;
-                    align-items: center;
-                    width: 100%;
-                    padding: 0.5rem 1rem;
-                    border: none;
-                    background: none;
-                    text-align: left;
-                    font-size: 0.875rem;
-                    color: var(--text-color);
-                    cursor: pointer;
-                    transition: background 0.1s;
-                }
-
-                .profile-dropdown-item:hover {
-                    background: var(--bs-body-bg);
-                }
-
-                .dropdown-divider {
-                    margin: 0.25rem 0;
-                    border-top: 1px solid var(--border-color);
-                    opacity: 1;
-                }
-            `}</style>
+            <Modal show={showInfoModal} onHide={() => setShowInfoModal(false)} centered aria-labelledby="ag-app-info-title">
+                <Modal.Header closeButton closeLabel={t('common.close')}>
+                    <Modal.Title id="ag-app-info-title">{t('common.appInfo')}</Modal.Title>
+                </Modal.Header>
+                <Modal.Body className="text-center">
+                    <p className="ag-app-info-name">AssociaGo</p>
+                    <p className="text-muted mb-3">{t('common.version')} {appVersion}</p>
+                    <p className="mb-1">Copyright © Lorenzo De Marco (Lorenzo DM)</p>
+                    <p className="mb-3 text-muted small">{t('common.license')}: AGPLv3</p>
+                    <p className="mb-3">
+                        <a href="https://www.lorenzodm.it" target="_blank" rel="noopener noreferrer" className="text-decoration-none">www.lorenzodm.it</a>
+                    </p>
+                    <a className="btn btn-primary mb-3" data-testid="donate-app-info" href={DONATION_URL} target="_blank" rel="noopener noreferrer">
+                        {t('common.donateToSupport')}
+                    </a>
+                    {/* RD-12, DESIGN_BRIEF §8.6: canonical notice, neutral style, never a yellow alert. */}
+                    <p className="ag-app-info-notice">
+                        <strong>{t('about.appInfoNoticeLabel')}:</strong> {t('about.appInfoNotice')}
+                    </p>
+                </Modal.Body>
+                <Modal.Footer>
+                    <button type="button" className="btn btn-secondary" onClick={() => setShowInfoModal(false)}>{t('common.close')}</button>
+                </Modal.Footer>
+            </Modal>
         </div>
     );
 }

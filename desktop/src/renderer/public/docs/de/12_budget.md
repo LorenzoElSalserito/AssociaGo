@@ -4,7 +4,7 @@ Die Seite **Budget** dient dazu, Einnahmen und Ausgaben eines Jahres zu planen u
 
 ## 12.1 Budgetliste
 
-Die Tabelle zeigt **Titel**, **Jahr** und **Status** (Entwurf oder genehmigt), vom neuesten an. Klicken Sie auf eine Zeile, um das Budget zu öffnen. Das **Papierkorb**-Symbol löscht es nach der Bestätigung **Sind Sie sicher?**.
+Die Tabelle zeigt **Titel**, **Jahr** und **Status** (Entwurf oder genehmigt), vom neuesten an. Klicken Sie auf eine Zeile, um das Budget zu öffnen. Das **Papierkorb**-Symbol löscht es nach der Bestätigung mit **Budget löschen**.
 
 ## 12.2 Budget anlegen
 
@@ -24,7 +24,7 @@ Klicken Sie in der Detailansicht auf **Zeile hinzufügen** und füllen Sie aus:
 - **Abschnitt**: **Einnahmen** oder **Ausgabe**;
 - **Budgetierter Betrag**.
 
-Klicken Sie auf **Hinzufügen**. Um eine Zeile zu ändern, verwenden Sie das **Stift**-Symbol (**Zeile bearbeiten**, dann **Speichern**); zum Entfernen das **Papierkorb**-Symbol, das sofort ohne Bestätigung löscht.
+Klicken Sie auf **Hinzufügen**. Um eine Zeile zu ändern, verwenden Sie das **Stift**-Symbol (**Zeile bearbeiten**, dann **Speichern**); zum Entfernen das **Papierkorb**-Symbol, nach der Bestätigung mit **Position löschen**.
 
 Die Tabelle der Zeilen hat diese Spalten:
 - **Budgetiert** und **Tatsächlich**;

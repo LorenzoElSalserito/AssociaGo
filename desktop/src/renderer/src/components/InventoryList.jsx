@@ -1,13 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Form, InputGroup, Badge, Spinner } from 'react-bootstrap';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Card, Button, Form, InputGroup } from 'react-bootstrap';
 import { Search, Plus, Edit, Trash2, Package, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import InventoryDetail from './InventoryDetail';
 import RowActions from './common/RowActions';
+import { confirmAction, notify } from '../feedback';
 
+import StatusChip from './StatusChip';
+import { ResultCount } from './ListStates';
+import DataTable from './DataTable';
 const InventoryList = ({ associationId, shell }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
@@ -31,19 +35,48 @@ const InventoryList = ({ associationId, shell }) => {
         }
     };
 
-    const handleDelete = async (id) => {
-        if (!confirm(t('Are you sure you want to delete this item?'))) return;
+    const handleDelete = async (id, name) => {
+        if (!(await confirmAction({ title: t('confirm.inventoryItem.title', { name: name }), message: t('confirm.cannotUndo'), confirmLabel: t('confirm.inventoryItem.action'), danger: true }))) return;
         try {
             await associago.inventory.delete(id);
             fetchInventory();
         } catch (error) {
-            alert(t('Error deleting item'));
+            notify.error(t('common.errorDeletingItem'));
         }
     };
 
     const filteredItems = items.filter(item =>
         item.name?.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    // Items sort by name; the name opens the item from the keyboard too, the row stays a mouse shortcut (DESIGN_BRIEF §5.7).
+    const columns = useMemo(() => [
+        { id: 'name', header: t('inventory.itemName'), accessorFn: x => x.name || '', meta: { className: 'ps-4' },
+            cell: ({ row: { original: item } }) => (
+                <div className="d-flex align-items-center">
+                    <div className="rounded bg-secondary bg-opacity-10 text-secondary d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{width: '40px', height: '40px'}} aria-hidden="true">
+                        <Package size={20} />
+                    </div>
+                    <div>
+                        <button type="button" className="ag-cell-link" onClick={() => setSelectedItemId(item.id)}>{item.name}</button>
+                        <div className="small text-muted">{item.inventoryCode}</div>
+                    </div>
+                </div>
+            ) },
+        { id: 'category', header: t('common.category'), accessorFn: x => x.category || '' },
+        { id: 'quantity', header: t('inventory.quantity'), accessorFn: x => Number(x.quantity || 0), sortingFn: 'basic', meta: { align: 'end' },
+            cell: ({ getValue }) => getValue().toLocaleString(i18n.language) },
+        { id: 'status', header: t('common.status'), accessorFn: x => (x.status ? t(`statusCode.${x.status}`, { defaultValue: x.status }) : ''),
+            cell: ({ row: { original: item }, getValue }) => <StatusChip domain="item" value={item.status}>{getValue()}</StatusChip> },
+        { id: 'actions', header: t('common.actions'), enableSorting: false, meta: { align: 'end', className: 'pe-4' },
+            cell: ({ row: { original: item } }) => (
+                <RowActions actions={[
+                    { key: 'view', icon: <Eye size={16} />, label: t('common.viewDetails'), textClass: 'text-primary', onClick: () => setSelectedItemId(item.id) },
+                    { key: 'edit', icon: <Edit size={16} />, label: t('common.edit'), onClick: () => shell.openModal('inventory-form', { associationId, itemId: item.id, onSuccess: fetchInventory }) },
+                    { key: 'delete', icon: <Trash2 size={16} />, label: t('common.delete'), textClass: 'text-danger', onClick: () => handleDelete(item.id, item.name) },
+                ]} />
+            ) },
+    ], [t, i18n.language]);
 
     // --- RENDER DETAIL VIEW ---
     if (selectedItemId) {
@@ -64,111 +97,37 @@ const InventoryList = ({ associationId, shell }) => {
         <div className="fade-in">
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h2 className="fw-bold text-dark mb-1">{t('Inventory')}</h2>
-                    <p className="text-muted mb-0">{t('Manage assets and equipment')}</p>
+                    <p className="text-muted mb-0">{t('inventory.manageAssetsAndEquipment')}</p>
                 </div>
                 <Button variant="primary" className="d-flex align-items-center" onClick={() => shell.openModal('inventory-form', { associationId, onSuccess: fetchInventory })}>
                     <Plus size={18} className="me-2" />
-                    {t('Add Item')}
+                    {t('inventory.addItem')}
                 </Button>
             </div>
 
             <Card className="border-0 shadow-sm">
                 <Card.Header className="bg-white border-bottom-0 pt-4 pb-0">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="d-flex gap-2" style={{ width: '300px' }}>
+                    <div className="ag-list-toolbar">
+                        <div className="ag-list-search">
                             <InputGroup>
                                 <InputGroup.Text className="bg-light border-end-0">
                                     <Search size={16} className="text-muted" />
                                 </InputGroup.Text>
-                                <Form.Control
-                                    placeholder={t('Search items...')}
+                                <Form.Control aria-label={t('inventory.searchItems')}
+                                    placeholder={t('inventory.searchItems')}
                                     className="bg-light border-start-0 ps-0"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                 />
                             </InputGroup>
+                            <ResultCount count={filteredItems.length} total={items.length} active={searchQuery !== ''} />
                         </div>
                     </div>
                 </Card.Header>
                 <Card.Body className="p-0">
-                    {loading ? (
-                        <div className="text-center p-5">
-                            <Spinner animation="border" variant="primary" />
-                        </div>
-                    ) : (
-                        <Table hover responsive className="mb-0 align-middle">
-                            <thead className="bg-light">
-                                <tr>
-                                    <th className="border-0 ps-4">{t('Item Name')}</th>
-                                    <th className="border-0">{t('Category')}</th>
-                                    <th className="border-0">{t('Quantity')}</th>
-                                    <th className="border-0">{t('Status')}</th>
-                                    <th className="border-0 text-end pe-4">{t('Actions')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {filteredItems.length > 0 ? (
-                                    filteredItems.map(item => (
-                                        <tr key={item.id} style={{cursor: 'pointer'}} onClick={() => setSelectedItemId(item.id)}>
-                                            <td className="ps-4">
-                                                <div className="d-flex align-items-center">
-                                                    <div className="rounded bg-secondary bg-opacity-10 text-secondary d-flex align-items-center justify-content-center me-3" style={{width: '40px', height: '40px'}}>
-                                                        <Package size={20} />
-                                                    </div>
-                                                    <div>
-                                                        <div className="fw-bold text-dark">{item.name}</div>
-                                                        <div className="small text-muted">{item.inventoryCode}</div>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>{item.category}</td>
-                                            <td>
-                                                <Badge bg="light" className="text-dark border">
-                                                    {item.quantity}
-                                                </Badge>
-                                            </td>
-                                            <td>
-                                                <Badge bg={item.status === 'AVAILABLE' ? 'success' : 'warning'} className="fw-normal px-2 py-1">
-                                                    {t(item.status)}
-                                                </Badge>
-                                            </td>
-                                            <td className="text-end pe-4" onClick={(e) => e.stopPropagation()}>
-                                                <RowActions actions={[
-                                                    {
-                                                        key: 'view',
-                                                        icon: <Eye size={16} />,
-                                                        label: t('View Details'),
-                                                        textClass: 'text-primary',
-                                                        onClick: () => setSelectedItemId(item.id),
-                                                    },
-                                                    {
-                                                        key: 'edit',
-                                                        icon: <Edit size={16} />,
-                                                        label: t('Edit'),
-                                                        onClick: () => shell.openModal('inventory-form', { associationId, itemId: item.id, onSuccess: fetchInventory }),
-                                                    },
-                                                    {
-                                                        key: 'delete',
-                                                        icon: <Trash2 size={16} />,
-                                                        label: t('Delete'),
-                                                        textClass: 'text-danger',
-                                                        onClick: () => handleDelete(item.id),
-                                                    },
-                                                ]} />
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="5" className="text-center py-5 text-muted">
-                                            {t('No items found.')}
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </Table>
-                    )}
+                    <DataTable id="inventory" caption={t('inventory.inventory')} columns={columns} data={filteredItems}
+                        getRowId={x => String(x.id)} loading={loading} initialSort={[{ id: 'name', desc: false }]} onRowClick={x => setSelectedItemId(x.id)}
+                        filtered={searchQuery !== ''} emptyText={t('inventory.noItemsFound')} onClearFilters={() => setSearchQuery('')} />
                 </Card.Body>
             </Card>
         </div>

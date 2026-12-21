@@ -1,5 +1,6 @@
 package com.associago.activity;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.activity.repository.*;
 import com.associago.coupon.Coupon;
 import com.associago.coupon.CouponService;
@@ -124,7 +125,7 @@ public class ActivityService {
             cost.setSupplier(details.getSupplier());
             cost.setNotes(details.getNotes());
             return costRepository.save(cost);
-        }).orElseThrow(() -> new RuntimeException("Cost not found"));
+        }).orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -155,7 +156,7 @@ public class ActivityService {
             instructor.setCompensationType(details.getCompensationType());
             instructor.setActive(details.isActive());
             return instructorRepository.save(instructor);
-        }).orElseThrow(() -> new RuntimeException("Instructor not found"));
+        }).orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -184,7 +185,7 @@ public class ActivityService {
             schedule.setInstructorId(details.getInstructorId());
             schedule.setActive(details.isActive());
             return scheduleRepository.save(schedule);
-        }).orElseThrow(() -> new RuntimeException("Schedule not found"));
+        }).orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -196,7 +197,7 @@ public class ActivityService {
 
     public ActivityWithDetailsDTO getActivityWithDetails(Long activityId) {
         Activity activity = activityRepository.findById(activityId)
-                .orElseThrow(() -> new RuntimeException("Activity not found"));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
 
         List<ActivityParticipant> participants = participantRepository.findByActivityId(activityId);
         List<ActivityCost> costs = costRepository.findByActivityId(activityId);

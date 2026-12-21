@@ -71,7 +71,8 @@ class AuthRecoveryEndToEndTests {
                         "password", "secret-password"
                 )))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.sessionId").isString());
+                // B-15: an association without accounts opens only the setup of its first administrator.
+                .andExpect(jsonPath("$.setupToken").isString());
     }
 
     @Test
@@ -119,7 +120,8 @@ class AuthRecoveryEndToEndTests {
                         "password", "new-secret"
                 )))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.sessionId").isString());
+                // B-15: an association without accounts opens only the setup of its first administrator.
+                .andExpect(jsonPath("$.setupToken").isString());
     }
 
     @Test

@@ -3,9 +3,20 @@ import { Card, Button, Table, Badge, Spinner, Nav, Modal, Form, Row, Col, Alert 
 import { Plus, Trash2, Edit, Send, Users, Mail, FileText, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
+import SafeHtmlPreview from './SafeHtmlPreview';
+import RichTextEditor from './RichTextEditor';
+import { COMMUNICATION_PURPOSES } from '../utils/consents';
+import { confirmAction, notify } from '../feedback';
 
+import StatusChip from './StatusChip';
+import DataTable from './DataTable';
 const CommunicationDashboard = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
+    // The fields the backend fills when it sends a message (CommunicationService).
+    const messageFields = [
+        { token: '{{name}}', label: t('editor.field.name') },
+        { token: '{{associationName}}', label: t('editor.field.associationName') },
+    ];
     const [tab, setTab] = useState('messages');
     const [communications, setCommunications] = useState([]);
     const [templates, setTemplates] = useState([]);
@@ -14,7 +25,7 @@ const CommunicationDashboard = ({ associationId, shell }) => {
     // Message form
     const [showForm, setShowForm] = useState(false);
     const [editingComm, setEditingComm] = useState(null);
-    const [form, setForm] = useState({ subject: '', bodyHtml: '', bodyText: '', senderEmail: '', senderName: '', segmentFilter: '' });
+    const [form, setForm] = useState({ subject: '', bodyHtml: '', bodyText: '', senderEmail: '', senderName: '', segmentFilter: '', purpose: 'INSTITUTIONAL' });
 
     // Template form
     const [showTemplateForm, setShowTemplateForm] = useState(false);
@@ -54,38 +65,44 @@ const CommunicationDashboard = ({ associationId, shell }) => {
             setShowForm(false);
             resetForm();
             fetchData();
-        } catch (e) { alert(e.message); }
+        } catch (e) { notify.error(e.message); }
     };
 
-    const handleDelete = async (id) => {
-        if (!confirm(t('Are you sure?'))) return;
+    const handleDelete = async (id, name) => {
+        if (!(await confirmAction({ title: t('confirm.communication.title', { name: name }), message: t('confirm.cannotUndo'), confirmLabel: t('confirm.communication.action'), danger: true }))) return;
         try {
             await associago.communications.delete(id);
             if (selectedComm?.id === id) setSelectedComm(null);
             fetchData();
-        } catch (e) { alert(e.message); }
+        } catch (e) { notify.error(e.message); }
     };
 
     const handleResolveRecipients = async (id) => {
         try {
             const result = await associago.communications.resolveRecipients(id);
             setRecipients(result || []);
-            setMessage({ type: 'success', text: `${(result || []).length} ${t('recipients resolved')}` });
+            const included = (result || []).filter(r => r.status !== 'EXCLUDED').length;
+            setMessage({ type: 'success', text: `${included} ${t('communications.recipientsResolved')}` });
             fetchData();
-        } catch (e) { alert(e.message); }
+            // The count enables Send: read it again from the saved message.
+            if (selectedComm?.id === id) setSelectedComm(await associago.communications.getById(id));
+        } catch (e) { notify.error(e.message); }
     };
 
-    const handleSend = async (id) => {
-        if (!confirm(t('Send this communication to all recipients?'))) return;
+    const handleSend = async (communication) => {
+        const id = communication.id;
+        const count = communication.totalRecipients || 0;
+        // DESIGN_BRIEF §8.5: sending to everyone cannot be recalled, so the number of recipients must be typed.
+        if (!(await confirmAction({ title: t('confirm.communicationSend.title', { name: communication.subject, count }), message: t('confirm.sendConsequence'), confirmLabel: t('confirm.communicationSend.action', { count }), requireTyped: String(count) }))) return;
         try {
             await associago.communications.send(id, shell.currentUser?.id);
-            setMessage({ type: 'success', text: t('Communication sent successfully.') });
+            setMessage({ type: 'success', text: t('communications.communicationSentSuccessfully') });
             fetchData();
             if (selectedComm?.id === id) {
                 const updated = await associago.communications.getById(id);
                 setSelectedComm(updated);
             }
-        } catch (e) { alert(e.message); }
+        } catch (e) { notify.error(e.message); }
     };
 
     const openDetail = async (comm) => {
@@ -98,7 +115,7 @@ const CommunicationDashboard = ({ associationId, shell }) => {
 
     const resetForm = () => {
         setEditingComm(null);
-        setForm({ subject: '', bodyHtml: '', bodyText: '', senderEmail: '', senderName: '', segmentFilter: '' });
+        setForm({ subject: '', bodyHtml: '', bodyText: '', senderEmail: '', senderName: '', segmentFilter: '', purpose: 'INSTITUTIONAL' });
     };
 
     // --- Template CRUD ---
@@ -113,15 +130,15 @@ const CommunicationDashboard = ({ associationId, shell }) => {
             setEditingTemplate(null);
             setTemplateForm({ name: '', subject: '', bodyHtml: '', bodyText: '' });
             fetchData();
-        } catch (e) { alert(e.message); }
+        } catch (e) { notify.error(e.message); }
     };
 
-    const handleDeleteTemplate = async (id) => {
-        if (!confirm(t('Are you sure?'))) return;
+    const handleDeleteTemplate = async (id, name) => {
+        if (!(await confirmAction({ title: t('confirm.communicationTemplate.title', { name: name }), message: t('confirm.cannotUndo'), confirmLabel: t('confirm.communicationTemplate.action'), danger: true }))) return;
         try {
             await associago.communications.deleteTemplate(id);
             fetchData();
-        } catch (e) { alert(e.message); }
+        } catch (e) { notify.error(e.message); }
     };
 
     const applyTemplate = (tpl) => {
@@ -129,30 +146,31 @@ const CommunicationDashboard = ({ associationId, shell }) => {
     };
 
     const statusBadge = (status) => {
-        const map = { DRAFT: 'secondary', SENDING: 'warning', SENT: 'success', FAILED: 'danger' };
-        return <Badge bg={map[status] || 'secondary'}>{t(status || 'DRAFT')}</Badge>;
+        return <StatusChip domain="communication" value={status || 'DRAFT'}>{t(`statusCode.${status || 'DRAFT'}`)}</StatusChip>;
     };
 
     // --- Detail view ---
     if (selectedComm) {
+        const excludedCount = recipients.filter(r => r.status === 'EXCLUDED').length;
         return (
             <div className="fade-in">
                 <div className="d-flex justify-content-between align-items-center mb-4">
                     <div>
                         <Button variant="link" className="p-0 mb-1" onClick={() => setSelectedComm(null)}>
-                            &larr; {t('Back')}
+                            &larr; {t('common.back')}
                         </Button>
                         <h2 className="fw-bold mb-1">{selectedComm.subject}</h2>
                         {statusBadge(selectedComm.status)}
+                        <span className="text-muted small ms-2">{t(`communications.purpose.${selectedComm.purpose || 'INSTITUTIONAL'}`)}</span>
                     </div>
                     <div className="d-flex gap-2">
                         {selectedComm.status === 'DRAFT' && (
                             <>
                                 <Button variant="outline-primary" size="sm" onClick={() => handleResolveRecipients(selectedComm.id)}>
-                                    <Users size={16} className="me-1" />{t('Resolve Recipients')}
+                                    <Users size={16} className="me-1" />{t('communications.resolveRecipients')}
                                 </Button>
-                                <Button variant="success" size="sm" onClick={() => handleSend(selectedComm.id)} disabled={!selectedComm.totalRecipients}>
-                                    <Send size={16} className="me-1" />{t('Send')}
+                                <Button variant="success" size="sm" onClick={() => handleSend(selectedComm)} disabled={!selectedComm.totalRecipients}>
+                                    <Send size={16} className="me-1" />{t('communications.send')}
                                 </Button>
                             </>
                         )}
@@ -164,47 +182,55 @@ const CommunicationDashboard = ({ associationId, shell }) => {
                 <Row className="mb-4">
                     <Col md={3}>
                         <Card className="border-0 shadow-sm text-center p-3">
-                            <div className="text-muted small">{t('Total Recipients')}</div>
+                            <div className="text-muted small">{t('communications.totalRecipients')}</div>
                             <div className="fw-bold fs-4">{selectedComm.totalRecipients || 0}</div>
                         </Card>
                     </Col>
                     <Col md={3}>
                         <Card className="border-0 shadow-sm text-center p-3">
-                            <div className="text-muted small">{t('Delivered')}</div>
+                            <div className="text-muted small">{t('communications.delivered')}</div>
                             <div className="fw-bold text-success fs-4">{selectedComm.deliveredCount || 0}</div>
                         </Card>
                     </Col>
                     <Col md={3}>
                         <Card className="border-0 shadow-sm text-center p-3">
-                            <div className="text-muted small">{t('Failed')}</div>
+                            <div className="text-muted small">{t('communications.failed')}</div>
                             <div className="fw-bold text-danger fs-4">{selectedComm.failedCount || 0}</div>
                         </Card>
                     </Col>
                     <Col md={3}>
                         <Card className="border-0 shadow-sm text-center p-3">
-                            <div className="text-muted small">{t('Sent At')}</div>
+                            <div className="text-muted small">{t('communications.sentAt')}</div>
                             <div className="fw-bold fs-6">{selectedComm.sentAt ? new Date(selectedComm.sentAt).toLocaleString(i18n.language) : '-'}</div>
                         </Card>
                     </Col>
                 </Row>
 
                 <Card className="border-0 shadow-sm mb-4">
-                    <Card.Header className="bg-light"><h6 className="mb-0">{t('Message Content')}</h6></Card.Header>
+                    <Card.Header className="bg-light"><h6 className="mb-0">{t('communications.messageContent')}</h6></Card.Header>
                     <Card.Body>
-                        <div dangerouslySetInnerHTML={{ __html: selectedComm.bodyHtml || selectedComm.bodyText || '' }} />
+                        <SafeHtmlPreview title={t('communications.messageContent')} minHeight={240}
+                            html={selectedComm.bodyHtml || (selectedComm.bodyText || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\n/g, '<br>')} />
                     </Card.Body>
                 </Card>
 
+                {selectedComm.purpose === 'INFORMATIONAL' && (
+                    <Alert variant="info" className="ag-consent-note">
+                        {t('communications.purposeHint.INFORMATIONAL')}
+                        {excludedCount > 0 && <> {t('communications.excludedCount', { count: excludedCount })}</>}
+                    </Alert>
+                )}
+
                 <Card className="border-0 shadow-sm">
-                    <Card.Header className="bg-light"><h6 className="mb-0">{t('Recipients')} ({recipients.length})</h6></Card.Header>
+                    <Card.Header className="bg-light"><h6 className="mb-0">{t('communications.recipients')} ({recipients.length})</h6></Card.Header>
                     <Card.Body className="p-0">
                         <Table hover responsive className="mb-0 align-middle">
                             <thead className="bg-light">
                                 <tr>
-                                    <th className="ps-4">{t('Name')}</th>
-                                    <th>{t('Email')}</th>
-                                    <th>{t('Status')}</th>
-                                    <th>{t('Sent At')}</th>
+                                    <th className="ps-4">{t('common.name')}</th>
+                                    <th>{t('common.email')}</th>
+                                    <th>{t('common.status')}</th>
+                                    <th>{t('communications.sentAt')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -212,11 +238,11 @@ const CommunicationDashboard = ({ associationId, shell }) => {
                                     <tr key={r.id}>
                                         <td className="ps-4">{r.name}</td>
                                         <td>{r.email}</td>
-                                        <td><Badge bg={r.status === 'SENT' ? 'success' : r.status === 'FAILED' ? 'danger' : 'secondary'}>{t(r.status || 'PENDING')}</Badge></td>
+                                        <td><StatusChip domain="communication" value={r.status || 'PENDING'}>{r.status === 'EXCLUDED' ? t('communications.excludedNoConsent') : t(`statusCode.${r.status || 'PENDING'}`)}</StatusChip></td>
                                         <td>{r.sentAt ? new Date(r.sentAt).toLocaleString(i18n.language) : '-'}</td>
                                     </tr>
                                 ))}
-                                {recipients.length === 0 && <tr><td colSpan="4" className="text-center py-4 text-muted">{t('No recipients resolved yet.')}</td></tr>}
+                                {recipients.length === 0 && <tr><td colSpan="4" className="text-center py-4 text-muted">{t('communications.noRecipientsResolvedYet')}</td></tr>}
                             </tbody>
                         </Table>
                     </Card.Body>
@@ -225,21 +251,55 @@ const CommunicationDashboard = ({ associationId, shell }) => {
         );
     }
 
+    // Newest first; the subject opens the message, from the keyboard too.
+    const editDraft = (c) => {
+        setEditingComm(c);
+        setForm({ subject: c.subject, bodyHtml: c.bodyHtml || '', bodyText: c.bodyText || '', senderEmail: c.senderEmail || '', senderName: c.senderName || '', segmentFilter: c.segmentFilter || '', purpose: c.purpose || 'INSTITUTIONAL' });
+        setShowForm(true);
+    };
+    const messageColumns = [
+        { id: 'subject', header: t('communications.subject'), accessorFn: c => c.subject || '', meta: { className: 'ps-4' },
+            cell: ({ row: { original: c } }) => (
+                <div className="d-flex align-items-center">
+                    <div className="rounded bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: 40, height: 40 }} aria-hidden="true">
+                        <Mail size={20} />
+                    </div>
+                    <button type="button" className="ag-cell-link" onClick={() => openDetail(c)}>{c.subject}</button>
+                </div>
+            ) },
+        { id: 'status', header: t('common.status'), accessorFn: c => t(`statusCode.${c.status || 'DRAFT'}`), cell: ({ row: { original: c } }) => statusBadge(c.status) },
+        { id: 'recipients', header: t('communications.recipients'), accessorFn: c => Number(c.totalRecipients || 0), sortingFn: 'basic', meta: { align: 'end' } },
+        { id: 'date', header: t('common.date'), accessorFn: c => c.createdAt || '',
+            cell: ({ getValue }) => getValue() ? <span className="ag-tabular">{new Date(getValue()).toLocaleDateString(i18n.language)}</span> : '-' },
+        { id: 'actions', header: t('common.actions'), enableSorting: false, meta: { align: 'end', className: 'pe-4' },
+            cell: ({ row: { original: c } }) => (
+                <>
+                    {c.status === 'DRAFT' && (
+                        <Button aria-label={t('common.edit')} title={t('common.edit')} variant="light" size="sm" className="ag-icon-btn me-1" onClick={() => editDraft(c)}>
+                            <Edit aria-hidden="true" size={14} />
+                        </Button>
+                    )}
+                    <Button aria-label={t('common.delete')} title={t('common.delete')} variant="light" size="sm" className="ag-icon-btn text-danger" onClick={() => handleDelete(c.id, c.subject)}>
+                        <Trash2 aria-hidden="true" size={14} />
+                    </Button>
+                </>
+            ) },
+    ];
+
     return (
         <div className="fade-in">
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <div>
-                    <h2 className="fw-bold text-dark mb-1">{t('Communications')}</h2>
-                    <p className="text-muted mb-0">{t('Email communications and templates')}</p>
+                    <p className="text-muted mb-0">{t('communications.emailCommunicationsAndTemplates')}</p>
                 </div>
                 <div className="d-flex gap-2">
                     {tab === 'templates' ? (
                         <Button variant="primary" onClick={() => { setEditingTemplate(null); setTemplateForm({ name: '', subject: '', bodyHtml: '', bodyText: '' }); setShowTemplateForm(true); }}>
-                            <Plus size={18} className="me-1" />{t('New Template')}
+                            <Plus size={18} className="me-1" />{t('common.newTemplate')}
                         </Button>
                     ) : (
                         <Button variant="primary" onClick={() => { resetForm(); setShowForm(true); }}>
-                            <Plus size={18} className="me-1" />{t('New Message')}
+                            <Plus size={18} className="me-1" />{t('communications.newMessage')}
                         </Button>
                     )}
                 </div>
@@ -248,8 +308,8 @@ const CommunicationDashboard = ({ associationId, shell }) => {
             {message && <Alert variant={message.type} dismissible onClose={() => setMessage(null)}>{message.text}</Alert>}
 
             <Nav variant="tabs" className="mb-3">
-                <Nav.Item><Nav.Link active={tab === 'messages'} onClick={() => setTab('messages')}>{t('Messages')} <Badge bg="secondary" className="ms-1">{communications.length}</Badge></Nav.Link></Nav.Item>
-                <Nav.Item><Nav.Link active={tab === 'templates'} onClick={() => setTab('templates')}>{t('Templates')} <Badge bg="secondary" className="ms-1">{templates.length}</Badge></Nav.Link></Nav.Item>
+                <Nav.Item><Nav.Link active={tab === 'messages'} onClick={() => setTab('messages')}>{t('communications.messages')} <Badge bg="secondary" className="ms-1">{communications.length}</Badge></Nav.Link></Nav.Item>
+                <Nav.Item><Nav.Link active={tab === 'templates'} onClick={() => setTab('templates')}>{t('common.templates')} <Badge bg="secondary" className="ms-1">{templates.length}</Badge></Nav.Link></Nav.Item>
             </Nav>
 
             <Card className="border-0 shadow-sm">
@@ -257,52 +317,16 @@ const CommunicationDashboard = ({ associationId, shell }) => {
                     {loading ? (
                         <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>
                     ) : tab === 'messages' ? (
-                        <Table hover responsive className="mb-0 align-middle">
-                            <thead className="bg-light">
-                                <tr>
-                                    <th className="border-0 ps-4">{t('Subject')}</th>
-                                    <th className="border-0">{t('Status')}</th>
-                                    <th className="border-0">{t('Recipients')}</th>
-                                    <th className="border-0">{t('Date')}</th>
-                                    <th className="border-0 text-end pe-4">{t('Actions')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {communications.map(c => (
-                                    <tr key={c.id} style={{ cursor: 'pointer' }} onClick={() => openDetail(c)}>
-                                        <td className="ps-4">
-                                            <div className="d-flex align-items-center">
-                                                <div className="rounded bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-3" style={{ width: 40, height: 40 }}>
-                                                    <Mail size={20} />
-                                                </div>
-                                                <span className="fw-bold">{c.subject}</span>
-                                            </div>
-                                        </td>
-                                        <td>{statusBadge(c.status)}</td>
-                                        <td>{c.totalRecipients || 0}</td>
-                                        <td>{c.createdAt ? new Date(c.createdAt).toLocaleDateString(i18n.language) : '-'}</td>
-                                        <td className="text-end pe-4" onClick={e => e.stopPropagation()}>
-                                            {c.status === 'DRAFT' && (
-                                                <Button variant="light" size="sm" className="me-1" onClick={() => { setEditingComm(c); setForm({ subject: c.subject, bodyHtml: c.bodyHtml || '', bodyText: c.bodyText || '', senderEmail: c.senderEmail || '', senderName: c.senderName || '', segmentFilter: c.segmentFilter || '' }); setShowForm(true); }}>
-                                                    <Edit size={14} />
-                                                </Button>
-                                            )}
-                                            <Button variant="light" size="sm" className="text-danger" onClick={() => handleDelete(c.id)}>
-                                                <Trash2 size={14} />
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                ))}
-                                {communications.length === 0 && <tr><td colSpan="5" className="text-center py-5 text-muted">{t('No communications yet.')}</td></tr>}
-                            </tbody>
-                        </Table>
+                        <DataTable id="communications" caption={t('communications.messages')} columns={messageColumns} data={communications}
+                            getRowId={c => String(c.id)} initialSort={[{ id: 'date', desc: true }]} onRowClick={openDetail}
+                            emptyText={t('communications.noCommunicationsYet')} />
                     ) : (
                         <Table hover responsive className="mb-0 align-middle">
                             <thead className="bg-light">
                                 <tr>
-                                    <th className="border-0 ps-4">{t('Template Name')}</th>
-                                    <th className="border-0">{t('Subject')}</th>
-                                    <th className="border-0 text-end pe-4">{t('Actions')}</th>
+                                    <th className="border-0 ps-4">{t('common.templateName')}</th>
+                                    <th className="border-0">{t('communications.subject')}</th>
+                                    <th className="border-0 text-end pe-4">{t('common.actions')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -318,16 +342,16 @@ const CommunicationDashboard = ({ associationId, shell }) => {
                                         </td>
                                         <td>{tpl.subject}</td>
                                         <td className="text-end pe-4">
-                                            <Button variant="light" size="sm" className="me-1" onClick={() => { setEditingTemplate(tpl); setTemplateForm({ name: tpl.name, subject: tpl.subject || '', bodyHtml: tpl.bodyHtml || '', bodyText: tpl.bodyText || '' }); setShowTemplateForm(true); }}>
-                                                <Edit size={14} />
+                                            <Button aria-label={t('common.edit')} title={t('common.edit')} variant="light" size="sm" className="ag-icon-btn me-1" onClick={() => { setEditingTemplate(tpl); setTemplateForm({ name: tpl.name, subject: tpl.subject || '', bodyHtml: tpl.bodyHtml || '', bodyText: tpl.bodyText || '' }); setShowTemplateForm(true); }}>
+                                                <Edit aria-hidden="true" size={14} />
                                             </Button>
-                                            <Button variant="light" size="sm" className="text-danger" onClick={() => handleDeleteTemplate(tpl.id)}>
-                                                <Trash2 size={14} />
+                                            <Button aria-label={t('common.delete')} title={t('common.delete')} variant="light" size="sm" className="ag-icon-btn text-danger" onClick={() => handleDeleteTemplate(tpl.id, tpl.name)}>
+                                                <Trash2 aria-hidden="true" size={14} />
                                             </Button>
                                         </td>
                                     </tr>
                                 ))}
-                                {templates.length === 0 && <tr><td colSpan="3" className="text-center py-5 text-muted">{t('No templates yet.')}</td></tr>}
+                                {templates.length === 0 && <tr><td colSpan="3" className="text-center py-5 text-muted">{t('common.noTemplatesYet')}</td></tr>}
                             </tbody>
                         </Table>
                     )}
@@ -337,76 +361,82 @@ const CommunicationDashboard = ({ associationId, shell }) => {
             {/* New/Edit Message Modal */}
             <Modal show={showForm} onHide={() => setShowForm(false)} size="lg">
                 <Modal.Header closeButton>
-                    <Modal.Title>{editingComm ? t('Edit Message') : t('New Message')}</Modal.Title>
+                    <Modal.Title>{editingComm ? t('communications.editMessage') : t('communications.newMessage')}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     {templates.length > 0 && !editingComm && (
                         <Form.Group className="mb-3">
-                            <Form.Label>{t('Apply Template')}</Form.Label>
-                            <Form.Select onChange={e => { const tpl = templates.find(t => t.id === parseInt(e.target.value)); if (tpl) applyTemplate(tpl); }}>
-                                <option value="">{t('Select...')}</option>
+                            <Form.Label htmlFor="communication-dashboard-field">{t('communications.applyTemplate')}</Form.Label>
+                            <Form.Select id="communication-dashboard-field" onChange={e => { const tpl = templates.find(t => t.id === parseInt(e.target.value)); if (tpl) applyTemplate(tpl); }}>
+                                <option value="">{t('common.select')}</option>
                                 {templates.map(tpl => <option key={tpl.id} value={tpl.id}>{tpl.name}</option>)}
                             </Form.Select>
                         </Form.Group>
                     )}
                     <Form.Group className="mb-3">
-                        <Form.Label>{t('Subject')}</Form.Label>
-                        <Form.Control value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} />
+                        <Form.Label htmlFor="communication-dashboard-subject">{t('communications.subject')}</Form.Label>
+                        <Form.Control id="communication-dashboard-subject" value={form.subject} onChange={e => setForm({ ...form, subject: e.target.value })} />
                     </Form.Group>
                     <Row>
                         <Col md={6}>
                             <Form.Group className="mb-3">
-                                <Form.Label>{t('Sender Name')}</Form.Label>
-                                <Form.Control value={form.senderName} onChange={e => setForm({ ...form, senderName: e.target.value })} />
+                                <Form.Label htmlFor="communication-dashboard-sender-name">{t('communications.senderName')}</Form.Label>
+                                <Form.Control id="communication-dashboard-sender-name" value={form.senderName} onChange={e => setForm({ ...form, senderName: e.target.value })} />
                             </Form.Group>
                         </Col>
                         <Col md={6}>
                             <Form.Group className="mb-3">
-                                <Form.Label>{t('Sender Email')}</Form.Label>
-                                <Form.Control type="email" value={form.senderEmail} onChange={e => setForm({ ...form, senderEmail: e.target.value })} />
+                                <Form.Label htmlFor="communication-dashboard-sender-email">{t('communications.senderEmail')}</Form.Label>
+                                <Form.Control id="communication-dashboard-sender-email" type="email" value={form.senderEmail} onChange={e => setForm({ ...form, senderEmail: e.target.value })} />
                             </Form.Group>
                         </Col>
                     </Row>
                     <Form.Group className="mb-3">
-                        <Form.Label>{t('Segment Filter')}</Form.Label>
-                        <Form.Control value={form.segmentFilter} onChange={e => setForm({ ...form, segmentFilter: e.target.value })} placeholder={t('e.g. active (leave empty for all members)')} />
-                        <Form.Text className="text-muted">{t('Filter recipients by member status')}</Form.Text>
+                        <Form.Label htmlFor="communication-dashboard-segment-filter">{t('communications.segmentFilter')}</Form.Label>
+                        <Form.Control id="communication-dashboard-segment-filter" value={form.segmentFilter} onChange={e => setForm({ ...form, segmentFilter: e.target.value })} placeholder={t('communications.statusFilterPlaceholder')} />
+                        <Form.Text className="text-muted">{t('communications.filterRecipientsByMemberStatus')}</Form.Text>
                     </Form.Group>
-                    <Form.Group className="mb-3">
-                        <Form.Label>{t('Message Body (HTML)')}</Form.Label>
-                        <Form.Control as="textarea" rows={8} value={form.bodyHtml} onChange={e => setForm({ ...form, bodyHtml: e.target.value })}
-                            placeholder={t('Use {{name}} and {{associationName}} as placeholders')} />
-                    </Form.Group>
+                    <fieldset className="mb-3 ag-purpose">
+                        <legend className="form-label fs-6 mb-2">{t('communications.purposeLabel')}</legend>
+                        {COMMUNICATION_PURPOSES.map(purpose => (
+                            <Form.Check key={purpose} type="radio" id={`communication-purpose-${purpose}`} name="communication-purpose" className="mb-2"
+                                checked={form.purpose === purpose} onChange={() => setForm({ ...form, purpose })}
+                                label={<><span className="fw-semibold">{t(`communications.purpose.${purpose}`)}</span><span className="d-block text-muted small">{t(`communications.purposeHint.${purpose}`)}</span></>} />
+                        ))}
+                    </fieldset>
+                    <div className="mb-3">
+                        <RichTextEditor id="communication-dashboard-body-html" label={t('communications.messageBody')} value={form.bodyHtml}
+                            onChange={bodyHtml => setForm(current => ({ ...current, bodyHtml }))} fields={messageFields} hint={t('communications.fieldsHint')} />
+                    </div>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowForm(false)}>{t('Cancel')}</Button>
-                    <Button variant="primary" onClick={handleSaveMessage} disabled={!form.subject}>{editingComm ? t('Save') : t('Create')}</Button>
+                    <Button variant="secondary" onClick={() => setShowForm(false)}>{t('common.cancel')}</Button>
+                    <Button variant="primary" onClick={handleSaveMessage} disabled={!form.subject}>{editingComm ? t('common.save') : t('common.create')}</Button>
                 </Modal.Footer>
             </Modal>
 
             {/* Template Modal */}
             <Modal show={showTemplateForm} onHide={() => setShowTemplateForm(false)} size="lg">
                 <Modal.Header closeButton>
-                    <Modal.Title>{editingTemplate ? t('Edit Template') : t('New Template')}</Modal.Title>
+                    <Modal.Title>{editingTemplate ? t('common.editTemplate') : t('common.newTemplate')}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form.Group className="mb-3">
-                        <Form.Label>{t('Name')}</Form.Label>
-                        <Form.Control value={templateForm.name} onChange={e => setTemplateForm({ ...templateForm, name: e.target.value })} />
+                        <Form.Label htmlFor="communication-dashboard-name">{t('common.name')}</Form.Label>
+                        <Form.Control id="communication-dashboard-name" value={templateForm.name} onChange={e => setTemplateForm({ ...templateForm, name: e.target.value })} />
                     </Form.Group>
                     <Form.Group className="mb-3">
-                        <Form.Label>{t('Subject')}</Form.Label>
-                        <Form.Control value={templateForm.subject} onChange={e => setTemplateForm({ ...templateForm, subject: e.target.value })} />
+                        <Form.Label htmlFor="communication-dashboard-subject-2">{t('communications.subject')}</Form.Label>
+                        <Form.Control id="communication-dashboard-subject-2" value={templateForm.subject} onChange={e => setTemplateForm({ ...templateForm, subject: e.target.value })} />
                     </Form.Group>
-                    <Form.Group className="mb-3">
-                        <Form.Label>{t('Body (HTML)')}</Form.Label>
-                        <Form.Control as="textarea" rows={8} value={templateForm.bodyHtml} onChange={e => setTemplateForm({ ...templateForm, bodyHtml: e.target.value })}
-                            placeholder={t('Use {{name}} and {{associationName}} as placeholders')} />
-                    </Form.Group>
+                    <div className="mb-3">
+                        <RichTextEditor id="communication-dashboard-body-html-2" label={t('communications.messageBody')} value={templateForm.bodyHtml}
+                            onChange={bodyHtml => setTemplateForm(current => ({ ...current, bodyHtml }))} fields={messageFields} hint={t('communications.fieldsHint')} />
+                    </div>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowTemplateForm(false)}>{t('Cancel')}</Button>
-                    <Button variant="primary" onClick={handleSaveTemplate} disabled={!templateForm.name}>{editingTemplate ? t('Save') : t('Create')}</Button>
+                    <Button variant="secondary" onClick={() => setShowTemplateForm(false)}>{t('common.cancel')}</Button>
+                    <Button variant="primary" onClick={handleSaveTemplate} disabled={!templateForm.name}>{editingTemplate ? t('common.save') : t('common.create')}</Button>
                 </Modal.Footer>
             </Modal>
         </div>

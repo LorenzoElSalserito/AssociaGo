@@ -1,9 +1,8 @@
 # 9. Gutscheine und Rabatte
 
-Gutscheine sind Rabattcodes für Aktivitäten und Veranstaltungen. Sie verwalten sie an drei Stellen, die dieselbe Liste zeigen:
-- über den Eintrag **Gutscheine** in der Gruppe **Aktivitäten** der Seitenleiste;
-- über die Registerkarte **Gutscheine** der Seite **Aktivitäten und Gutscheine**;
-- über die Registerkarte **Gutscheine** der Seite **Veranstaltungen und Gutscheine**.
+Gutscheine sind Rabattcodes für Aktivitäten und Veranstaltungen. Sie verwalten sie über den Eintrag **Gutscheine** in der Gruppe **Verwaltung** der Seitenleiste.
+
+Auf der Seite einer Aktivität oder Veranstaltung öffnet die Schaltfläche **Anwendbare Gutscheine** die Liste der Gutscheine, die genau dafür gelten (aktiv oder nicht: siehe Spalte **Status**); **Alle Gutscheine anzeigen** kehrt zur vollständigen Liste zurück.
 
 ## 9.1 Gutscheinliste
 

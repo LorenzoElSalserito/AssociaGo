@@ -10,8 +10,15 @@ public class Volunteer {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    @Column(name = "member_id")
+    // Legacy link to the old members table (ADR-015): read only, never written.
+    @Column(name = "member_id", insertable = false, updatable = false)
     private Long memberId;
+
+    @Column(name = "user_id")
+    private Long userId;
+
+    @Column(name = "association_id")
+    private Long associationId;
     
     private String skills;
     private String availability;
@@ -28,6 +35,10 @@ public class Volunteer {
     public void setId(Long id) { this.id = id; }
     public Long getMemberId() { return memberId; }
     public void setMemberId(Long memberId) { this.memberId = memberId; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
+    public Long getAssociationId() { return associationId; }
+    public void setAssociationId(Long associationId) { this.associationId = associationId; }
     public String getSkills() { return skills; }
     public void setSkills(String skills) { this.skills = skills; }
     public String getAvailability() { return availability; }

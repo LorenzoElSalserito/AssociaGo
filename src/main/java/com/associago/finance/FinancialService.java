@@ -1,5 +1,6 @@
 package com.associago.finance;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.finance.repository.AccountRepository;
 import com.associago.finance.repository.JournalEntryRepository;
 import com.associago.finance.repository.PaymentMethodRepository;
@@ -56,7 +57,7 @@ public class FinancialService {
     @Transactional
     public Transaction updateTransaction(Long id, Transaction transactionDetails) {
         Transaction transaction = transactionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Transaction not found with id: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
 
         transaction.setDate(transactionDetails.getDate());
         transaction.setAmount(transactionDetails.getAmount());
@@ -161,8 +162,9 @@ public class FinancialService {
         transactionRepository.deleteById(id);
     }
 
-    public List<Transaction> getAllTransactions() {
-        return transactionRepository.findAll();
+    /** One association's transactions in a date range (S-05). */
+    public List<Transaction> getTransactions(Long associationId, LocalDate startDate, LocalDate endDate) {
+        return transactionRepository.findByAssociationIdAndDateBetween(associationId, startDate, endDate);
     }
 
     public List<Transaction> getTransactions(Specification<Transaction> spec) {
@@ -173,55 +175,55 @@ public class FinancialService {
         return transactionRepository.findById(id);
     }
 
-    public Map<String, BigDecimal> getYearOverYearComparison(int currentYear) {
+    public Map<String, BigDecimal> getYearOverYearComparison(Long associationId, int currentYear) {
         LocalDate startCurrent = LocalDate.of(currentYear, 1, 1);
         LocalDate endCurrent = LocalDate.of(currentYear, 12, 31);
         
         LocalDate startPrevious = LocalDate.of(currentYear - 1, 1, 1);
         LocalDate endPrevious = LocalDate.of(currentYear - 1, 12, 31);
 
-        BigDecimal incomeCurrent = transactionRepository.sumByTypeAndDateRange(TransactionType.INCOME, startCurrent, endCurrent);
-        BigDecimal expenseCurrent = transactionRepository.sumByTypeAndDateRange(TransactionType.EXPENSE, startCurrent, endCurrent);
+        BigDecimal incomeCurrent = transactionRepository.sumAmount(associationId, TransactionType.INCOME, startCurrent, endCurrent);
+        BigDecimal expenseCurrent = transactionRepository.sumAmount(associationId, TransactionType.EXPENSE, startCurrent, endCurrent);
         
-        BigDecimal incomePrevious = transactionRepository.sumByTypeAndDateRange(TransactionType.INCOME, startPrevious, endPrevious);
-        BigDecimal expensePrevious = transactionRepository.sumByTypeAndDateRange(TransactionType.EXPENSE, startPrevious, endPrevious);
+        BigDecimal incomePrevious = transactionRepository.sumAmount(associationId, TransactionType.INCOME, startPrevious, endPrevious);
+        BigDecimal expensePrevious = transactionRepository.sumAmount(associationId, TransactionType.EXPENSE, startPrevious, endPrevious);
 
         Map<String, BigDecimal> comparison = new HashMap<>();
-        comparison.put("incomeCurrent", incomeCurrent != null ? incomeCurrent : BigDecimal.ZERO);
-        comparison.put("expenseCurrent", expenseCurrent != null ? expenseCurrent : BigDecimal.ZERO);
-        comparison.put("incomePrevious", incomePrevious != null ? incomePrevious : BigDecimal.ZERO);
-        comparison.put("expensePrevious", expensePrevious != null ? expensePrevious : BigDecimal.ZERO);
+        comparison.put("incomeCurrent", incomeCurrent);
+        comparison.put("expenseCurrent", expenseCurrent);
+        comparison.put("incomePrevious", incomePrevious);
+        comparison.put("expensePrevious", expensePrevious);
         
         return comparison;
     }
 
-    public Map<String, BigDecimal> getCustomComparison(int year1, int year2) {
+    public Map<String, BigDecimal> getCustomComparison(Long associationId, int year1, int year2) {
         LocalDate start1 = LocalDate.of(year1, 1, 1);
         LocalDate end1 = LocalDate.of(year1, 12, 31);
         
         LocalDate start2 = LocalDate.of(year2, 1, 1);
         LocalDate end2 = LocalDate.of(year2, 12, 31);
 
-        BigDecimal income1 = transactionRepository.sumByTypeAndDateRange(TransactionType.INCOME, start1, end1);
-        BigDecimal expense1 = transactionRepository.sumByTypeAndDateRange(TransactionType.EXPENSE, start1, end1);
+        BigDecimal income1 = transactionRepository.sumAmount(associationId, TransactionType.INCOME, start1, end1);
+        BigDecimal expense1 = transactionRepository.sumAmount(associationId, TransactionType.EXPENSE, start1, end1);
         
-        BigDecimal income2 = transactionRepository.sumByTypeAndDateRange(TransactionType.INCOME, start2, end2);
-        BigDecimal expense2 = transactionRepository.sumByTypeAndDateRange(TransactionType.EXPENSE, start2, end2);
+        BigDecimal income2 = transactionRepository.sumAmount(associationId, TransactionType.INCOME, start2, end2);
+        BigDecimal expense2 = transactionRepository.sumAmount(associationId, TransactionType.EXPENSE, start2, end2);
 
         Map<String, BigDecimal> comparison = new HashMap<>();
-        comparison.put("incomeYear1", income1 != null ? income1 : BigDecimal.ZERO);
-        comparison.put("expenseYear1", expense1 != null ? expense1 : BigDecimal.ZERO);
-        comparison.put("incomeYear2", income2 != null ? income2 : BigDecimal.ZERO);
-        comparison.put("expenseYear2", expense2 != null ? expense2 : BigDecimal.ZERO);
+        comparison.put("incomeYear1", income1);
+        comparison.put("expenseYear1", expense1);
+        comparison.put("incomeYear2", income2);
+        comparison.put("expenseYear2", expense2);
         
         return comparison;
     }
 
     public List<JournalEntry> getJournalEntries(Long associationId, LocalDate startDate, LocalDate endDate) {
-        if (associationId != null && startDate != null && endDate != null) {
+        if (startDate != null && endDate != null) {
             return journalEntryRepository.findByAssociationIdAndDateBetween(associationId, startDate, endDate);
         }
-        return journalEntryRepository.findAll();
+        return journalEntryRepository.findByAssociationId(associationId);
     }
 
     // --- Double Entry Logic ---

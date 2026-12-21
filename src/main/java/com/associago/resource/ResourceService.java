@@ -1,5 +1,6 @@
 package com.associago.resource;
 
+import com.associago.shared.i18n.LocalizedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +26,7 @@ public class ResourceService {
 
     public Resource getResource(Long id) {
         return resourceRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Resource not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional
@@ -60,8 +61,7 @@ public class ResourceService {
                 booking.getResourceId(), booking.getStartDatetime(), booking.getEndDatetime());
 
         if (!conflicts.isEmpty()) {
-            throw new IllegalStateException("Resource is already booked for the requested time slot. " +
-                    "Conflicts: " + conflicts.size());
+            throw new LocalizedException("error.resource.alreadyBooked");
         }
 
         // Auto-confirm or set pending based on resource
@@ -80,7 +80,7 @@ public class ResourceService {
     @Transactional
     public ResourceBooking updateBooking(Long id, ResourceBooking details) {
         ResourceBooking booking = bookingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Booking not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
 
         // Check conflicts for the new time if changed
         if (!booking.getStartDatetime().equals(details.getStartDatetime()) ||
@@ -89,7 +89,7 @@ public class ResourceService {
                     booking.getResourceId(), details.getStartDatetime(), details.getEndDatetime());
             conflicts.removeIf(c -> c.getId().equals(id)); // Exclude self
             if (!conflicts.isEmpty()) {
-                throw new IllegalStateException("Resource is already booked for the requested time slot.");
+                throw new LocalizedException("error.resource.alreadyBooked");
             }
         }
 
@@ -104,7 +104,7 @@ public class ResourceService {
     @Transactional
     public ResourceBooking cancelBooking(Long id) {
         ResourceBooking booking = bookingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Booking not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
         booking.setStatus("CANCELLED");
         booking.setUpdatedAt(LocalDateTime.now());
         return bookingRepository.save(booking);
@@ -113,7 +113,7 @@ public class ResourceService {
     @Transactional
     public ResourceBooking approveBooking(Long id, Long approvedBy) {
         ResourceBooking booking = bookingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Booking not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
         booking.setStatus("CONFIRMED");
         booking.setApprovedBy(approvedBy);
         booking.setApprovedAt(LocalDateTime.now());

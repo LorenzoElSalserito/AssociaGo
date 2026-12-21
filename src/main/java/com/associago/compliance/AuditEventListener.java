@@ -41,7 +41,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AuditEventListener implements PostInsertEventListener, PostUpdateEventListener, PostDeleteEventListener {
 
     private static final Logger log = LoggerFactory.getLogger(AuditEventListener.class);
-    private static final String INSERT = "INSERT INTO audit_log (association_id, action, entity_type, entity_id, description, created_at) VALUES (?, ?, ?, ?, ?, ?)";
+    // association_label keeps the name of the association as it was: the log outlives the association (S-02).
+    private static final String INSERT = "INSERT INTO audit_log (association_id, action, entity_type, entity_id, description, created_at,"
+            + " association_label, actor_account_id, actor_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    // When the association row is already gone in this transaction, the last name the log knew is used.
+    private static final String CURRENT_LABEL = "SELECT name FROM associations WHERE id = ?";
+    private static final String LAST_LABEL = "SELECT association_label FROM audit_log WHERE association_id = ?"
+            + " AND association_label IS NOT NULL ORDER BY id DESC LIMIT 1";
     private static final int SUMMARY_MAX = 1000;
 
     private final Map<String, Meta> metas = new ConcurrentHashMap<>();
@@ -58,14 +64,18 @@ public class AuditEventListener implements PostInsertEventListener, PostUpdateEv
     @Override
     public void onPostInsert(PostInsertEvent event) {
         Meta meta = meta(event.getPersister());
-        if (meta == null) return;
+        if (meta == null) {
+            return;
+        }
         safely(() -> enqueue(event.getSession(), meta, "CREATE", event.getId(), event.getState(), null));
     }
 
     @Override
     public void onPostUpdate(PostUpdateEvent event) {
         Meta meta = meta(event.getPersister());
-        if (meta == null) return;
+        if (meta == null) {
+            return;
+        }
         safely(() -> {
             String summary = null;
             int[] dirty = event.getDirtyProperties();
@@ -74,11 +84,17 @@ public class AuditEventListener implements PostInsertEventListener, PostUpdateEv
                 List<String> changed = new ArrayList<>();
                 boolean relevant = false;
                 for (int i : dirty) {
-                    if (meta.technical[i]) continue;
+                    if (meta.technical[i]) {
+                        continue;
+                    }
                     relevant = true;
-                    if (!meta.sensitive[i]) changed.add(meta.names[i]);
+                    if (!meta.sensitive[i]) {
+                        changed.add(meta.names[i]);
+                    }
                 }
-                if (!relevant) return;
+                if (!relevant) {
+                    return;
+                }
                 summary = changed.isEmpty() ? null : String.join(", ", changed);
             }
             enqueue(event.getSession(), meta, "UPDATE", event.getId(), event.getState(), summary);
@@ -88,8 +104,10 @@ public class AuditEventListener implements PostInsertEventListener, PostUpdateEv
     @Override
     public void onPostDelete(PostDeleteEvent event) {
         Meta meta = meta(event.getPersister());
-        // Deleting an association cascades its own log away.
-        if (meta == null || "Association".equals(meta.type)) return;
+        // The log outlives the association (S-02): its deletion is recorded too.
+        if (meta == null) {
+            return;
+        }
         safely(() -> enqueue(event.getSession(), meta, "DELETE", event.getId(), event.getDeletedState(), null));
     }
 
@@ -103,9 +121,12 @@ public class AuditEventListener implements PostInsertEventListener, PostUpdateEv
         Long associationId = "Association".equals(meta.type) ? entityId : associationOf(meta, state);
         String description = summary != null && summary.length() > SUMMARY_MAX ? summary.substring(0, SUMMARY_MAX) : summary;
         Timestamp at = Timestamp.valueOf(LocalDateTime.now());
+        // The actor is read now, on the request's thread: the insert runs when the transaction completes.
+        com.associago.security.account.AccountPrincipal actor = com.associago.security.CurrentAccount.get().orElse(null);
         session.getActionQueue().registerProcess((BeforeTransactionCompletionProcess) s -> {
             try {
                 s.doWork(connection -> {
+                    String label = associationId == null ? null : label(connection, associationId);
                     try (PreparedStatement ps = connection.prepareStatement(INSERT)) {
                         if (associationId == null) ps.setNull(1, Types.BIGINT); else ps.setLong(1, associationId);
                         ps.setString(2, action);
@@ -113,6 +134,17 @@ public class AuditEventListener implements PostInsertEventListener, PostUpdateEv
                         if (entityId == null) ps.setNull(4, Types.BIGINT); else ps.setLong(4, entityId);
                         if (description == null) ps.setNull(5, Types.VARCHAR); else ps.setString(5, description);
                         ps.setTimestamp(6, at);
+                        if (label == null) ps.setNull(7, Types.VARCHAR); else ps.setString(7, label);
+                        if (actor == null || actor.accountId() == null) {
+                            ps.setNull(8, Types.BIGINT);
+                        } else {
+                            ps.setLong(8, actor.accountId());
+                        }
+                        if (actor == null) {
+                            ps.setNull(9, Types.VARCHAR);
+                        } else {
+                            ps.setString(9, actor.displayName());
+                        }
                         ps.executeUpdate();
                     }
                 });
@@ -122,12 +154,30 @@ public class AuditEventListener implements PostInsertEventListener, PostUpdateEv
         });
     }
 
+    private static String label(java.sql.Connection connection, long associationId) throws java.sql.SQLException {
+        for (String sql : new String[]{CURRENT_LABEL, LAST_LABEL}) {
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                ps.setLong(1, associationId);
+                try (var rs = ps.executeQuery()) {
+                    if (rs.next() && rs.getString(1) != null) {
+                        return rs.getString(1);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     private Long associationOf(Meta meta, Object[] state) {
         if (state != null) {
-            if (meta.associationIdIndex >= 0 && state[meta.associationIdIndex] instanceof Number n) return n.longValue();
+            if (meta.associationIdIndex >= 0 && state[meta.associationIdIndex] instanceof Number n) {
+                return n.longValue();
+            }
             if (meta.associationIndex >= 0 && state[meta.associationIndex] != null) {
                 Object id = factory.getPersistenceUnitUtil().getIdentifier(state[meta.associationIndex]);
-                if (id instanceof Number n) return n.longValue();
+                if (id instanceof Number n) {
+                    return n.longValue();
+                }
             }
             if (meta.parentIndex >= 0) {
                 Object parent = state[meta.parentIndex];
@@ -157,7 +207,9 @@ public class AuditEventListener implements PostInsertEventListener, PostUpdateEv
     private static int[] diff(Object[] oldState, Object[] state) {
         List<Integer> changed = new ArrayList<>();
         for (int i = 0; i < state.length; i++) {
-            if (!Objects.deepEquals(oldState[i], state[i])) changed.add(i);
+            if (!Objects.deepEquals(oldState[i], state[i])) {
+                changed.add(i);
+            }
         }
         return changed.stream().mapToInt(Integer::intValue).toArray();
     }
@@ -177,7 +229,9 @@ public class AuditEventListener implements PostInsertEventListener, PostUpdateEv
 
     private Meta build(EntityPersister persister) {
         String type = persister.getMappedClass().getSimpleName();
-        if (AuditAreas.areaOf(type) == null) return Meta.SKIP;
+        if (!AuditAreas.writtenByListener(type)) {
+            return Meta.SKIP;
+        }
         String[] names = persister.getPropertyNames();
         Type[] types = persister.getPropertyTypes();
         Meta meta = new Meta(type, names);

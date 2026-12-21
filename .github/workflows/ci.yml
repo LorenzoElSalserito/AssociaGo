@@ -39,9 +39,129 @@ jobs:
       - name: Lint frontend
         working-directory: desktop
         run: npm run lint
+      - name: Check version consistency
+        working-directory: desktop
+        run: npm run version:check
+      - name: Unit tests
+        working-directory: desktop
+        run: npm test
+      - name: License gate (npm production dependencies)
+        working-directory: desktop
+        run: npm run check:licenses
       - name: Build frontend
         working-directory: desktop
         run: npm run build
       - name: Verify packaging assets
         working-directory: desktop
         run: npm run verify:packaging
+
+  e2e:
+    # Real Electron renderer + real Spring Boot + isolated SQLite, under a
+    # virtual X server. Certifies that existing features still work.
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SKIP_JRE_DOWNLOAD: '1'
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Build backend JAR
+        run: chmod +x gradlew && ./gradlew bootJar
+      - name: Install dependencies
+        working-directory: desktop
+        run: npm ci
+      - name: E2E UI
+        working-directory: desktop
+        run: xvfb-run -a npm run test:e2e:ui
+      - name: E2E setup wizard
+        working-directory: desktop
+        run: xvfb-run -a npm run test:e2e:wizard
+      - name: E2E features
+        working-directory: desktop
+        run: xvfb-run -a npm run test:e2e:features
+      - name: Upload E2E results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: desktop/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e-mariadb:
+    # The same journeys on a real MariaDB (remote database mode): verifies the
+    # MariaDB migration series (db/mariadb) and remote-only behaviour, which
+    # cannot be run on the developer machine.
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root-only
+          MARIADB_USER: associago
+          MARIADB_PASSWORD: ci-associago-only
+          MARIADB_DATABASE: associago_e2e
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      SKIP_JRE_DOWNLOAD: '1'
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Throwaway databases, one per journey
+        run: |
+          for db in associago_e2e_ui associago_e2e_features; do
+            mysql -h127.0.0.1 -uroot -pci-root-only -e "CREATE DATABASE $db CHARACTER SET utf8mb4; GRANT ALL ON $db.* TO 'associago'@'%';"
+          done
+          for db in associago_e2e associago_e2e_ui associago_e2e_features; do
+            printf '{"dbType":"MARIADB","dbHost":"127.0.0.1","dbPort":"3306","dbName":"%s","dbUser":"associago","dbPassword":"ci-associago-only","configured":true}' "$db" > "$RUNNER_TEMP/$db.json"
+          done
+      - name: Build backend JAR
+        run: chmod +x gradlew && ./gradlew bootJar
+      - name: Install dependencies and build
+        working-directory: desktop
+        run: npm ci && npm run build
+      - name: MariaDB migration series with legacy orphan data
+        working-directory: desktop
+        run: ASSOCIAGO_TEST_MARIADB='["mysql","-h127.0.0.1","-uroot","-pci-root-only"]' node --test test/mariadb-migration.test.mjs
+      - name: E2E remote database journey (SQLite -> MariaDB -> SQLite)
+        working-directory: desktop
+        run: ASSOCIAGO_E2E_DB_CONFIG=$RUNNER_TEMP/associago_e2e.json xvfb-run -a node test/remote-db-e2e.cjs
+      - name: E2E UI on MariaDB
+        working-directory: desktop
+        run: ASSOCIAGO_E2E_DB_CONFIG=$RUNNER_TEMP/associago_e2e_ui.json xvfb-run -a node test/ui-e2e.cjs
+      - name: E2E features on MariaDB
+        working-directory: desktop
+        run: ASSOCIAGO_E2E_DB_CONFIG=$RUNNER_TEMP/associago_e2e_features.json xvfb-run -a node test/features-e2e.cjs
+      - name: Upload MariaDB E2E results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-mariadb-results
+          path: desktop/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

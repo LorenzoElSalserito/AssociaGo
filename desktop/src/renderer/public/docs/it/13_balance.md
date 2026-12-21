@@ -1,15 +1,15 @@
-# 13. Bilancio Consuntivo
+# 13. Bilancio consuntivo
 
-La pagina **Bilancio Annuale** calcola il rendiconto di un anno a partire dai movimenti registrati in contabilità.
+La pagina **Bilancio consuntivo** elabora il bilancio consuntivo di un anno a partire dai movimenti registrati in contabilità.
 
 ## 13.1 Elenco dei bilanci
 
-La tabella mostra **Anno**, **Titolo**, **Stato** e **Risultato Netto** (verde se positivo, rosso se negativo). Clicca una riga per aprire il bilancio. L'icona **cestino** lo elimina, dopo la conferma **Sei sicuro?**.
+La tabella mostra **Anno**, **Titolo**, **Stato** e **Risultato netto** (verde se positivo, rosso se negativo). Clicca una riga per aprire il bilancio. L'icona **cestino** lo elimina, dopo la conferma con **Elimina bilancio**. Un bilancio approvato è il documento approvato dall'assemblea: per eliminarlo devi anche scrivere il suo anno nella finestra di conferma.
 
 ## 13.2 Calcolare un bilancio
 
-1. Premi **Calcola Bilancio**.
-2. Nella finestra **Calcola Bilancio Annuale** indica l'**Anno**.
+1. Premi **Calcola bilancio**.
+2. Nella finestra **Calcola bilancio consuntivo** indica l'**Anno**.
 3. Premi **Calcola**.
 
 Il sistema prende i movimenti dal 1° gennaio al 31 dicembre, li raggruppa per categoria (quelli senza categoria finiscono in "Altre entrate" o "Altre uscite") e crea il bilancio "Bilancio consuntivo ANNO". Titolo e voci generiche sono scritti nella lingua dell'interfaccia al momento del calcolo.
@@ -18,13 +18,13 @@ Il sistema prende i movimenti dal 1° gennaio al 31 dicembre, li raggruppa per c
 
 ## 13.3 Dettaglio
 
-In alto tre riquadri: **Entrate Totali**, **Uscite Totali** e **Risultato Netto**. Sotto, due tabelle **Entrate** e **Uscite** con una riga per categoria e il totale in grassetto (TOTALE ENTRATE, TOTALE USCITE).
+In alto tre riquadri: **Entrate totali**, **Uscite totali** e **Risultato netto**. Sotto, due tabelle **Entrate** e **Uscite** con una riga per categoria e il totale in grassetto (TOTALE ENTRATE, TOTALE USCITE).
 
 > Il confronto con l'anno precedente viene calcolato ma non è mostrato né nella pagina né nel PDF.
 
 ## 13.4 Firmatari
 
-All'apertura il sistema controlla da solo che **Presidente**, **Segretario** e **Tesoriere** abbiano un nome in **Impostazioni › Firme** oppure nell'**Organigramma** (**Impostazioni › Profilo Associazione**). Se ne manca uno compare l'avviso **Firmatari mancanti** seguito dai ruoli in forma di codice inglese (president, secretary, treasurer).
+All'apertura il sistema controlla da solo che **Presidente**, **Segretario** e **Tesoriere** abbiano un nome in **Impostazioni › Firme** oppure nell'**Organigramma** (**Impostazioni › Profilo associazione**). Se ne manca uno compare l'avviso **Firmatari mancanti** seguito dai ruoli in forma di codice inglese (president, secretary, treasurer).
 
 ## 13.5 Approvazione
 

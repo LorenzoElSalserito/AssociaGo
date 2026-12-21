@@ -4,13 +4,27 @@
 
 AssociaGo is a comprehensive management software designed for associations, non-profit organizations, and clubs. It provides a robust platform for managing members, finances, events, activities, inventory, and volunteers. The application is built using a modern technology stack, featuring a Spring Boot backend and a React-based frontend wrapped in Electron for a seamless desktop experience.
 
+## Installation
+
+Download AssociaGo from the [releases page](https://github.com/LorenzoElSalserito/AssociaGo/releases). Packages are available for Windows (`.exe`), macOS (`.dmg`) and Linux (AppImage, `.deb`, `.rpm`).
+
+The Windows and macOS packages are not digitally signed yet, so the first time you open them the operating system shows a warning about an unknown publisher:
+
+- **Windows**: in **Windows protected your PC**, select **More info**, then **Run anyway**.
+- **macOS**: download the `.dmg` for your Mac (`arm64` for Apple silicon, `x64` for Intel), then drag AssociaGo into **Applications** and open it. When macOS says it cannot verify the developer, close the message, open **System Settings › Privacy & Security**, select **Open Anyway** next to the message about AssociaGo and confirm with your password. If macOS says instead that the app is damaged and can't be opened, run `xattr -cr /Applications/AssociaGo.app` in Terminal and open it again.
+- **Linux**: make the AppImage executable (`chmod +x associago_v*.AppImage`), or install the package with `sudo apt install ./associago_v*.deb` or `sudo dnf install ./associago-desktop-*.x86_64.rpm`.
+
+You only need to do this once. To update, install the new version over the existing one: your data and settings are kept. The user manual inside the app describes these steps in every supported language.
+
 ## License
 
 This project is licensed under the GNU Affero General Public License v3.0 (AGPLv3). See the LICENSE file for details.
 
 ## Copyright
 
-Copyright © 2026 Lorenzo De Marco (Lorenzo DM). All rights reserved.
+Copyright © 2026 Lorenzo De Marco (Lorenzo DM).
+
+AssociaGo is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE file for details. If you run a modified version for users over a network, you must offer them its source code.
 
 
 ## Architecture
@@ -22,7 +36,7 @@ The backend is built with Java 21 and Spring Boot 3.3.x. It exposes a RESTful AP
 - **Framework:** Spring Boot (Web, Data JPA, Security, Validation, Actuator)
 - **Database:** SQLite (for local deployment) with support for MariaDB/MySQL.
 - **Migration:** Flyway is used for database schema version control.
-- **Reporting:** Apache PDFBox and Apache POI are used for generating PDF and Excel reports.
+- **Reporting:** Apache PDFBox generates the PDF reports; fastexcel writes and reads the Excel (.xlsx) files.
 - **Logging:** SLF4J with Logback, configured for file and console output with daily rotation.
 
 ### Frontend

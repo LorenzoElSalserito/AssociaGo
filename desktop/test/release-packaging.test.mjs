@@ -594,3 +594,40 @@ test('deb-finalize refuses a version missing from release-history.json', { skip:
     fs.rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('Linux targets are AppImage and deb only: no snap, the rpm comes from alien', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(desktopDir, 'package.json'), 'utf8'))
+  assert.deepEqual(pkg.build.linux.target, ['AppImage', 'deb'])
+  assert.equal(pkg.build.snap, undefined)
+})
+
+test('after-build turns the deb into an rpm with the exact owner command', () => {
+  const afterBuild = require('../scripts/after-all-artifact-build.js')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'associago-rpm-'))
+  const bin = path.join(dir, 'bin')
+  fs.mkdirSync(bin)
+  const calls = path.join(dir, 'calls.txt')
+  // Fake fakeroot records its arguments and makes the rpm alien would make.
+  fs.writeFileSync(path.join(bin, 'fakeroot'), `#!/bin/sh\necho "$@" >> '${calls}'\ntouch associago-desktop-9.9.9-2.x86_64.rpm\n`, { mode: 0o755 })
+  fs.writeFileSync(path.join(bin, 'alien'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+  const deb = path.join(dir, 'associago_v9.9.9.deb')
+  fs.writeFileSync(deb, 'deb')
+  const saved = { PATH: process.env.PATH, CI: process.env.CI }
+  try {
+    process.env.PATH = `${bin}:${saved.PATH}`
+    delete process.env.CI
+    afterBuild.convertToRpm(deb)
+    assert.equal(fs.readFileSync(calls, 'utf8').trim(), 'alien --to-rpm --scripts associago_v9.9.9.deb')
+    assert.ok(fs.existsSync(path.join(dir, 'associago-desktop-9.9.9-2.x86_64.rpm')))
+    // In CI nothing runs: Windows and macOS are built there, the rpm only locally.
+    fs.rmSync(calls)
+    process.env.CI = 'true'
+    afterBuild.convertToRpm(deb)
+    assert.equal(fs.existsSync(calls), false)
+  } finally {
+    process.env.PATH = saved.PATH
+    if (saved.CI === undefined) delete process.env.CI
+    else process.env.CI = saved.CI
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

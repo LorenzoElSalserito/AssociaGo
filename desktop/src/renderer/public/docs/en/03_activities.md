@@ -1,6 +1,6 @@
 # 3. Activity Management
 
-The **Activities & Coupons** page has two tabs: **Activities** (courses, workshops, seminars) and **Coupons** (see chapter 9).
+The **Activities** page gathers courses, workshops and seminars. The **Coupons** button at the top opens the coupons (see chapter 9).
 
 ## 3.1 Activity list
 
@@ -68,3 +68,5 @@ Import participants from a CSV file:
 ## 3.4 Report
 
 The **Report** button downloads a summary PDF of the activity: main details and number of participants.
+
+**Register in Excel** downloads an .xlsx file with two sheets: **Participants** (enrolment and payments) and **Attendance** (one row per person and session), plus the **Notice** sheet.

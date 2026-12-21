@@ -5,7 +5,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Configuration
@@ -25,14 +24,14 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        // In desktop mode (auth disabled) the Electron renderer loads from file://
-        // and browsers send Origin: "null" (literal). Use "*" pattern to accept any origin.
-        List<String> patterns = authEnabled
-                ? allowedOrigins
-                : new ArrayList<>(List.of("*"));
-
+        // Desktop profile: CORS is handled by Spring Security with the restricted
+        // desktop policy (SecurityConfig.desktopCorsConfigurationSource, ADR-014).
+        // A second, wider MVC mapping here would re-open what the filter closes.
+        if (!authEnabled) {
+            return;
+        }
         registry.addMapping("/**")
-                .allowedOriginPatterns(patterns.toArray(new String[0]))
+                .allowedOriginPatterns(allowedOrigins.toArray(new String[0]))
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH")
                 .allowedHeaders("*")
                 .allowCredentials(allowCredentials)

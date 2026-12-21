@@ -3,6 +3,7 @@ const path = require('path');
 const { execSync } = require('child_process');
 const os = require('os');
 const axios = require('axios');
+const { assetsUrl, selectJreAsset, parseChecksumFile, verifyArchive } = require('./lib/jre-integrity');
 
 // Configurazione
 const JAVA_VERSION = '21';
@@ -153,20 +154,26 @@ async function main() {
     }
     fs.mkdirSync(JRE_OUTPUT_DIR, { recursive: true });
 
-    const apiUrl = `https://api.adoptium.net/v3/binary/latest/${JAVA_VERSION}/ga/${platform}/${arch}/jre/hotspot/normal/eclipse`;
-
-    console.log(`[JRE] Scaricamento da: ${apiUrl}`);
     const archiveName = `jre.${platform === 'windows' ? 'zip' : 'tar.gz'}`;
     const archivePath = path.join(__dirname, archiveName);
 
     try {
-        await downloadFile(apiUrl, archivePath);
-        console.log('[JRE] Download completato. Estrazione...');
-
-        const stats = fs.statSync(archivePath);
-        if (stats.size < 1000000) {
-            throw new Error(`File scaricato troppo piccolo (${stats.size} bytes).`);
+        // B-31: the archive is checked against two published SHA-256 before extraction.
+        const { data: assets } = await axios.get(assetsUrl({ javaVersion: JAVA_VERSION, platform, arch }), { timeout: 60000 });
+        const asset = selectJreAsset(assets, { platform, arch });
+        const expected = [{ source: 'api.adoptium.net', sha256: asset.checksum }];
+        if (asset.checksumLink) {
+            const { data: checksumText } = await axios.get(asset.checksumLink, { timeout: 60000, responseType: 'text', maxRedirects: 5 });
+            expected.push({ source: 'checksum_link', sha256: parseChecksumFile(checksumText) });
         }
+        if (process.env.ASSOCIAGO_JRE_SHA256) {
+            expected.push({ source: 'ASSOCIAGO_JRE_SHA256', sha256: process.env.ASSOCIAGO_JRE_SHA256.trim() });
+        }
+
+        console.log(`[JRE] Scaricamento ${asset.name} (${asset.release}) da: ${asset.link}`);
+        await downloadFile(asset.link, archivePath);
+        const digest = await verifyArchive(archivePath, { expected, size: asset.size });
+        console.log(`[JRE] SHA-256 verificato (${expected.map((entry) => entry.source).join(', ')}): ${digest}. Estrazione...`);
 
         if (platform === 'windows') {
             try {

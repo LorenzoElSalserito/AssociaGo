@@ -1,5 +1,6 @@
 package com.associago.shared;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.association.Association;
 import com.associago.association.repository.AssociationRepository;
 import com.associago.shared.i18n.Messages;
@@ -46,7 +47,7 @@ public class SignatureResolver {
      */
     public List<SignerInfo> resolveSigners(Long associationId, List<String> roles) {
         Association assoc = associationRepository.findById(associationId)
-                .orElseThrow(() -> new IllegalArgumentException("Association not found: " + associationId));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
 
         List<SignerInfo> signers = new ArrayList<>();
         for (String role : roles) {
@@ -63,7 +64,7 @@ public class SignatureResolver {
      */
     public List<String> getMissingSigners(Long associationId, List<String> roles) {
         Association assoc = associationRepository.findById(associationId)
-                .orElseThrow(() -> new IllegalArgumentException("Association not found: " + associationId));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
 
         List<String> missing = new ArrayList<>();
         for (String role : roles) {

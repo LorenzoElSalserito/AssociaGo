@@ -13,7 +13,8 @@ public class AttendanceRecord {
     @Column(name = "session_id")
     private Long sessionId;
     
-    @Column(name = "member_id")
+    // Legacy archive id, read-only (ADR-015): new records name the person in user_id.
+    @Column(name = "member_id", insertable = false, updatable = false)
     private Long memberId;
     
     @Column(name = "user_id")
@@ -34,7 +35,6 @@ public class AttendanceRecord {
     public Long getSessionId() { return sessionId; }
     public void setSessionId(Long sessionId) { this.sessionId = sessionId; }
     public Long getMemberId() { return memberId; }
-    public void setMemberId(Long memberId) { this.memberId = memberId; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public LocalTime getCheckInTime() { return checkInTime; }

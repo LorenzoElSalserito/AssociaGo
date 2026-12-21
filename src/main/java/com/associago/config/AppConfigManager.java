@@ -1,5 +1,6 @@
 package com.associago.config;
 
+import com.associago.shared.secret.SecretCipher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +21,10 @@ public class AppConfigManager {
     @Value("${associago.data.path}")
     private String dataPath;
 
+    private static SecretCipher cipher(String path) {
+        return SecretCipher.forDataPath(Path.of(path));
+    }
+
     private String getConfigFilePath() {
         return dataPath + "/config.json";
     }
@@ -36,7 +41,15 @@ public class AppConfigManager {
             return new AppConfig(); // Not configured
         }
         try {
-            return objectMapper.readValue(file, AppConfig.class);
+            AppConfig config = objectMapper.readValue(file, AppConfig.class);
+            String stored = config.getDbPassword();
+            // The password is encrypted at rest (ADR-017); in memory it is plain for the JDBC driver.
+            config.setDbPassword(cipher(path).decryptOrNull(stored, "config.json dbPassword"));
+            if (stored != null && !stored.isEmpty() && !SecretCipher.isEncrypted(stored) && dataPath != null) {
+                saveConfig(config); // plain text written by an older version: encrypt it now
+                logger.info("config.json: database password encrypted at rest");
+            }
+            return config;
         } catch (IOException e) {
             logger.error("Failed to load config", e);
             return new AppConfig();
@@ -54,7 +67,13 @@ public class AppConfigManager {
         try {
             try { Files.setPosixFilePermissions(temporary, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")); }
             catch (UnsupportedOperationException ignored) { /* Windows uses inherited ACLs. */ }
-            objectMapper.writeValue(temporary.toFile(), config);
+            String plain = config.getDbPassword();
+            try {
+                config.setDbPassword(cipher(dataPath).encrypt(plain));
+                objectMapper.writeValue(temporary.toFile(), config);
+            } finally {
+                config.setDbPassword(plain);
+            }
             try { Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
             catch (java.nio.file.AtomicMoveNotSupportedException e) { Files.move(temporary, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
         } finally { Files.deleteIfExists(temporary); }

@@ -1,9 +1,21 @@
 package com.associago.transfer;
 
 import com.associago.shared.i18n.Messages;
-import org.springframework.http.*;
-import org.springframework.web.bind.annotation.*;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.opencsv.exceptions.CsvException;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -11,22 +23,42 @@ import java.util.Map;
 public class MemberTransferController {
     private final MemberTransferService service;
     private final Messages messages;
-    public MemberTransferController(MemberTransferService service, Messages messages) {this.service=service; this.messages=messages;}
-    @GetMapping({"/template","/export"})
-    public ResponseEntity<String> download(@RequestParam String format,@RequestParam Long associationId,jakarta.servlet.http.HttpServletRequest request) throws Exception {
-        boolean template=request.getRequestURI().endsWith("/template");
-        var rows=template?service.example():service.exportRows(associationId);
-        String content=service.serialize(rows,format);
-        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=\"associago-soci-"+(template?"esempio":"export")+"."+format+"\"")
-                .contentType(MediaType.parseMediaType("json".equals(format)?"application/json;charset=UTF-8":"text/csv;charset=UTF-8")).body(content);
+
+    public MemberTransferController(MemberTransferService service, Messages messages) {
+        this.service = service;
+        this.messages = messages;
     }
-    @PostMapping({"/preview","/import"})
-    public Map<String,Object> upload(@RequestParam MultipartFile file,@RequestParam Long associationId,jakarta.servlet.http.HttpServletRequest request) throws Exception {
-        return service.importRows(associationId,service.parse(file),request.getRequestURI().endsWith("/preview"));
+
+    @GetMapping({"/template", "/export"})
+    public ResponseEntity<byte[]> download(@RequestParam String format, @RequestParam Long associationId,
+            HttpServletRequest request) throws Exception {
+        boolean template = request.getRequestURI().endsWith("/template");
+        List<Map<String, String>> rows = template ? service.example() : service.exportRows(associationId);
+        byte[] content = service.serialize(rows, format, template);
+        String type = switch (format) {
+            case "json" -> "application/json;charset=UTF-8";
+            case "ods" -> MemberSpreadsheetOds.MIME;
+            case "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            default -> "text/csv;charset=UTF-8";
+        };
+        String fileName = "associago-soci-" + (template ? "modello" : "export") + "." + format;
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
+                .contentType(MediaType.parseMediaType(type))
+                .body(content);
     }
-    @ExceptionHandler({IllegalArgumentException.class,com.fasterxml.jackson.core.JsonProcessingException.class,com.opencsv.exceptions.CsvException.class})
-    public ResponseEntity<Map<String,String>> invalid(Exception error) {
-        String message=error instanceof IllegalArgumentException?messages.describe(error):messages.get("transfer.invalidFile");
-        return ResponseEntity.badRequest().body(Map.of("message",message));
+
+    @PostMapping({"/preview", "/import"})
+    public Map<String, Object> upload(@RequestParam MultipartFile file, @RequestParam Long associationId,
+            HttpServletRequest request) throws Exception {
+        return service.importRows(associationId, service.parse(file), request.getRequestURI().endsWith("/preview"));
+    }
+
+    @ExceptionHandler({IllegalArgumentException.class, JsonProcessingException.class, CsvException.class})
+    public ResponseEntity<Map<String, String>> invalid(Exception error) {
+        String message = error instanceof IllegalArgumentException
+                ? messages.describe(error)
+                : messages.get("transfer.invalidFile");
+        return ResponseEntity.badRequest().body(Map.of("message", message));
     }
 }

@@ -11,6 +11,8 @@ import java.util.List;
 public class AssemblyController {
 
     private final AssemblyService assemblyService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.associago.shared.tenant.AssociationScope associationScope;
 
     public AssemblyController(AssemblyService assemblyService) {
         this.assemblyService = assemblyService;
@@ -20,7 +22,7 @@ public class AssemblyController {
 
     @GetMapping
     public ResponseEntity<Iterable<Assembly>> getAllAssemblies() {
-        return ResponseEntity.ok(assemblyService.getAllAssemblies());
+        return ResponseEntity.ok(assemblyService.getAllAssemblies(associationScope.required()));
     }
 
     @GetMapping("/{id}")

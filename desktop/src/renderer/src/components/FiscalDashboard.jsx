@@ -1,10 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Row, Col, Button, Table, Spinner, Badge, Form, Modal, Nav } from 'react-bootstrap';
 import { useTranslation } from 'react-i18next';
-import { FileText, Download, TrendingUp, TrendingDown, DollarSign, Mail, Filter, Edit, Trash2, X, Plus, Home, BookOpen, BarChart2 } from 'lucide-react';
+import { FileText, FileSpreadsheet, Download, TrendingUp, TrendingDown, Euro, Mail, Filter, Edit, Trash2, X, Plus, Home, BookOpen, BarChart2 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { associago } from '../api';
+import { confirmAction, notify } from '../feedback';
+import { saveBlob } from '../utils/download';
+import { formatMoney } from '../utils/format';
 
+import DateField from './DateField';
+import DateRangeShortcuts from './DateRangeShortcuts';
+import RefCode from './RefCode';
+import PageToolbar from './PageToolbar';
+import DataTable from './DataTable';
 const FiscalDashboard = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     const [activeTab, setActiveTab] = useState('transactions');
@@ -97,13 +105,13 @@ const FiscalDashboard = ({ associationId, shell }) => {
         setTimeout(() => loadData(), 0);
     };
 
-    const handleDelete = async (id) => {
-        if (!confirm(t('Are you sure you want to delete this transaction?'))) return;
+    const handleDelete = async (id, name) => {
+        if (!(await confirmAction({ title: t('confirm.transaction.title', { name: name }), message: t('confirm.cannotUndo'), confirmLabel: t('confirm.transaction.action'), danger: true }))) return;
         try {
             await associago.finance.deleteTransaction(id);
             loadData();
         } catch (error) {
-            alert(t('Error deleting transaction'));
+            notify.error(t('finance.errorDeletingTransaction'));
         }
     };
 
@@ -115,10 +123,10 @@ const FiscalDashboard = ({ associationId, shell }) => {
     const handleCreateRentClick = () => {
         setEditingTransaction({
             date: new Date().toISOString().split('T')[0],
-            description: t('Rent Payment') + ' - ' + new Date().toLocaleString(i18n.language, { month: 'long' }),
+            description: t('finance.rentPayment') + ' - ' + new Date().toLocaleString(i18n.language, { month: 'long' }),
             amount: 0,
             type: 'EXPENSE',
-            category: t('Rent'),
+            category: t('finance.rent'),
             associationId: associationId,
             paymentMethod: ''
         });
@@ -151,55 +159,44 @@ const FiscalDashboard = ({ associationId, shell }) => {
             setShowEditModal(false);
             loadData();
         } catch (error) {
-            alert(t('Error saving transaction'));
+            notify.error(t('finance.errorSavingTransaction'));
         }
     };
 
     const handleDownloadReport = async () => {
         try {
-            const blob = await associago.reports.downloadFinancialReport(new Date().getFullYear());
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `financial_report_${new Date().getFullYear()}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
+            const year = new Date().getFullYear();
+            saveBlob(await associago.reports.downloadFinancialReport(year), `financial_report_${year}.pdf`);
         } catch (error) {
             console.error("Error downloading report:", error);
-            alert(t('Error downloading report'));
+            notify.error(t('common.errorDownloadingReport'));
+        }
+    };
+
+    const handleDownloadSpreadsheet = async () => {
+        try {
+            const year = new Date().getFullYear();
+            saveBlob(await associago.reports.downloadFinanceSpreadsheet(year), `movements_${year}.xlsx`);
+        } catch (error) {
+            notify.error(t('common.errorDownloadingReport'));
         }
     };
 
     const handleDownloadComparisonReport = async () => {
         try {
-            const blob = await associago.reports.downloadComparisonReport(year1, year2);
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `comparison_${year1}_${year2}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
+            saveBlob(await associago.reports.downloadComparisonReport(year1, year2), `comparison_${year1}_${year2}.pdf`);
         } catch (error) {
             console.error("Error downloading comparison report:", error);
-            alert(t('Error downloading report'));
+            notify.error(t('common.errorDownloadingReport'));
         }
     };
 
     const handleDownloadReceipt = async (transactionId) => {
         try {
-            const blob = await associago.reports.downloadTransactionReceipt(transactionId);
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `receipt_${transactionId}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
+            saveBlob(await associago.reports.downloadTransactionReceipt(transactionId), `receipt_${transactionId}.pdf`);
         } catch (error) {
             console.error("Error downloading receipt:", error);
-            alert(t('Error downloading receipt'));
+            notify.error(t('finance.errorDownloadingReceipt'));
         }
     };
 
@@ -209,6 +206,43 @@ const FiscalDashboard = ({ associationId, shell }) => {
         window.location.href = `mailto:?subject=${subject}&body=${body}`;
     };
 
+    // Movements newest first; the amount sorts by its signed value, so income and expenses separate.
+    const transactionColumns = [
+        { id: 'reference', header: t('reference.column'), accessorFn: tx => String(tx.id), enableSorting: false, meta: { className: 'ps-3' },
+            cell: ({ row: { original: tx } }) => <RefCode type="transaction" data={tx} /> },
+        { id: 'date', header: t('common.date'), accessorFn: tx => tx.date || '',
+            cell: ({ getValue }) => getValue() ? <span className="text-muted ag-tabular">{new Date(getValue()).toLocaleDateString(i18n.language)}</span> : '' },
+        { id: 'description', header: t('common.description'), accessorFn: tx => tx.description || '',
+            cell: ({ row: { original: tx } }) => <button type="button" className="ag-cell-link" onClick={() => handleEditClick(tx)}>{tx.description || tx.category}</button> },
+        { id: 'category', header: t('common.category'), accessorFn: tx => tx.category || '',
+            cell: ({ getValue }) => <Badge bg="light" text="dark" className="border fw-normal">{getValue()}</Badge> },
+        { id: 'amount', header: t('common.amount'), accessorFn: tx => Number(tx.type === 'INCOME' ? tx.amount : -tx.amount) || 0, sortingFn: 'basic',
+            meta: { align: 'end', className: 'pe-3' },
+            cell: ({ row: { original: tx }, getValue }) => (
+                <span className={`fw-bold ${tx.type === 'INCOME' ? 'text-success' : 'text-danger'}`}>
+                    {formatMoney(getValue(), i18n.language, { signed: true })}
+                    {tx.commissionAmount > 0 && <span className="d-block small text-muted fw-normal">{t('finance.comm')}: {formatMoney(tx.commissionAmount, i18n.language)}</span>}
+                </span>
+            ) },
+        { id: 'actions', header: t('common.actions'), enableSorting: false, meta: { align: 'end', className: 'pe-3' },
+            cell: ({ row: { original: tx } }) => (
+                <div className="d-flex justify-content-end gap-2">
+                    <Button aria-label={t('common.edit')} variant="link" size="sm" className="ag-icon-btn text-muted p-0" onClick={() => handleEditClick(tx)} title={t('common.edit')}>
+                        <Edit aria-hidden="true" size={16} />
+                    </Button>
+                    <Button aria-label={t('common.delete')} variant="link" size="sm" className="ag-icon-btn text-danger p-0" onClick={() => handleDelete(tx.id, tx.description || tx.category)} title={t('common.delete')}>
+                        <Trash2 aria-hidden="true" size={16} />
+                    </Button>
+                    <Button aria-label={t('finance.downloadReceipt')} variant="link" size="sm" className="ag-icon-btn text-muted p-0" onClick={() => handleDownloadReceipt(tx.id)} title={t('finance.downloadReceipt')}>
+                        <Download aria-hidden="true" size={16} />
+                    </Button>
+                    <Button aria-label={t('finance.sendEmail')} variant="link" size="sm" className="ag-icon-btn text-muted p-0" onClick={() => handleSendMail(tx)} title={t('finance.sendEmail')}>
+                        <Mail aria-hidden="true" size={16} />
+                    </Button>
+                </div>
+            ) },
+    ];
+
     if (loading && !transactions.length && !journalEntries.length && activeTab !== 'comparison') return (
         <div className="d-flex justify-content-center align-items-center py-5">
             <Spinner animation="border" variant="primary" />
@@ -217,12 +251,12 @@ const FiscalDashboard = ({ associationId, shell }) => {
 
     const chartData = yoyData ? [
         {
-            name: t('Income'),
+            name: t('common.income'),
             current: yoyData.incomeCurrent,
             previous: yoyData.incomePrevious
         },
         {
-            name: t('Expenses'),
+            name: t('common.expenses'),
             current: yoyData.expenseCurrent,
             previous: yoyData.expensePrevious
         }
@@ -230,12 +264,12 @@ const FiscalDashboard = ({ associationId, shell }) => {
 
     const comparisonChartData = comparisonData ? [
         {
-            name: t('Income'),
+            name: t('common.income'),
             year1: comparisonData.incomeYear1,
             year2: comparisonData.incomeYear2
         },
         {
-            name: t('Expenses'),
+            name: t('common.expenses'),
             year1: comparisonData.expenseYear1,
             year2: comparisonData.expenseYear2
         }
@@ -247,25 +281,13 @@ const FiscalDashboard = ({ associationId, shell }) => {
 
     return (
         <div className="fade-in">
-            <div className="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h2 className="fw-bold text-dark mb-1">{t('Fiscal Dashboard')}</h2>
-                    <p className="text-muted mb-0">{t('Tax reports and fiscal documents')}</p>
-                </div>
-                <div className="d-flex gap-2">
-                    <Button variant="outline-primary" onClick={handleCreateRentClick}>
-                        <Home size={18} className="me-2" />
-                        {t('Record Rent')}
-                    </Button>
-                    <Button variant="outline-primary" onClick={handleCreateTransactionClick}>
-                        <Plus size={18} className="me-2" />
-                        {t('New Transaction')}
-                    </Button>
-                    <Button variant="primary" onClick={handleDownloadReport}>
-                        <Download size={18} className="me-2" />
-                        {t('Export PDF Report')}
-                    </Button>
-                </div>
+            <div className="ag-page-heading">
+                <p className="text-muted mb-0">{t('finance.taxReportsAndFiscalDocuments')}</p>
+                <PageToolbar actions={[
+                    { id: 'transaction', primary: true, icon: Plus, label: t('finance.newTransaction'), onClick: handleCreateTransactionClick },
+                    { id: 'report', icon: Download, label: t('finance.exportPdfReport'), onClick: handleDownloadReport },
+                    { id: 'rent', icon: Home, label: t('finance.recordRent'), onClick: handleCreateRentClick },
+                ]} />
             </div>
 
             {/* KPI Cards */}
@@ -275,14 +297,14 @@ const FiscalDashboard = ({ associationId, shell }) => {
                         <Card.Body>
                             <div className="d-flex justify-content-between align-items-start mb-2">
                                 <div>
-                                    <p className="text-muted small text-uppercase fw-bold mb-1">{t('Total Income')}</p>
-                                    <h3 className="fw-bold text-success mb-0">€ {totalIncome.toLocaleString(i18n.language)}</h3>
+                                    <p className="text-muted small text-uppercase fw-bold mb-1">{t('common.totalIncome')}</p>
+                                    <p className="ag-kpi-value fw-bold text-success mb-0">{formatMoney(totalIncome, i18n.language)}</p>
                                 </div>
                                 <div className="bg-success bg-opacity-10 text-success rounded-circle p-2">
                                     <TrendingUp size={20} />
                                 </div>
                             </div>
-                            <small className="text-muted">{t('Current fiscal year')}</small>
+                            <small className="text-muted">{t('finance.currentFiscalYear')}</small>
                         </Card.Body>
                     </Card>
                 </Col>
@@ -291,14 +313,14 @@ const FiscalDashboard = ({ associationId, shell }) => {
                         <Card.Body>
                             <div className="d-flex justify-content-between align-items-start mb-2">
                                 <div>
-                                    <p className="text-muted small text-uppercase fw-bold mb-1">{t('Total Expenses')}</p>
-                                    <h3 className="fw-bold text-danger mb-0">€ {totalExpenses.toLocaleString(i18n.language)}</h3>
+                                    <p className="text-muted small text-uppercase fw-bold mb-1">{t('common.totalExpenses')}</p>
+                                    <p className="ag-kpi-value fw-bold text-danger mb-0">{formatMoney(totalExpenses, i18n.language)}</p>
                                 </div>
                                 <div className="bg-danger bg-opacity-10 text-danger rounded-circle p-2">
                                     <TrendingDown size={20} />
                                 </div>
                             </div>
-                            <small className="text-muted">{t('Current fiscal year')}</small>
+                            <small className="text-muted">{t('finance.currentFiscalYear')}</small>
                         </Card.Body>
                     </Card>
                 </Col>
@@ -307,16 +329,16 @@ const FiscalDashboard = ({ associationId, shell }) => {
                         <Card.Body>
                             <div className="d-flex justify-content-between align-items-start mb-2">
                                 <div>
-                                    <p className="text-muted small text-uppercase fw-bold mb-1">{t('Net Balance')}</p>
-                                    <h3 className={`fw-bold mb-0 ${netBalance >= 0 ? 'text-primary' : 'text-danger'}`}>
-                                        € {netBalance.toLocaleString(i18n.language)}
-                                    </h3>
+                                    <p className="text-muted small text-uppercase fw-bold mb-1">{t('finance.netBalance')}</p>
+                                    <p className={`ag-kpi-value fw-bold mb-0 ${netBalance >= 0 ? 'text-primary' : 'text-danger'}`}>
+                                        {formatMoney(netBalance, i18n.language)}
+                                    </p>
                                 </div>
                                 <div className="bg-primary bg-opacity-10 text-primary rounded-circle p-2">
-                                    <DollarSign size={20} />
+                                    <Euro size={20} />
                                 </div>
                             </div>
-                            <small className="text-muted">{t('Current fiscal year')}</small>
+                            <small className="text-muted">{t('finance.currentFiscalYear')}</small>
                         </Card.Body>
                     </Card>
                 </Col>
@@ -327,7 +349,7 @@ const FiscalDashboard = ({ associationId, shell }) => {
                 <Col lg={8}>
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Header className="bg-white border-bottom-0 pt-4 pb-0">
-                            <h5 className="fw-bold mb-0">{t('Year-over-Year Comparison')}</h5>
+                            <h5 className="fw-bold mb-0">{t('finance.yearOverYearComparison')}</h5>
                         </Card.Header>
                         <Card.Body style={{ height: '300px' }}>
                             <ResponsiveContainer width="100%" height="100%">
@@ -349,7 +371,7 @@ const FiscalDashboard = ({ associationId, shell }) => {
                 <Col lg={4}>
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Header className="bg-white border-bottom-0 pt-4 pb-0">
-                            <h5 className="fw-bold mb-0">{t('Fiscal Dashboard')}</h5>
+                            <h5 className="fw-bold mb-0">{t('finance.fiscalDashboard')}</h5>
                         </Card.Header>
                         <Card.Body>
                             <div className="d-grid gap-3">
@@ -359,12 +381,26 @@ const FiscalDashboard = ({ associationId, shell }) => {
                                             <FileText size={20} />
                                         </div>
                                         <div>
-                                            <div className="fw-bold">{t('Annual Report')}</div>
-                                            <div className="small text-muted">{t('Generate the annual fiscal report for your association.')}</div>
+                                            <div className="fw-bold">{t('finance.annualReport')}</div>
+                                            <div className="small text-muted">{t('finance.annualReportHint')}</div>
                                         </div>
                                     </div>
-                                    <Button variant="link" size="sm" onClick={handleDownloadReport} aria-label={t('Annual Report')}>
-                                        <Download size={18} />
+                                    <Button variant="link" size="sm" onClick={handleDownloadReport} aria-label={t('finance.annualReport')}>
+                                        <Download size={18} aria-hidden="true" />
+                                    </Button>
+                                </div>
+                                <div className="p-3 border rounded d-flex align-items-center justify-content-between hover-shadow transition">
+                                    <div className="d-flex align-items-center">
+                                        <div className="bg-primary bg-opacity-10 text-primary p-2 rounded me-3">
+                                            <FileSpreadsheet size={20} aria-hidden="true" />
+                                        </div>
+                                        <div>
+                                            <div className="fw-bold">{t('finance.movementsSpreadsheet')}</div>
+                                            <div className="small text-muted">{t('finance.movementsSpreadsheetHint')}</div>
+                                        </div>
+                                    </div>
+                                    <Button variant="link" size="sm" onClick={handleDownloadSpreadsheet} aria-label={t('finance.movementsSpreadsheet')}>
+                                        <Download size={18} aria-hidden="true" />
                                     </Button>
                                 </div>
 
@@ -378,9 +414,9 @@ const FiscalDashboard = ({ associationId, shell }) => {
             <Card className="border-0 shadow-sm">
                 <Card.Header className="bg-white border-bottom-0 pt-0 px-0">
                     <Nav variant="tabs" className="px-3 pt-3" activeKey={activeTab} onSelect={k => setActiveTab(k)}>
-                        <Nav.Item><Nav.Link eventKey="transactions" className="d-flex align-items-center gap-2"><DollarSign size={18}/> {t('Transactions')}</Nav.Link></Nav.Item>
-                        <Nav.Item><Nav.Link eventKey="journal" className="d-flex align-items-center gap-2"><BookOpen size={18}/> {t('Journal Entries')}</Nav.Link></Nav.Item>
-                        <Nav.Item><Nav.Link eventKey="comparison" className="d-flex align-items-center gap-2"><BarChart2 size={18}/> {t('Custom Comparison')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="transactions" className="d-flex align-items-center gap-2"><Euro size={18}/> {t('finance.transactions')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="journal" className="d-flex align-items-center gap-2"><BookOpen size={18}/> {t('finance.journalEntries')}</Nav.Link></Nav.Item>
+                        <Nav.Item><Nav.Link eventKey="comparison" className="d-flex align-items-center gap-2"><BarChart2 size={18}/> {t('finance.customComparison')}</Nav.Link></Nav.Item>
                     </Nav>
                 </Card.Header>
 
@@ -388,7 +424,7 @@ const FiscalDashboard = ({ associationId, shell }) => {
                     {activeTab !== 'comparison' && (
                         <div className="d-flex justify-content-end mb-3">
                             <Button variant="outline-secondary" size="sm" onClick={() => setShowFilters(!showFilters)}>
-                                <Filter size={16} className="me-2" /> {t('Filter')}
+                                <Filter size={16} className="me-2" /> {t('finance.filter')}
                             </Button>
                         </div>
                     )}
@@ -397,93 +433,48 @@ const FiscalDashboard = ({ associationId, shell }) => {
                         <div className="bg-light p-3 rounded mb-3">
                             <Row className="g-3">
                                 <Col md={3}>
-                                    <Form.Label className="small">{t('Type')}</Form.Label>
-                                    <Form.Select size="sm" name="type" value={filters.type} onChange={handleFilterChange}>
-                                        <option value="">{t('All Types')}</option>
-                                        <option value="INCOME">{t('Income')}</option>
-                                        <option value="EXPENSE">{t('Expenses')}</option>
+                                    <Form.Label htmlFor="fiscal-dashboard-type" className="small">{t('common.type')}</Form.Label>
+                                    <Form.Select id="fiscal-dashboard-type" size="sm" name="type" value={filters.type} onChange={handleFilterChange}>
+                                        <option value="">{t('finance.allTypes')}</option>
+                                        <option value="INCOME">{t('common.income')}</option>
+                                        <option value="EXPENSE">{t('common.expenses')}</option>
                                     </Form.Select>
                                 </Col>
                                 <Col md={3}>
-                                    <Form.Label className="small">{t('Start Date')}</Form.Label>
-                                    <Form.Control size="sm" type="date" name="startDate" value={filters.startDate} onChange={handleFilterChange} />
+                                    <Form.Label htmlFor="fiscal-dashboard-start-date" className="small">{t('common.startDate')}</Form.Label>
+                                    <DateField compact id="fiscal-dashboard-start-date" size="sm" name="startDate" value={filters.startDate} onChange={handleFilterChange} />
                                 </Col>
                                 <Col md={3}>
-                                    <Form.Label className="small">{t('End Date')}</Form.Label>
-                                    <Form.Control size="sm" type="date" name="endDate" value={filters.endDate} onChange={handleFilterChange} />
+                                    <Form.Label htmlFor="fiscal-dashboard-end-date" className="small">{t('common.endDate')}</Form.Label>
+                                    <DateField compact id="fiscal-dashboard-end-date" size="sm" name="endDate" value={filters.endDate} onChange={handleFilterChange} />
                                 </Col>
                                 <Col md={3} className="d-flex align-items-end gap-2">
-                                    <Button size="sm" variant="primary" className="flex-grow-1" onClick={applyFilters}>{t('Apply Filters')}</Button>
-                                    <Button size="sm" variant="outline-secondary" onClick={clearFilters}>{t('Clear Filters')}</Button>
+                                    <Button size="sm" variant="primary" className="flex-grow-1" onClick={applyFilters}>{t('finance.applyFilters')}</Button>
+                                    <Button size="sm" variant="outline-secondary" onClick={clearFilters}>{t('finance.clearFilters')}</Button>
+                                </Col>
+                                <Col xs={12}>
+                                    <DateRangeShortcuts onPick={(startDate, endDate) => setFilters(prev => ({ ...prev, startDate, endDate }))} />
                                 </Col>
                             </Row>
                         </div>
                     )}
 
                     {activeTab === 'transactions' && (
-                        <Table hover responsive className="align-middle mb-0">
-                            <thead className="bg-light">
-                                <tr>
-                                    <th className="border-0 ps-3">{t('Date')}</th>
-                                    <th className="border-0">{t('Description')}</th>
-                                    <th className="border-0">{t('Category')}</th>
-                                    <th className="border-0 text-end pe-3">{t('Amount')}</th>
-                                    <th className="border-0 text-end pe-3">{t('Actions')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {transactions.length > 0 ? (
-                                    transactions.map(tx => (
-                                        <tr key={tx.id}>
-                                            <td className="ps-3 text-muted">{new Date(tx.date).toLocaleDateString(i18n.language)}</td>
-                                            <td className="fw-medium">{tx.description}</td>
-                                            <td><Badge bg="light" text="dark" className="border fw-normal">{tx.category}</Badge></td>
-                                            <td className={`text-end pe-3 fw-bold ${tx.type === 'INCOME' ? 'text-success' : 'text-danger'}`}>
-                                                {tx.type === 'INCOME' ? '+' : '-'}€ {tx.amount.toLocaleString(i18n.language)}
-                                                {tx.commissionAmount > 0 && (
-                                                    <div className="small text-muted fw-normal">
-                                                        {t('Comm.')}: €{tx.commissionAmount}
-                                                    </div>
-                                                )}
-                                            </td>
-                                            <td className="text-end pe-3">
-                                                <div className="d-flex justify-content-end gap-2">
-                                                    <Button variant="link" size="sm" className="text-muted p-0" onClick={() => handleEditClick(tx)} title={t('Edit')}>
-                                                        <Edit size={16} />
-                                                    </Button>
-                                                    <Button variant="link" size="sm" className="text-danger p-0" onClick={() => handleDelete(tx.id)} title={t('Delete')}>
-                                                        <Trash2 size={16} />
-                                                    </Button>
-                                                    <Button variant="link" size="sm" className="text-muted p-0" onClick={() => handleDownloadReceipt(tx.id)} title={t('Download Receipt')}>
-                                                        <Download size={16} />
-                                                    </Button>
-                                                    <Button variant="link" size="sm" className="text-muted p-0" onClick={() => handleSendMail(tx)} title={t('Send Email')}>
-                                                        <Mail size={16} />
-                                                    </Button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="5" className="text-center py-4 text-muted">
-                                            {t('No recent activity')}
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </Table>
+                        <DataTable id="transactions" caption={t('finance.transactions')} columns={transactionColumns} data={transactions}
+                            getRowId={tx => String(tx.id)} initialSort={[{ id: 'date', desc: true }]}
+                            filtered={Boolean(filters.type || filters.startDate || filters.endDate)} onClearFilters={clearFilters}
+                            emptyText={t('common.noRecentActivity')} />
                     )}
 
                     {activeTab === 'journal' && (
                         <Table hover responsive className="align-middle mb-0">
                             <thead className="bg-light">
                                 <tr>
-                                    <th className="border-0 ps-3">{t('Date')}</th>
-                                    <th className="border-0">{t('Description')}</th>
-                                    <th className="border-0">{t('Account')}</th>
-                                    <th className="border-0 text-end pe-3">{t('Debit')}</th>
-                                    <th className="border-0 text-end pe-3">{t('Credit')}</th>
+                                    <th className="border-0 ps-3">{t('common.date')}</th>
+                                    <th className="border-0">{t('common.description')}</th>
+                                    <th className="border-0">{t('finance.account')}</th>
+                                    <th className="border-0 text-end pe-3">{t('finance.debit')}</th>
+                                    <th className="border-0 text-end pe-3">{t('finance.credit')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -500,10 +491,10 @@ const FiscalDashboard = ({ associationId, shell }) => {
                                                         </Badge>
                                                     </td>
                                                     <td className="text-end pe-3 text-muted">
-                                                        {line.debit > 0 ? `€ ${line.debit.toLocaleString(i18n.language)}` : '-'}
+                                                        {line.debit > 0 ? formatMoney(line.debit, i18n.language) : '–'}
                                                     </td>
                                                     <td className="text-end pe-3 text-muted">
-                                                        {line.credit > 0 ? `€ ${line.credit.toLocaleString(i18n.language)}` : '-'}
+                                                        {line.credit > 0 ? formatMoney(line.credit, i18n.language) : '–'}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -512,7 +503,7 @@ const FiscalDashboard = ({ associationId, shell }) => {
                                 ) : (
                                     <tr>
                                         <td colSpan="5" className="text-center py-4 text-muted">
-                                            {t('No journal entries found')}
+                                            {t('finance.noJournalEntriesFound')}
                                         </td>
                                     </tr>
                                 )}
@@ -524,16 +515,16 @@ const FiscalDashboard = ({ associationId, shell }) => {
                         <div className="p-3">
                             <Row className="mb-4 align-items-end">
                                 <Col md={4}>
-                                    <Form.Label>{t('Year 1')}</Form.Label>
-                                    <Form.Control type="number" value={year1} onChange={(e) => setYear1(parseInt(e.target.value))} />
+                                    <Form.Label htmlFor="fiscal-dashboard-field">{t('finance.firstYear')}</Form.Label>
+                                    <Form.Control id="fiscal-dashboard-field" type="number" value={year1} onChange={(e) => setYear1(parseInt(e.target.value))} />
                                 </Col>
                                 <Col md={4}>
-                                    <Form.Label>{t('Year 2')}</Form.Label>
-                                    <Form.Control type="number" value={year2} onChange={(e) => setYear2(parseInt(e.target.value))} />
+                                    <Form.Label htmlFor="fiscal-dashboard-field-2">{t('finance.secondYear')}</Form.Label>
+                                    <Form.Control id="fiscal-dashboard-field-2" type="number" value={year2} onChange={(e) => setYear2(parseInt(e.target.value))} />
                                 </Col>
                                 <Col md={4}>
                                     <Button variant="primary" className="w-100" onClick={handleDownloadComparisonReport}>
-                                        <Download size={18} className="me-2" /> {t('Export Comparison PDF')}
+                                        <Download size={18} className="me-2" /> {t('finance.exportComparisonPdf')}
                                     </Button>
                                 </Col>
                             </Row>
@@ -560,17 +551,17 @@ const FiscalDashboard = ({ associationId, shell }) => {
                                             <Card.Body>
                                                 <h6 className="fw-bold mb-3">{year1}</h6>
                                                 <div className="d-flex justify-content-between mb-2">
-                                                    <span>{t('Income')}:</span>
-                                                    <span className="text-success fw-bold">€ {comparisonData.incomeYear1.toLocaleString(i18n.language)}</span>
+                                                    <span>{t('common.income')}:</span>
+                                                    <span className="text-success fw-bold">{formatMoney(comparisonData.incomeYear1, i18n.language)}</span>
                                                 </div>
                                                 <div className="d-flex justify-content-between mb-2">
-                                                    <span>{t('Expenses')}:</span>
-                                                    <span className="text-danger fw-bold">€ {comparisonData.expenseYear1.toLocaleString(i18n.language)}</span>
+                                                    <span>{t('common.expenses')}:</span>
+                                                    <span className="text-danger fw-bold">{formatMoney(comparisonData.expenseYear1, i18n.language)}</span>
                                                 </div>
                                                 <hr />
                                                 <div className="d-flex justify-content-between">
-                                                    <span>{t('Net Balance')}:</span>
-                                                    <span className="fw-bold">€ {(comparisonData.incomeYear1 - comparisonData.expenseYear1).toLocaleString(i18n.language)}</span>
+                                                    <span>{t('finance.netBalance')}:</span>
+                                                    <span className="fw-bold">{formatMoney((comparisonData.incomeYear1 - comparisonData.expenseYear1), i18n.language)}</span>
                                                 </div>
                                             </Card.Body>
                                         </Card>
@@ -580,17 +571,17 @@ const FiscalDashboard = ({ associationId, shell }) => {
                                             <Card.Body>
                                                 <h6 className="fw-bold mb-3">{year2}</h6>
                                                 <div className="d-flex justify-content-between mb-2">
-                                                    <span>{t('Income')}:</span>
-                                                    <span className="text-success fw-bold">€ {comparisonData.incomeYear2.toLocaleString(i18n.language)}</span>
+                                                    <span>{t('common.income')}:</span>
+                                                    <span className="text-success fw-bold">{formatMoney(comparisonData.incomeYear2, i18n.language)}</span>
                                                 </div>
                                                 <div className="d-flex justify-content-between mb-2">
-                                                    <span>{t('Expenses')}:</span>
-                                                    <span className="text-danger fw-bold">€ {comparisonData.expenseYear2.toLocaleString(i18n.language)}</span>
+                                                    <span>{t('common.expenses')}:</span>
+                                                    <span className="text-danger fw-bold">{formatMoney(comparisonData.expenseYear2, i18n.language)}</span>
                                                 </div>
                                                 <hr />
                                                 <div className="d-flex justify-content-between">
-                                                    <span>{t('Net Balance')}:</span>
-                                                    <span className="fw-bold">€ {(comparisonData.incomeYear2 - comparisonData.expenseYear2).toLocaleString(i18n.language)}</span>
+                                                    <span>{t('finance.netBalance')}:</span>
+                                                    <span className="fw-bold">{formatMoney((comparisonData.incomeYear2 - comparisonData.expenseYear2), i18n.language)}</span>
                                                 </div>
                                             </Card.Body>
                                         </Card>
@@ -605,38 +596,37 @@ const FiscalDashboard = ({ associationId, shell }) => {
             {/* Edit/Create Modal */}
             <Modal show={showEditModal} onHide={() => setShowEditModal(false)}>
                 <Modal.Header closeButton>
-                    <Modal.Title>{editingTransaction?.id ? t('Edit Transaction') : t('New Transaction')}</Modal.Title>
+                    <Modal.Title>{editingTransaction?.id ? t('finance.editTransaction') : t('finance.newTransaction')}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     {editingTransaction && (
                         <Form>
                             <Form.Group className="mb-3">
-                                <Form.Label>{t('Date')}</Form.Label>
-                                <Form.Control
-                                    type="date"
+                                <Form.Label htmlFor="fiscal-dashboard-date">{t('common.date')}</Form.Label>
+                                <DateField id="fiscal-dashboard-date"
                                     value={editingTransaction.date}
                                     onChange={(e) => setEditingTransaction({...editingTransaction, date: e.target.value})}
                                 />
                             </Form.Group>
                             <Form.Group className="mb-3">
-                                <Form.Label>{t('Description')}</Form.Label>
-                                <Form.Control
+                                <Form.Label htmlFor="fiscal-dashboard-description">{t('common.description')}</Form.Label>
+                                <Form.Control id="fiscal-dashboard-description"
                                     type="text"
                                     value={editingTransaction.description}
                                     onChange={(e) => setEditingTransaction({...editingTransaction, description: e.target.value})}
                                 />
                             </Form.Group>
                             <Form.Group className="mb-3">
-                                <Form.Label>{t('Category')}</Form.Label>
-                                <Form.Control
+                                <Form.Label htmlFor="fiscal-dashboard-field-3">{t('common.category')}</Form.Label>
+                                <Form.Control id="fiscal-dashboard-field-3"
                                     type="text"
                                     value={editingTransaction.category || ''}
                                     onChange={(e) => setEditingTransaction({...editingTransaction, category: e.target.value})}
                                 />
                             </Form.Group>
                             <Form.Group className="mb-3">
-                                <Form.Label>{t('Amount')}</Form.Label>
-                                <Form.Control
+                                <Form.Label htmlFor="fiscal-dashboard-amount">{t('common.amount')}</Form.Label>
+                                <Form.Control id="fiscal-dashboard-amount"
                                     type="number"
                                     step="0.01"
                                     value={editingTransaction.amount}
@@ -644,25 +634,25 @@ const FiscalDashboard = ({ associationId, shell }) => {
                                 />
                             </Form.Group>
                             <Form.Group className="mb-3">
-                                <Form.Label>{t('Type')}</Form.Label>
-                                <Form.Select
+                                <Form.Label htmlFor="fiscal-dashboard-type-2">{t('common.type')}</Form.Label>
+                                <Form.Select id="fiscal-dashboard-type-2"
                                     value={editingTransaction.type}
                                     onChange={(e) => setEditingTransaction({...editingTransaction, type: e.target.value})}
                                 >
-                                    <option value="INCOME">{t('Income')}</option>
-                                    <option value="EXPENSE">{t('Expenses')}</option>
+                                    <option value="INCOME">{t('common.income')}</option>
+                                    <option value="EXPENSE">{t('common.expenses')}</option>
                                 </Form.Select>
                             </Form.Group>
                             <Form.Group className="mb-3">
-                                <Form.Label>{t('Payment Method')}</Form.Label>
-                                <Form.Select
+                                <Form.Label htmlFor="fiscal-dashboard-field-4">{t('common.paymentMethod')}</Form.Label>
+                                <Form.Select id="fiscal-dashboard-field-4"
                                     value={editingTransaction.paymentMethod || ''}
                                     onChange={(e) => setEditingTransaction({...editingTransaction, paymentMethod: e.target.value})}
                                 >
-                                    <option value="">{t('Select...')}</option>
+                                    <option value="">{t('common.select')}</option>
                                     {paymentMethods.map(method => (
                                         <option key={method.id} value={method.name}>
-                                            {method.name} {method.hasCommission ? `(${method.percentageCommission}% + €${method.fixedCommission})` : ''}
+                                            {method.name} {method.hasCommission ? `(${method.percentageCommission}% + ${formatMoney(method.fixedCommission, i18n.language)})` : ''}
                                         </option>
                                     ))}
                                 </Form.Select>
@@ -671,9 +661,9 @@ const FiscalDashboard = ({ associationId, shell }) => {
                             {editingTransaction.type === 'INCOME' && (
                                 <>
                                     <Form.Group className="mb-3">
-                                        <Form.Check
+                                        <Form.Check id="fiscal-dashboard-is-renewal"
                                             type="checkbox"
-                                            label={t('Is Membership Renewal')}
+                                            label={t('finance.isMembershipRenewal')}
                                             checked={editingTransaction.isRenewal || false}
                                             onChange={(e) => setEditingTransaction({...editingTransaction, isRenewal: e.target.checked})}
                                         />
@@ -682,12 +672,12 @@ const FiscalDashboard = ({ associationId, shell }) => {
                                     {editingTransaction.isRenewal && (
                                         <div className="p-3 bg-light rounded mb-3 border">
                                             <Form.Group className="mb-3">
-                                                <Form.Label>{t('Member')}</Form.Label>
-                                                <Form.Select
+                                                <Form.Label htmlFor="fiscal-dashboard-field-5">{t('common.member')}</Form.Label>
+                                                <Form.Select id="fiscal-dashboard-field-5"
                                                     value={editingTransaction.membershipId || ''}
                                                     onChange={(e) => setEditingTransaction({...editingTransaction, membershipId: e.target.value})}
                                                 >
-                                                    <option value="">{t('Select Member...')}</option>
+                                                    <option value="">{t('finance.selectMember')}</option>
                                                     {members.map(m => (
                                                         <option key={m.id} value={m.id}>
                                                             {m.user.firstName} {m.user.lastName} ({m.membershipCardNumber})
@@ -698,21 +688,21 @@ const FiscalDashboard = ({ associationId, shell }) => {
                                             <Row>
                                                 <Col>
                                                     <Form.Group className="mb-3">
-                                                        <Form.Label>{t('Period')}</Form.Label>
-                                                        <Form.Select
+                                                        <Form.Label htmlFor="fiscal-dashboard-field-6">{t('finance.period')}</Form.Label>
+                                                        <Form.Select id="fiscal-dashboard-field-6"
                                                             value={editingTransaction.quotaPeriod || 'ANNUAL'}
                                                             onChange={(e) => setEditingTransaction({...editingTransaction, quotaPeriod: e.target.value})}
                                                         >
-                                                            <option value="ANNUAL">{t('Annual')}</option>
-                                                            <option value="SEMIANNUAL">{t('Semiannual')}</option>
-                                                            <option value="MONTHLY">{t('Monthly')}</option>
+                                                            <option value="ANNUAL">{t('common.annual')}</option>
+                                                            <option value="SEMIANNUAL">{t('finance.semiannual')}</option>
+                                                            <option value="MONTHLY">{t('common.monthly')}</option>
                                                         </Form.Select>
                                                     </Form.Group>
                                                 </Col>
                                                 <Col>
                                                     <Form.Group className="mb-3">
-                                                        <Form.Label>{t('Year')}</Form.Label>
-                                                        <Form.Control
+                                                        <Form.Label htmlFor="fiscal-dashboard-field-7">{t('common.year')}</Form.Label>
+                                                        <Form.Control id="fiscal-dashboard-field-7"
                                                             type="number"
                                                             value={editingTransaction.renewalYear || new Date().getFullYear()}
                                                             onChange={(e) => setEditingTransaction({...editingTransaction, renewalYear: parseInt(e.target.value)})}
@@ -729,10 +719,10 @@ const FiscalDashboard = ({ associationId, shell }) => {
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" onClick={() => setShowEditModal(false)}>
-                        {t('Cancel')}
+                        {t('common.cancel')}
                     </Button>
                     <Button variant="primary" onClick={handleEditSave}>
-                        {t('Save Changes')}
+                        {t('common.saveChanges')}
                     </Button>
                 </Modal.Footer>
             </Modal>

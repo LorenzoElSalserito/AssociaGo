@@ -1,0 +1,142 @@
+name: Release
+
+# A version tag (v1.2.3, matching desktop/package.json) builds the packages on Linux, Windows and macOS without
+# changing the version, attaches the SBOMs of the app and of the backend and the SHA-256 of every file, and opens
+# a draft GitHub release with the version's CHANGELOG section. The draft is published by hand after review.
+# Code signing waits for the owner's certificates: with them, electron-builder reads CSC_LINK / CSC_KEY_PASSWORD
+# (Windows, macOS) and APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID (notarization) from the environment.
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release (for example v0.3.0)"
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'gradle'
+      - name: The tag matches the app version
+        run: |
+          version="$(node -p "require('./desktop/package.json').version")"
+          test "v${version}" = "${RELEASE_TAG}" || { echo "Tag ${RELEASE_TAG} does not match version ${version}"; exit 1; }
+      - name: Test, build the JAR and its SBOM
+        run: chmod +x gradlew && ./gradlew build cyclonedxBom
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend
+          path: |
+            build/libs/*.jar
+            build/reports/application.cdx.json
+          if-no-files-found: error
+
+  packages:
+    needs: backend
+    name: Packages on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend
+          path: build
+      - name: Install dependencies from the lockfile
+        working-directory: ./desktop
+        run: npm ci
+      # The rpm is the .deb converted with `fakeroot alien --to-rpm --scripts`, as in build.yml.
+      - name: Install alien for the rpm
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y alien rpm fakeroot
+      - name: Build the packages (no version change)
+        working-directory: ./desktop
+        env:
+          ASSOCIAGO_NO_BUMP: '1'
+          ASSOCIAGO_CI_RPM: '1'
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          case "${{ matrix.os }}" in
+            ubuntu-latest) npm run build:linux ;;
+            windows-latest) npm run build:win ;;
+            macos-latest) npm run build:mac ;;
+          esac
+      - name: Verify packaging assets
+        working-directory: ./desktop
+        run: npm run verify:packaging
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.os }}
+          path: |
+            desktop/dist-electron/associago_v*.AppImage
+            desktop/dist-electron/associago_v*.deb
+            desktop/dist-electron/associago-desktop-*.rpm
+            desktop/dist-electron/associago_v*.exe
+            desktop/dist-electron/associago_v*.zip
+            desktop/dist-electron/associago_v*.dmg
+          if-no-files-found: error
+
+  release:
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/download-artifact@v4
+        with:
+          path: collected
+      - name: Gather packages, SBOMs, checksums and notes
+        run: |
+          version="${RELEASE_TAG#v}"
+          mkdir -p release
+          find collected -type f \( -name 'associago_v*' -o -name 'associago-desktop-*.rpm' \) -exec cp {} release/ \;
+          mkdir -p build/reports && cp collected/backend/reports/application.cdx.json build/reports/
+          cd desktop && npm ci --omit=dev --ignore-scripts
+          node scripts/release-assets.js --dir ../release --version "${version}" --notes ../release-notes.md
+          cd ../release && sha256sum -c "SHA256SUMS-${version}.txt"
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${RELEASE_TAG}" release/* --draft --verify-tag \
+            --title "AssociaGo ${RELEASE_TAG#v}" --notes-file release-notes.md

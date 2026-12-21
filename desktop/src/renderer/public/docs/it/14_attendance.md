@@ -1,4 +1,4 @@
-# 14. Registro Presenze
+# 14. Registro presenze
 
 La pagina **Presenze** registra le presenze per sessione: per ogni attività crei le sessioni (le singole lezioni o incontri) e in ciascuna segni lo stato di ogni partecipante.
 

@@ -1,5 +1,6 @@
 package com.associago.association;
 
+import com.associago.shared.i18n.LocalizedException;
 import com.associago.association.repository.AssociationDocumentRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -31,7 +32,7 @@ public class AssociationDocumentService {
 
     public AssociationDocument findById(Long id) {
         return documentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Document not found: " + id));
+                .orElseThrow(() -> new LocalizedException("error.notFound"));
     }
 
     @Transactional

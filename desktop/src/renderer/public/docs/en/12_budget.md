@@ -4,7 +4,7 @@ The **Budgets** page is used to plan a year's income and expenses and compare th
 
 ## 12.1 Budget list
 
-The table shows **Title**, **Year** and **Status** (draft or approved), most recent first. Click a row to open the budget. The **trash** icon deletes it, after the **Are you sure?** confirmation.
+The table shows **Title**, **Year** and **Status** (draft or approved), most recent first. Click a row to open the budget. The **trash** icon deletes it, after confirming with **Delete budget**.
 
 ## 12.2 Creating a budget
 
@@ -24,7 +24,7 @@ In the detail view press **Add Line** and fill in:
 - **Section**: **Income** or **Expense**;
 - **Budgeted Amount**.
 
-Press **Add**. To change a line use the **pencil** icon (**Edit Line**, then **Save**); to remove it the **trash** icon, which deletes immediately without confirmation.
+Press **Add**. To change a line use the **pencil** icon (**Edit Line**, then **Save**); to remove it the **trash** icon, after confirming with **Delete line**.
 
 The lines table has these columns:
 - **Budgeted** and **Actual**;

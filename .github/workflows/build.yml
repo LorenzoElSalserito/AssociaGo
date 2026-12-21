@@ -71,23 +71,25 @@ jobs:
           name: backend-jar
           path: build/libs
 
-      - name: Install Frontend Dependencies (Linux)
-        if: matrix.os == 'ubuntu-latest'
+      # B-30 (TRD-REL-006): reproducible installs from the lockfile on every OS. The lockfile
+      # lists the Rollup native binaries for Windows and macOS too (npm/cli#4828), so it must
+      # never be deleted here; release-packaging.test.mjs guards those entries.
+      - name: Install Frontend Dependencies
         working-directory: ./desktop
         run: npm ci
 
-      - name: Install Frontend Dependencies (Windows/Mac)
-        if: matrix.os != 'ubuntu-latest'
-        working-directory: ./desktop
-        run: |
-          rm -f package-lock.json
-          rm -rf node_modules
-          npm install
+      # The rpm is the .deb converted with the owner's command, `fakeroot alien --to-rpm --scripts`,
+      # as in the local build (after-all-artifact-build.js); alien and rpmbuild come from Ubuntu.
+      - name: Install alien for the rpm
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y alien rpm fakeroot
 
       - name: Build for Linux
         if: matrix.os == 'ubuntu-latest'
         working-directory: ./desktop
         run: npm run build:linux
+        env:
+          ASSOCIAGO_CI_RPM: '1'
 
       - name: Build for Windows
         if: matrix.os == 'windows-latest'
@@ -112,6 +114,7 @@ jobs:
           path: |
             desktop/dist-electron/*.AppImage
             desktop/dist-electron/*.deb
+            desktop/dist-electron/*.rpm
             desktop/dist-electron/*.exe
             desktop/dist-electron/*.dmg
             desktop/dist-electron/*.zip

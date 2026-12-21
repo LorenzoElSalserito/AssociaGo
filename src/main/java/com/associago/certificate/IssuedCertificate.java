@@ -62,6 +62,14 @@ public class IssuedCertificate {
     @Column(name = "revoked_reason")
     private String revokedReason;
 
+    /** SHA-256 of the fixed content; printed and in the QR code, so the certificate can be checked from either. */
+    @Column(name = "verification_code", length = 64)
+    private String verificationCode;
+
+    /** The certificate issued in its place (status REPLACED). */
+    @Column(name = "replaced_by_id")
+    private Long replacedById;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -101,5 +109,9 @@ public class IssuedCertificate {
     public void setRevokedAt(LocalDateTime revokedAt) { this.revokedAt = revokedAt; }
     public String getRevokedReason() { return revokedReason; }
     public void setRevokedReason(String revokedReason) { this.revokedReason = revokedReason; }
+    public String getVerificationCode() { return verificationCode; }
+    public void setVerificationCode(String verificationCode) { this.verificationCode = verificationCode; }
+    public Long getReplacedById() { return replacedById; }
+    public void setReplacedById(Long replacedById) { this.replacedById = replacedById; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

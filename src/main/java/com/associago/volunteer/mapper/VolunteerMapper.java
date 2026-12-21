@@ -17,7 +17,8 @@ public final class VolunteerMapper {
     public static VolunteerDTO toDTO(Volunteer volunteer, BigDecimal hours) {
         return new VolunteerDTO(
                 volunteer.getId(),
-                volunteer.getMemberId(),
+                volunteer.getUserId(),
+                volunteer.getAssociationId(),
                 volunteer.getSkills(),
                 volunteer.getAvailability(),
                 volunteer.getStatus(),
@@ -30,7 +31,7 @@ public final class VolunteerMapper {
 
     public static Volunteer toEntity(VolunteerCreateDTO dto) {
         Volunteer volunteer = new Volunteer();
-        volunteer.setMemberId(dto.memberId());
+        volunteer.setUserId(dto.userId());
         volunteer.setSkills(dto.skills());
         volunteer.setAvailability(dto.availability());
         volunteer.setStatus(dto.status());
@@ -39,7 +40,7 @@ public final class VolunteerMapper {
     }
 
     public static void updateEntity(Volunteer volunteer, VolunteerCreateDTO dto) {
-        volunteer.setMemberId(dto.memberId());
+        volunteer.setUserId(dto.userId());
         volunteer.setSkills(dto.skills());
         volunteer.setAvailability(dto.availability());
         volunteer.setStatus(dto.status());

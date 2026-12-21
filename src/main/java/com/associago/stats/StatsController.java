@@ -14,13 +14,18 @@ public class StatsController {
 
     private final StatsService statsService;
 
-    public StatsController(StatsService statsService) {
+    private final com.associago.shared.tenant.AssociationScope scope;
+
+    public StatsController(StatsService statsService, com.associago.shared.tenant.AssociationScope scope) {
         this.statsService = statsService;
+        this.scope = scope;
     }
 
+    // Treasury and events of the association of the request (S-05). Members are still
+    // counted globally: the members table has no association yet (B-14).
     @GetMapping("/general")
     public ResponseEntity<Map<String, Object>> getGeneralStats() {
-        return ResponseEntity.ok(statsService.getGeneralStats());
+        return ResponseEntity.ok(statsService.getGeneralStats(scope.required()));
     }
 
     @GetMapping("/activities/{id}")

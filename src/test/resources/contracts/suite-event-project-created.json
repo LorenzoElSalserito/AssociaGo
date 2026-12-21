@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "event_key": "librepm:project.created:12:1",
+  "type": "project.created",
+  "occurred_at": "2026-12-17T10:00:00Z",
+  "payload": {
+    "refs": [
+      { "schema": 1, "app": "librepm", "type": "project", "id": "12", "code": "P-12", "label": "Festa d'estate", "state": "active", "url": "librepm://open/project/12" }
+    ]
+  }
+}

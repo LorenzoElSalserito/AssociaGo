@@ -19,6 +19,16 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
 
     List<Transaction> findByAssociationIdAndDateBetween(Long associationId, LocalDate startDate, LocalDate endDate);
     
-    @Query("SELECT SUM(t.amount) FROM Transaction t WHERE t.type = :type AND t.date BETWEEN :startDate AND :endDate")
-    BigDecimal sumByTypeAndDateRange(@Param("type") TransactionType type, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+    // Totals are always per association (S-05). SQLite sums DECIMAL as floating point (S-12),
+    // so callers get the value rounded to cents through sumAmount().
+    @Query("SELECT SUM(t.amount) FROM Transaction t WHERE t.associationId = :associationId AND t.type = :type"
+            + " AND t.date BETWEEN :startDate AND :endDate")
+    BigDecimal sumRaw(@Param("associationId") Long associationId, @Param("type") TransactionType type,
+                      @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+
+    /** Sum of one association's amounts of a type in a date range, in cents, never null. */
+    default BigDecimal sumAmount(Long associationId, TransactionType type, LocalDate startDate, LocalDate endDate) {
+        BigDecimal sum = sumRaw(associationId, type, startDate, endDate);
+        return (sum == null ? BigDecimal.ZERO : sum).setScale(2, java.math.RoundingMode.HALF_UP);
+    }
 }
