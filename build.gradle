@@ -75,7 +75,7 @@ dependencies {
     // Whitelist sanitisation of user-written HTML (communications, certificate templates; TRD-SEC-046)
     implementation 'org.jsoup:jsoup:1.18.3'
     // XLSX template and import of members (ADR-015, data transfer)
-    implementation 'org.dhatim:fastexcel:0.18.4'
+    implementation 'org.dhatim:fastexcel:0.20.4'
     implementation 'org.dhatim:fastexcel-reader:0.18.4'
 
     // QR Code generation (ZXing)
