@@ -91,7 +91,7 @@ jobs:
         run: xvfb-run -a npm run test:e2e:features
       - name: Upload E2E results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-results
           path: desktop/test-results/
@@ -159,7 +159,7 @@ jobs:
         run: ASSOCIAGO_E2E_DB_CONFIG=$RUNNER_TEMP/associago_e2e_features.json xvfb-run -a node test/features-e2e.cjs
       - name: Upload MariaDB E2E results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-mariadb-results
           path: desktop/test-results/
