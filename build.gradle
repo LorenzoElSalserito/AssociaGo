@@ -80,7 +80,7 @@ dependencies {
 
     // QR Code generation (ZXing)
     implementation 'com.google.zxing:core:3.5.3'
-    implementation 'com.google.zxing:javase:3.5.3'
+    implementation 'com.google.zxing:javase:3.5.4'
 
     // API Documentation
     // Interactive API documentation for developers only (bootRun): not in the installed app (owner decision 2026-12-17).
