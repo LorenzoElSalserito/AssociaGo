@@ -640,3 +640,20 @@ test('the only dmg is for Apple silicon, the processor its bundled Java is built
   assert.match(build.dmg.title, /\$\{arch\}/)
   assert.match(build.dmg.artifactName, /\$\{arch\}/)
 })
+
+test('macOS installs AssociaGo.app, the name in the instructions and the one LibrePM looks for', () => {
+  const { AppInfo } = createRequire(import.meta.url)('app-builder-lib/out/appInfo')
+  const metadata = JSON.parse(fs.readFileSync(path.join(desktopDir, 'package.json'), 'utf8'))
+  const appName = (options) =>
+    new AppInfo({ metadata, config: metadata.build, buildVersion: undefined }, null, options).productFilename
+  assert.equal(`${appName(metadata.build.mac)}.app`, 'AssociaGo.app')
+  assert.equal(appName(metadata.build.linux), 'associago-desktop')
+  const docs = path.join(desktopDir, 'src/renderer/public/docs')
+  const texts = [
+    path.join(desktopDir, '..', 'README.md'),
+    ...fs.readdirSync(docs, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => path.join(docs, d.name, '01_intro.md'))
+  ]
+  for (const file of texts) {
+    assert.match(fs.readFileSync(file, 'utf8'), /xattr -cr \/Applications\/AssociaGo\.app/, file)
+  }
+})

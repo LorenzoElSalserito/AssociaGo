@@ -150,6 +150,7 @@
     ],
     "afterAllArtifactBuild": "scripts/after-all-artifact-build.js",
     "mac": {
+      "executableName": "AssociaGo",
       "category": "public.app-category.productivity",
       "icon": "build/icon.icns",
       "target": [
