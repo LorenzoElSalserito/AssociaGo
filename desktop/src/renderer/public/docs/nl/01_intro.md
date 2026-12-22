@@ -109,7 +109,7 @@ Download AssociaGo alleen van de officiële releasepagina van het project. Voorl
 3. Kies **Toch uitvoeren**.
 
 ### macOS
-1. Download het `.dmg`-bestand voor jouw Mac (`arm64` voor Macs met Apple silicon, `x64` voor Intel-Macs), open het en sleep AssociaGo naar de map **Apps**.
+1. Download het `.dmg`-bestand (`arm64`, voor Macs met Apple silicon, M1 of nieuwer; Intel-Macs worden niet ondersteund), open het en sleep AssociaGo naar de map **Apps**.
 2. Open AssociaGo. Als macOS meldt dat de ontwikkelaar niet kan worden geverifieerd, kies je **Gereed** (of **OK**).
 3. Open **Systeeminstellingen › Privacy en beveiliging**, scrol naar het bericht over AssociaGo, kies **Open toch** en bevestig met het wachtwoord van je Mac.
 

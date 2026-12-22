@@ -109,7 +109,7 @@ Laden Sie AssociaGo nur von der offiziellen Release-Seite des Projekts herunter.
 3. Wählen Sie **Trotzdem ausführen**.
 
 ### macOS
-1. Laden Sie die passende `.dmg`-Datei für Ihren Mac herunter (`arm64` für Macs mit Apple-Chip, `x64` für Intel-Macs), öffnen Sie sie und ziehen Sie AssociaGo in den Ordner **Programme**.
+1. Laden Sie die `.dmg`-Datei herunter (`arm64`, für Macs mit Apple-Chip ab M1; Intel-Macs werden nicht unterstützt), öffnen Sie sie und ziehen Sie AssociaGo in den Ordner **Programme**.
 2. Öffnen Sie AssociaGo. Wenn macOS meldet, dass der Entwickler nicht überprüft werden kann, wählen Sie **Fertig** (oder **OK**).
 3. Öffnen Sie **Systemeinstellungen › Datenschutz & Sicherheit**, scrollen Sie zur Meldung über AssociaGo, wählen Sie **Dennoch öffnen** und bestätigen Sie mit dem Passwort Ihres Mac.
 

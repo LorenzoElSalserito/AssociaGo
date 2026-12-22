@@ -109,7 +109,7 @@ Download AssociaGo only from the project's official releases page. For now the W
 3. Select **Run anyway**.
 
 ### macOS
-1. Download the `.dmg` file for your Mac (`arm64` for Macs with Apple silicon, `x64` for Intel Macs), open it and drag AssociaGo into the **Applications** folder.
+1. Download the `.dmg` file (`arm64`, for Macs with Apple silicon, M1 or later; Intel Macs are not supported), open it and drag AssociaGo into the **Applications** folder.
 2. Open AssociaGo. If macOS says it cannot verify the developer, select **Done** (or **OK**).
 3. Open **System Settings › Privacy & Security**, scroll to the message about AssociaGo, select **Open Anyway** and confirm with your Mac password.
 

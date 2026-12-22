@@ -1,16 +1,19 @@
+# Routine version updates are off (limit 0): libraries are updated in tested groups before a release.
+# The limit does not apply to Dependabot security updates, which have their own switch in the repository settings.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /desktop
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
   - package-ecosystem: gradle
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 0

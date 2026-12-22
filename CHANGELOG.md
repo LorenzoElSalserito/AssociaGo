@@ -27,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Changed: The installed app takes about 75 MB less disk space: libraries already compiled into the interface are no longer copied a second time. Their licenses are now collected in `licenses/THIRD_PARTY_NOTICES.txt` in the installation folder.
 - Added: The Linux packages built online now include the `.rpm` package, alongside the AppImage and `.deb`.
 - Changed: PDFs now use Outfit, the same font as the app, embedded in the file, so names and texts keep all their letters, such as the Polish Ł or the Czech ř, instead of losing their accents. Greek and Cyrillic letters, which Outfit does not have, use the embedded Noto Sans. Characters neither font can draw, such as Chinese or Japanese, still appear as "?".
+- Removed: The macOS package is for Macs with Apple silicon (M1 or later) only. The separate package for Intel Macs is no longer provided, because the Java runtime inside it does not run on Intel processors.
 
 ## [0.2.14] - 2026-12-12
 

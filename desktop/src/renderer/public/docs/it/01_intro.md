@@ -109,7 +109,7 @@ Scarica AssociaGo solo dalla pagina ufficiale dei rilasci del progetto. Per ora 
 3. Premi **Esegui comunque**.
 
 ### macOS
-1. Scarica il file `.dmg` adatto al tuo Mac (`arm64` per i Mac con chip Apple, `x64` per i Mac Intel), aprilo e trascina AssociaGo nella cartella **Applicazioni**.
+1. Scarica il file `.dmg` (`arm64`, per i Mac con chip Apple, da M1 in poi; i Mac Intel non sono supportati), aprilo e trascina AssociaGo nella cartella **Applicazioni**.
 2. Apri AssociaGo. Se macOS avvisa che non può verificare lo sviluppatore, premi **Fine** (o **OK**).
 3. Apri **Impostazioni di Sistema › Privacy e sicurezza**, scorri fino al messaggio su AssociaGo e premi **Apri comunque**, poi conferma con la password del Mac.
 

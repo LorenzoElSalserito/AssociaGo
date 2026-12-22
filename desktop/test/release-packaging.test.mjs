@@ -631,3 +631,12 @@ test('after-build turns the deb into an rpm with the exact owner command', () =>
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('the only dmg is for Apple silicon, the processor its bundled Java is built for', () => {
+  // The Java runtime is made for the machine that builds the package, so a second architecture would
+  // ship a runtime that cannot start. Dmgs sharing a volume name also unmount each other while building.
+  const { build } = JSON.parse(fs.readFileSync(path.join(desktopDir, 'package.json'), 'utf8'))
+  assert.deepEqual(build.mac.target, [{ target: 'dmg', arch: ['arm64'] }])
+  assert.match(build.dmg.title, /\$\{arch\}/)
+  assert.match(build.dmg.artifactName, /\$\{arch\}/)
+})

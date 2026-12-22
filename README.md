@@ -11,7 +11,7 @@ Download AssociaGo from the [releases page](https://github.com/LorenzoElSalserit
 The Windows and macOS packages are not digitally signed yet, so the first time you open them the operating system shows a warning about an unknown publisher:
 
 - **Windows**: in **Windows protected your PC**, select **More info**, then **Run anyway**.
-- **macOS**: download the `.dmg` for your Mac (`arm64` for Apple silicon, `x64` for Intel), then drag AssociaGo into **Applications** and open it. When macOS says it cannot verify the developer, close the message, open **System Settings › Privacy & Security**, select **Open Anyway** next to the message about AssociaGo and confirm with your password. If macOS says instead that the app is damaged and can't be opened, run `xattr -cr /Applications/AssociaGo.app` in Terminal and open it again.
+- **macOS**: the `.dmg` (`arm64`) is for Macs with Apple silicon, M1 or later; Intel Macs are not supported. Drag AssociaGo into **Applications** and open it. When macOS says it cannot verify the developer, close the message, open **System Settings › Privacy & Security**, select **Open Anyway** next to the message about AssociaGo and confirm with your password. If macOS says instead that the app is damaged and can't be opened, run `xattr -cr /Applications/AssociaGo.app` in Terminal and open it again.
 - **Linux**: make the AppImage executable (`chmod +x associago_v*.AppImage`), or install the package with `sudo apt install ./associago_v*.deb` or `sudo dnf install ./associago-desktop-*.x86_64.rpm`.
 
 You only need to do this once. To update, install the new version over the existing one: your data and settings are kept. The user manual inside the app describes these steps in every supported language.

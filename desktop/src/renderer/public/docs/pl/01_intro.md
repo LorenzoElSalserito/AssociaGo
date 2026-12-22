@@ -109,7 +109,7 @@ Pobieraj AssociaGo wyłącznie z oficjalnej strony wydań projektu. Na razie pak
 3. Wybierz **Uruchom mimo to**.
 
 ### macOS
-1. Pobierz plik `.dmg` odpowiedni dla Twojego Maca (`arm64` dla Maców z układem Apple, `x64` dla Maców z procesorem Intel), otwórz go i przeciągnij AssociaGo do folderu **Aplikacje**.
+1. Pobierz plik `.dmg` (`arm64`, dla Maców z układem Apple, M1 lub nowszym; Maci z procesorem Intel nie są obsługiwane), otwórz go i przeciągnij AssociaGo do folderu **Aplikacje**.
 2. Otwórz AssociaGo. Jeśli macOS informuje, że nie może zweryfikować dewelopera, wybierz **Gotowe** (lub **OK**).
 3. Otwórz **Ustawienia systemowe › Prywatność i ochrona**, przewiń do komunikatu o AssociaGo, wybierz **Otwórz mimo to** i potwierdź hasłem do Maca.
 

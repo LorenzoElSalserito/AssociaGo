@@ -109,7 +109,7 @@ Transfira o AssociaGo apenas a partir da página oficial de versões do projeto.
 3. Selecione **Executar mesmo assim**.
 
 ### macOS
-1. Transfira o ficheiro `.dmg` para o seu Mac (`arm64` para Macs com Apple silicon, `x64` para Macs Intel), abra-o e arraste o AssociaGo para a pasta **Aplicações**.
+1. Transfira o ficheiro `.dmg` (`arm64`, para Macs com Apple silicon, M1 ou posterior; os Macs Intel não são suportados), abra-o e arraste o AssociaGo para a pasta **Aplicações**.
 2. Abra o AssociaGo. Se o macOS indicar que não consegue verificar o programador, selecione **Concluído** (ou **OK**).
 3. Abra **Definições do Sistema › Privacidade e segurança**, desloque-se até à mensagem sobre o AssociaGo, selecione **Abrir mesmo assim** e confirme com a palavra-passe do seu Mac.
 

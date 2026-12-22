@@ -156,7 +156,6 @@
         {
           "target": "dmg",
           "arch": [
-            "x64",
             "arm64"
           ]
         }
@@ -183,7 +182,7 @@
         "width": 540,
         "height": 380
       },
-      "title": "AssociaGo ${version}",
+      "title": "AssociaGo ${version}${arch}",
       "artifactName": "associago_v${version}-${arch}.${ext}"
     },
     "win": {
