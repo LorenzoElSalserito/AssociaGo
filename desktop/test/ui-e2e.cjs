@@ -791,7 +791,8 @@ async function main() {
   await check('Spazio stretto: ricerca flessibile e tabelle a schede, senza scroll orizzontale', async () => {
     const win = size => app.evaluate(({BrowserWindow}, value) => BrowserWindow.getAllWindows()[0].setSize(...value), size);
     const zoom = factor => app.evaluate(({BrowserWindow}, value) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(value), factor);
-    const noOverflow = () => page.locator('.jl-content').evaluate(el => el.scrollWidth <= el.clientWidth + 2);
+    // The page actions move into their menu just after a resize: wait for the settled layout. One that stays too wide still fails.
+    const noOverflow = message => expect.poll(() => page.locator('.jl-content').evaluate(el => el.scrollWidth <= el.clientWidth + 2), { message }).toBe(true);
     await win([1280, 720]); await nav('members');
     const table = page.locator('.jl-content .ag-data-table--stack').first();
     const firstCell = table.locator('tbody tr').first().locator('td[data-label]').first();
@@ -812,8 +813,8 @@ async function main() {
       await expect.poll(() => table.evaluate(el => getComputedStyle(el.querySelector('tbody tr')).display)).toBe('block');
       assert.equal(await labelShown(), await firstCell.getAttribute('data-label'), 'each value shows its column name');
       await expect(table.locator('thead th[aria-sort] .ag-sort').first()).toBeVisible();
-      assert.ok(await noOverflow(), `no horizontal scroll, ${theme}, 800 px at 200%`);
-      for (const id of ['activities', 'events', 'inventory', 'volunteers', 'assemblies']) { await nav(id); assert.ok(await noOverflow(), `${id}: no horizontal scroll`); }
+      await noOverflow(`no horizontal scroll, ${theme}, 800 px at 200%`);
+      for (const id of ['activities', 'events', 'inventory', 'volunteers', 'assemblies']) { await nav(id); await noOverflow(`${id}: no horizontal scroll`); }
       await nav('members');
       assert.ok(await table.evaluate(el => { const box = el.closest('.table-responsive') || el; return box.scrollWidth <= box.clientWidth + 1; }), 'the cards fit their space: no sideways scroll inside the table');
       // Playwright's screenshots crop a zoomed Electron page: Electron captures the whole window instead.
