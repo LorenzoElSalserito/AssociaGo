@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { notify } from '../feedback';
 import RequiredLegend from './RequiredLegend';
 import ErrorSummary from './ErrorSummary';
+import { useUnsavedForm } from '../utils/unsavedForms';
 
 const PaymentMethodForm = ({ associationId, method, onSuccess, onCancel }) => {
   const { t } = useTranslation();
@@ -22,6 +23,8 @@ const PaymentMethodForm = ({ associationId, method, onSuccess, onCancel }) => {
   });
 
   const hasCommission = watch('hasCommission');
+
+  const { onInput } = useUnsavedForm();
 
   const onSubmit = async (data) => {
     try {
@@ -45,7 +48,7 @@ const PaymentMethodForm = ({ associationId, method, onSuccess, onCancel }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="p-2">
+    <form onSubmit={handleSubmit(onSubmit)} onInput={onInput} className="p-2">
       <RequiredLegend />
       <ErrorSummary errors={errors} submitCount={submitCount} />
       <div className="mb-3">
@@ -114,7 +117,7 @@ const PaymentMethodForm = ({ associationId, method, onSuccess, onCancel }) => {
       )}
 
       <div className="d-flex justify-content-end gap-2 mt-4">
-        <button type="button" onClick={onCancel} className="btn btn-secondary">
+        <button type="button" onClick={onCancel} className="btn btn-outline-secondary">
           {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">

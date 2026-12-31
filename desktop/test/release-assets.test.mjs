@@ -15,7 +15,7 @@ const desktopDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 test('only the packages of the version are summed', () => {
   assert.ok(isPackageOf('associago_v1.2.3.AppImage', '1.2.3'));
   assert.ok(isPackageOf('associago_v1.2.3-arm64.dmg', '1.2.3'));
-  assert.ok(isPackageOf('associago-desktop-1.2.3-2.x86_64.rpm', '1.2.3'));
+  assert.ok(isPackageOf('associago_v1.2.3.rpm', '1.2.3'));
   assert.ok(!isPackageOf('associago_v1.2.30.deb', '1.2.3'), 'another version');
   assert.ok(!isPackageOf('associago_v1.2.3.exe.blockmap', '1.2.3'), 'not a package');
   assert.ok(!isPackageOf('associago_v1.2.3.snap', '1.2.3'), 'not a published format');
@@ -50,13 +50,13 @@ test('SHA256SUMS can be checked by sha256sum and covers packages and SBOMs', () 
   try {
     fs.writeFileSync(path.join(dir, 'associago_v9.9.9.AppImage'), 'appimage');
     fs.writeFileSync(path.join(dir, 'associago_v9.9.9.deb'), 'deb');
-    fs.writeFileSync(path.join(dir, 'associago-desktop-9.9.9-2.x86_64.rpm'), 'rpm');
+    fs.writeFileSync(path.join(dir, 'associago_v9.9.9.rpm'), 'rpm');
     fs.writeFileSync(path.join(dir, 'associago_v9.9.8.deb'), 'older');
     const backendBom = path.join(dir, 'bom.json');
     fs.writeFileSync(backendBom, '{"bomFormat":"CycloneDX"}');
     const lines = writeReleaseAssets({ desktopDir, dir, version: '9.9.9', backendBom });
     const files = lines.map((line) => line.split('  ')[1]);
-    assert.deepEqual(files, ['associago-desktop-9.9.9-2.x86_64.rpm', 'associago_v9.9.9-backend.cdx.json', 'associago_v9.9.9-npm.cdx.json', 'associago_v9.9.9.AppImage', 'associago_v9.9.9.deb']);
+    assert.deepEqual(files, ['associago_v9.9.9-backend.cdx.json', 'associago_v9.9.9-npm.cdx.json', 'associago_v9.9.9.AppImage', 'associago_v9.9.9.deb', 'associago_v9.9.9.rpm']);
     const output = execFileSync('sha256sum', ['-c', 'SHA256SUMS-9.9.9.txt'], { cwd: dir, encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' } });
     assert.equal((output.match(/: OK$/gm) || []).length, 5);
     fs.writeFileSync(path.join(dir, 'associago_v9.9.9.deb'), 'tampered');

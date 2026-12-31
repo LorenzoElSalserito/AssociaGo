@@ -3,6 +3,7 @@ import { Bell, CalendarDays, Contact, Info } from 'lucide-react';
 import { Overlay, Popover, Button } from 'react-bootstrap';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
+import { notify } from '../feedback';
 
 const POLL_MS = 30000;
 const DESTINATIONS = {
@@ -92,6 +93,7 @@ export default function NotificationBell({ associationId, shell }) {
             setUnreadCount(0);
         } catch (error) {
             console.error('Failed to mark all as read', error);
+            notify.error(error);
         }
     };
 

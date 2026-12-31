@@ -1,6 +1,6 @@
 # 10. Instellingen en database
 
-**Instellingen** open je via de zijbalk of via het profielmenu rechtsboven. Er zijn negen tabbladen: **Verenigingsprofiel**, **Financiën**, **Algemeen**, **Verenigingsgegevens**, **Handtekeningen**, **Database**, **Auditlogboek**, **Gebruikers** en **Mijn account**. Tabbladen die je rol niet mag gebruiken, worden niet getoond (zie 10.7).
+**Instellingen** open je via de zijbalk of via het profielmenu rechtsboven. De tabbladen zijn: **Verenigingsprofiel**, **Financiën**, **Algemeen**, **Verenigingsgegevens**, **Handtekeningen**, **Database**, **Suite**, **AI-assistenten**, **Auditlogboek**, **Gebruikers** en **Mijn account**. Tabbladen die je rol niet mag gebruiken, worden niet getoond (zie 10.7).
 
 ## 10.1 Verenigingsprofiel
 
@@ -92,8 +92,8 @@ De eerste kopie komt ongeveer tien minuten na het starten, daarna met de gekozen
 ### Externe kopie
 
 Ook in **Instellingen › Algemeen** stuurt het paneel **Externe kopie** een kopie van back-ups en geëxporteerde documenten buiten de computer. Kies bij **Waarheen kopiëren**:
-- **WebDAV-server (Nextcloud, ownCloud, NAS, pCloud, Koofr…)**: uw eigen server of een dienst die WebDAV spreekt. Kies de uwe bij **Dienst** en vul het **WebDAV-adres** aan, daarna **Gebruikersnaam** en **App-wachtwoord** (liefst een wachtwoord dat in de serverinstellingen voor de app is aangemaakt). Het adres moet beginnen met `https://`; `http://` is alleen toegestaan op deze computer of het lokale netwerk. Gebruikt de server een zelfgemaakt certificaat, dan toont **Verbinding testen** de vingerafdruk: vergelijk die met die op de server en vink **Ik vertrouw dit certificaat** aan.
-- **Gesynchroniseerde cloudmap (Google Drive, OneDrive, Dropbox, iCloud Drive…)**: kies de map die de app van uw cloud synchroniseert, uit de mappen die op de computer zijn gevonden of met **Bladeren…**. AssociaGo schrijft alleen bestanden naar de schijf: de cloud-app uploadt ze, zonder wachtwoord of toegang voor AssociaGo.
+- **WebDAV-server (Nextcloud, ownCloud, NAS, pCloud, Koofr…)**: je eigen server of een dienst die WebDAV spreekt. Kies die van jou bij **Dienst** en vul het **WebDAV-adres** aan, daarna **Gebruikersnaam** en **App-wachtwoord** (liefst een wachtwoord dat in de serverinstellingen voor de app is aangemaakt). Het adres moet beginnen met `https://`; `http://` is alleen toegestaan op deze computer of het lokale netwerk. Gebruikt de server een zelfgemaakt certificaat, dan toont **Verbinding testen** de vingerafdruk: vergelijk die met die op de server en vink **Ik vertrouw dit certificaat** aan.
+- **Gesynchroniseerde cloudmap (Google Drive, OneDrive, Dropbox, iCloud Drive…)**: kies de map die de app van je cloud synchroniseert, uit de mappen die op de computer zijn gevonden of met **Bladeren…**. AssociaGo schrijft alleen bestanden naar de schijf: de cloud-app uploadt ze, zonder wachtwoord of toegang voor AssociaGo.
 
 In **Doelmap** (meestal `Suite`) gebruikt AssociaGo alleen `Suite/AssociaGo`: back-ups gaan naar `backups`, documenten naar een map per vereniging en jaar. Kies **Back-ups kopiëren** en **Geëxporteerde documenten kopiëren**, druk op **Verbinding testen** en daarna op **Opslaan en inschakelen**.
 
@@ -171,3 +171,25 @@ Staat LibrePM op een andere computer in hetzelfde netwerk, dan zet een beheerder
 Om te koppelen toon je de code zoals altijd: het kader toont ook het adres en de **vingerafdruk** van het certificaat van deze computer, om in LibrePM in te typen en te vergelijken. Wil je hier juist de code van LibrePM typen, vul dan het https-adres in dat LibrePM toont, druk op **Vingerafdruk lezen** en vergelijk hem groep voor groep met die in LibrePM: wijkt ook maar één teken af, koppel dan niet. Vanaf dan vertrouwt elke app alleen het vergeleken certificaat. Verandert het certificaat van de andere app, dan meldt het kader dat en wordt er niets uitgewisseld totdat je ontkoppelt en opnieuw koppelt.
 
 Het certificaat is vijf jaar geldig; een maand voor het verloopt waarschuwt het kader. **Nieuw certificaat** vervangt het en beëindigt de koppelingen in het lokale netwerk die met het oude zijn gemaakt; die maak je daarna opnieuw. Aan- en uitzetten en elk nieuw certificaat verschijnen in het **Auditlogboek**.
+
+## 10.9 AI-assistenten
+
+Een AI-assistent op deze computer (Claude Code, Claude Desktop, Codex, Gemini CLI of een andere die MCP gebruikt) kan de gegevens van de vereniging lezen en concepten voorbereiden. De functie staat **uit** tot een beheerder haar aanzet, en AssociaGo start nooit zelf een assistent.
+
+> Wat een assistent leest, gaat naar het bedrijf dat hem beheert. Ga voor het aanzetten na of de vereniging akkoord is.
+
+### De functie aanzetten
+Een beheerder opent **Instellingen › AI-assistenten** en zet **AI-assistenten toestaan in deze vereniging** aan. De schakelaar **Ook namen, contactgegevens en vrije teksten toestaan** staat los: zonder die schakelaar ziet een assistent datums, plaatsen, statussen, totalen en het aantal leden, maar geen personen. Uitzetten geldt meteen voor iedereen en trekt ook de toestemming voor gegevens over personen in.
+
+Fiscale nummers, medische verklaringen, verzoeken over persoonsgegevens, afzonderlijke boekingen, stemmen en aanwezigheid verlaten AssociaGo nooit, wat je ook kiest.
+
+### Een assistent koppelen
+Elke gebruiker maakt eigen koppelingen:
+1. Klik op **Nieuwe koppeling** en kies de assistent.
+2. Kies wat hij **Mag lezen** en wat hij **Mag aanmaken**. Je ziet alleen wat je rol toestaat.
+3. Kies de **Duur** (7, 30, 90 of 365 dagen) en klik op **Koppeling maken**.
+4. Klik op **Kopiëren** en plak de tekst op de aangegeven plaats. Hij bevat de sleutel, die niet opnieuw wordt getoond: raak je hem kwijt, trek de koppeling dan in en maak een andere.
+
+De assistent werkt zolang AssociaGo open is. Evenementen en berichten die hij aanmaakt zijn altijd **concepten**: controleer ze zelf en bevestig of verstuur ze daarna. Een termijn die een assistent aanmaakt is een gewone open termijn.
+
+**Intrekken** sluit een koppeling meteen. Ook een nieuw wachtwoord sluit ze allemaal; verandert je rol, dan gelden de vervallen rechten niet meer. Elke lezing, aanmaak of geweigerde aanvraag staat in het **Auditlogboek**, gebied **AI-assistenten**, met de naam van de koppeling.

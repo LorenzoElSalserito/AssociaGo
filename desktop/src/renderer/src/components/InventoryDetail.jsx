@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Badge, Nav, Spinner } from 'react-bootstrap';
+import { Card, Button, Badge, Nav, Spinner } from 'react-bootstrap';
+import Table from './common/Table';
 import { ArrowLeft, Plus, Edit, Trash2, RefreshCw, History } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import { confirmAction, notify } from '../feedback';
 
 import StatusChip from './StatusChip';
+import { LoadErrorState } from './ListStates';
 // The same labels as the condition options of the inventory form.
 const CONDITION_KEYS = { NEW: 'inventory.new', GOOD: 'inventory.good', FAIR: 'inventory.fair', POOR: 'inventory.poor', BROKEN: 'inventory.broken' };
 
@@ -14,6 +16,7 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
     const [item, setItem] = useState(null);
     const [loans, setLoans] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [activeTab, setActiveTab] = useState('loans');
 
     useEffect(() => {
@@ -22,6 +25,7 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
 
     const loadData = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const [i, l] = await Promise.all([
                 associago.inventory.getById(itemId),
@@ -31,6 +35,7 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
             setLoans(l);
         } catch (error) {
             console.error("Error loading inventory details:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -47,23 +52,24 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
     };
 
     if (loading) return <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>;
+    if (failed) return <LoadErrorState onRetry={loadData} />;
     if (!item) return <div className="text-center p-5 text-muted">{t('inventory.itemNotFound')}</div>;
 
     return (
         <div className="fade-in">
-            <div className="d-flex align-items-center mb-4">
-                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 me-3 text-dark" onClick={onBack}>
+            <div className="ag-detail-heading">
+                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 text-dark" onClick={onBack}>
                     <ArrowLeft aria-hidden="true" size={24} />
                 </Button>
-                <div>
+                <div className="ag-detail-title">
                     <h2 className="fw-bold text-dark mb-0">{item.name}</h2>
                     <div className="text-muted small">
                         <Badge bg="secondary" className="me-2">{item.category}</Badge>
                         {item.location}
                     </div>
                 </div>
-                <div className="ms-auto">
-                    <Button variant="outline-primary" className="me-2" onClick={() => shell.openModal('inventory-form', { associationId: item.associationId, itemId: item.id, onSuccess: loadData })}>
+                <div className="ag-detail-actions">
+                    <Button variant="outline-primary" onClick={() => shell.openModal('inventory-form', { associationId: item.associationId, itemId: item.id, onSuccess: loadData })}>
                         <Edit size={18} className="me-2" /> {t('common.edit')}
                     </Button>
                 </div>
@@ -73,23 +79,23 @@ const InventoryDetail = ({ itemId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('inventory.quantity')}</h6>
-                            <h3 className="fw-bold mb-0">{item.quantity}</h3>
+                            <p className="text-muted small fw-semibold mb-2">{t('inventory.quantity')}</p>
+                            <p className="ag-kpi-value fw-bold mb-0">{item.quantity}</p>
                         </Card.Body>
                     </Card>
                 </div>
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('inventory.condition')}</h6>
-                            <h3 className="fw-bold mb-0 text-primary">{CONDITION_KEYS[item.condition] ? t(CONDITION_KEYS[item.condition]) : item.condition}</h3>
+                            <p className="text-muted small fw-semibold mb-2">{t('inventory.condition')}</p>
+                            <p className="ag-kpi-value fw-bold mb-0 text-primary">{CONDITION_KEYS[item.condition] ? t(CONDITION_KEYS[item.condition]) : item.condition}</p>
                         </Card.Body>
                     </Card>
                 </div>
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('common.status')}</h6>
+                            <p className="text-muted small fw-semibold mb-2">{t('common.status')}</p>
                             <StatusChip domain="item" value={item.status}>{t(`statusCode.${item.status}`, { defaultValue: item.status })}</StatusChip>
                         </Card.Body>
                     </Card>

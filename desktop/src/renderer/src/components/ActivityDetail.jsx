@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Badge, Nav, Spinner, Dropdown } from 'react-bootstrap';
+import { Card, Button, Badge, Nav, Spinner, Dropdown } from 'react-bootstrap';
+import Table from './common/Table';
 import { ArrowLeft, Plus, Trash2, Edit, Euro, Users, Clock, User, Download, Award, Upload, Ticket, FileSpreadsheet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -11,10 +12,12 @@ import { saveBlob } from '../utils/download';
 import { formatMoney } from '../utils/format';
 
 import StatusChip from './StatusChip';
+import { LoadErrorState } from './ListStates';
 const ActivityDetail = ({ activityId, shell, onBack }) => {
     const { t, i18n } = useTranslation();
     const [details, setDetails] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [activeTab, setActiveTab] = useState('participants');
 
     // Sub-resources data
@@ -30,6 +33,7 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
 
     const loadData = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const [d, p, c, i, s, templates] = await Promise.all([
                 associago.activities.getDetails(activityId),
@@ -47,6 +51,7 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
             setCertificateTemplates(templates || []);
         } catch (error) {
             console.error("Error loading activity details:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -92,24 +97,25 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
     };
 
     if (loading) return <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>;
+    if (failed) return <LoadErrorState onRetry={loadData} />;
     if (!details) return <div className="text-center p-5 text-muted">{t('activities.activityNotFound')}</div>;
 
     const { activity } = details;
 
     return (
         <div className="fade-in">
-            <div className="d-flex align-items-center mb-4">
-                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 me-3 text-dark" onClick={onBack}>
+            <div className="ag-detail-heading">
+                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 text-dark" onClick={onBack}>
                     <ArrowLeft aria-hidden="true" size={24} />
                 </Button>
-                <div>
+                <div className="ag-detail-title">
                     <h2 className="fw-bold text-dark mb-0">{activity.name}</h2>
                     <div className="text-muted small">
                         <Badge bg="info" className="me-2">{translateActivityCategory(activity.category, t)}</Badge>
                         {new Date(activity.startDate).toLocaleDateString(i18n.language)} - {activity.endDate ? new Date(activity.endDate).toLocaleDateString(i18n.language) : t('activities.ongoing')}
                     </div>
                 </div>
-                <div className="ms-auto d-flex gap-2">
+                <div className="ag-detail-actions">
                     <Button variant="outline-secondary" onClick={() => shell.navigate('coupons', { activityId: activity.id, name: activity.name })}>
                         <Ticket size={18} className="me-2" aria-hidden="true" /> {t('couponList.applicableLink')}
                     </Button>
@@ -129,7 +135,7 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('common.participants')}</p>
+                            <p className="text-muted small fw-semibold mb-2">{t('common.participants')}</p>
                             <p className="ag-kpi-value fw-bold mb-0">{details.activeParticipants} <span className="text-muted fs-6">/ {activity.maxParticipants || '∞'}</span></p>
                         </Card.Body>
                     </Card>
@@ -137,7 +143,7 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('common.revenue')}</p>
+                            <p className="text-muted small fw-semibold mb-2">{t('common.revenue')}</p>
                             <p className="ag-kpi-value fw-bold text-success mb-0">{formatMoney(details.totalRevenue, i18n.language)}</p>
                         </Card.Body>
                     </Card>
@@ -145,7 +151,7 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('activities.costs')}</p>
+                            <p className="text-muted small fw-semibold mb-2">{t('activities.costs')}</p>
                             <p className="ag-kpi-value fw-bold text-danger mb-0">{formatMoney(details.totalCosts, i18n.language)}</p>
                         </Card.Body>
                     </Card>
@@ -153,7 +159,7 @@ const ActivityDetail = ({ activityId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('activities.netProfit')}</p>
+                            <p className="text-muted small fw-semibold mb-2">{t('activities.netProfit')}</p>
                             <p className={`ag-kpi-value fw-bold mb-0 ${details.netProfit >= 0 ? 'text-primary' : 'text-danger'}`}>
                                 {formatMoney(details.netProfit, i18n.language)}
                             </p>

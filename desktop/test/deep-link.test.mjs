@@ -26,7 +26,7 @@ test('query strings and fragments are never honoured', () => {
 });
 
 test('the link is found among the start arguments', () => {
-  assert.equal(findDeepLink(['/opt/AssociaGo/associago-desktop', '--no-sandbox', 'associago://open/event/7']), 'associago://open/event/7');
+  assert.equal(findDeepLink(['/opt/AssociaGo/associago', '--no-sandbox', 'associago://open/event/7']), 'associago://open/event/7');
   assert.equal(findDeepLink(['app', 'ASSOCIAGO://open']), 'ASSOCIAGO://open');
   assert.equal(findDeepLink(['app', '--flag']), null);
   assert.equal(findDeepLink(undefined), null);

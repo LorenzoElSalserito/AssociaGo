@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Badge, Nav, Spinner } from 'react-bootstrap';
+import { Card, Button, Badge, Nav, Spinner } from 'react-bootstrap';
+import Table from './common/Table';
 import { ArrowLeft, Plus, Trash2, Edit, Users, FileText, CheckSquare, Download, Vote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -10,6 +11,7 @@ import { confirmAction, notify } from '../feedback';
 import StatusChip from './StatusChip';
 import { statusLabel } from '../utils/status.js';
 import { saveBlob } from '../utils/download';
+import { LoadErrorState } from './ListStates';
 const VOTING_TYPE_LABELS = { SIMPLE: 'assemblies.simpleMajority', QUALIFIED: 'assemblies.qualifiedMajority', UNANIMITY: 'assemblies.unanimity', CONSULTATIVE: 'assemblies.consultative' };
 const PARTICIPATION_LABELS = { PRESENT: 'assemblies.present', PROXY: 'assemblies.proxy', ABSENT: 'assemblies.absent' };
 const ROLE_LABELS = { MEMBER: 'common.member', PRESIDENT: 'common.president', SECRETARY: 'common.secretary', SCRUTINEER: 'assemblies.scrutineer' };
@@ -18,6 +20,7 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
     const { t, i18n } = useTranslation();
     const [details, setDetails] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [activeTab, setActiveTab] = useState('participants');
     const [members, setMembers] = useState([]);
     const [voteMotion, setVoteMotion] = useState(null);
@@ -28,6 +31,7 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
 
     const loadData = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const [data, memberships] = await Promise.all([
                 associago.assemblies.getDetails(assemblyId),
@@ -37,6 +41,7 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
             setMembers(Array.isArray(memberships) ? memberships : []);
         } catch (error) {
             console.error("Error loading assembly details:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -64,6 +69,7 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
     };
 
     if (loading) return <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>;
+    if (failed) return <LoadErrorState onRetry={loadData} />;
     if (!details) return <div className="text-center p-5 text-muted">{t('assemblies.assemblyNotFound')}</div>;
 
     const { assembly, participants, motions, documents } = details;
@@ -80,17 +86,17 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
 
     return (
         <div className="fade-in">
-            <div className="d-flex align-items-center mb-4">
-                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 me-3 text-dark" onClick={onBack}>
+            <div className="ag-detail-heading">
+                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 text-dark" onClick={onBack}>
                     <ArrowLeft aria-hidden="true" size={24} />
                 </Button>
-                <div>
+                <div className="ag-detail-title">
                     <h2 className="fw-bold text-dark mb-0">{assembly.title}</h2>
                     <div className="text-muted small">
                         {new Date(assembly.date).toLocaleDateString(i18n.language)} - {assembly.location}
                     </div>
                 </div>
-                <div className="ms-auto d-flex gap-2">
+                <div className="ag-detail-actions">
                     <Button variant="outline-secondary" onClick={handleDownloadMinutes}>
                         <Download size={18} className="me-2" /> {t('assemblies.minutes')}
                     </Button>
@@ -104,7 +110,7 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('common.status')}</h6>
+                            <p className="text-muted small fw-semibold mb-2">{t('common.status')}</p>
                             <StatusChip domain="assembly" value={assembly.status}>{statusLabel('assembly', assembly.status, t)}</StatusChip>
                         </Card.Body>
                     </Card>
@@ -112,26 +118,26 @@ const AssemblyDetail = ({ assemblyId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('assemblies.present')}</h6>
-                            <h3 className="fw-bold mb-0">{details.presentParticipants}</h3>
+                            <p className="text-muted small fw-semibold mb-2">{t('assemblies.present')}</p>
+                            <p className="ag-kpi-value fw-bold mb-0">{details.presentParticipants}</p>
                         </Card.Body>
                     </Card>
                 </div>
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('assemblies.proxy')}</h6>
-                            <h3 className="fw-bold mb-0">{details.proxyParticipants}</h3>
+                            <p className="text-muted small fw-semibold mb-2">{t('assemblies.proxy')}</p>
+                            <p className="ag-kpi-value fw-bold mb-0">{details.proxyParticipants}</p>
                         </Card.Body>
                     </Card>
                 </div>
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('assemblies.quorum')}</h6>
-                            <h3 className={`fw-bold mb-0 ${details.quorumReached ? 'text-success' : 'text-danger'}`}>
+                            <p className="text-muted small fw-semibold mb-2">{t('assemblies.quorum')}</p>
+                            <p className={`ag-kpi-value fw-bold mb-0 ${details.quorumReached ? 'text-success' : 'text-danger'}`}>
                                 {details.quorumReached ? t('assemblies.reached') : t('assemblies.notReached')}
-                            </h3>
+                            </p>
                         </Card.Body>
                     </Card>
                 </div>

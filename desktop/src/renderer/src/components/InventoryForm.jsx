@@ -7,6 +7,7 @@ import ErrorSummary from './ErrorSummary';
 import FieldError from './FieldError';
 import { fieldErrorProps } from '../utils/fieldError';
 import useFormValidation from '../utils/useFormValidation';
+import useStoredRecord from '../utils/useStoredRecord';
 import { Info } from 'lucide-react';
 
 import DateField from './DateField';
@@ -45,31 +46,25 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
             .catch(() => setPeople([]));
     }, []);
 
-    useEffect(() => {
-        if (isEditMode) {
-            associago.inventory.getById(id)
-                .then(data => {
-                    setFormData({
-                        name: data.name || '',
-                        description: data.description || '',
-                        inventoryCode: data.inventoryCode || '',
-                        category: data.category || '',
-                        quantity: data.quantity ?? 1,
-                        location: data.location || '',
-                        acquisitionMethod: data.acquisitionMethod || 'PURCHASE',
-                        purchaseDate: data.purchaseDate || '',
-                        purchasePrice: data.purchasePrice ?? 0,
-                        currentValue: data.currentValue ?? '',
-                        depreciationYears: data.depreciationYears ?? '',
-                        condition: data.condition || 'NEW',
-                        status: data.status || 'AVAILABLE',
-                        assignedTo: data.assignedTo ?? '',
-                        notes: data.notes || ''
-                    });
-                })
-                .catch(err => console.error(err));
-        }
-    }, [id, isEditMode]);
+    const waiting = useStoredRecord(id, associago.inventory.getById, data => {
+        setFormData({
+            name: data.name || '',
+            description: data.description || '',
+            inventoryCode: data.inventoryCode || '',
+            category: data.category || '',
+            quantity: data.quantity ?? 1,
+            location: data.location || '',
+            acquisitionMethod: data.acquisitionMethod || 'PURCHASE',
+            purchaseDate: data.purchaseDate || '',
+            purchasePrice: data.purchasePrice ?? 0,
+            currentValue: data.currentValue ?? '',
+            depreciationYears: data.depreciationYears ?? '',
+            condition: data.condition || 'NEW',
+            status: data.status || 'AVAILABLE',
+            assignedTo: data.assignedTo ?? '',
+            notes: data.notes || ''
+        });
+    });
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -104,6 +99,7 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
         }
     };
 
+    if (waiting) return waiting;
     return (
         <form {...formProps} onSubmit={handleSubmit} className="p-2">
             <ErrorSummary errors={errors} submitCount={submitCount} />
@@ -321,7 +317,7 @@ const InventoryForm = ({ associationId, itemId, onSuccess, onCancel }) => {
                 <button
                     type="button"
                     onClick={onCancel || (() => navigate('/inventory'))}
-                    className="btn btn-secondary"
+                    className="btn btn-outline-secondary"
                 >
                     {t('common.cancel')}
                 </button>

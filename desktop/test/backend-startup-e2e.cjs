@@ -1,3 +1,4 @@
+require('./lib/virtual-display.cjs').moveToVirtualDisplay();
 const { _electron: electron, expect } = require('@playwright/test');
 const fs = require('node:fs');
 const os = require('node:os');

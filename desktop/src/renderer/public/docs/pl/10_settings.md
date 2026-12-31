@@ -1,6 +1,6 @@
 # 10. Ustawienia i baza danych
 
-**Ustawienia** otwierasz z paska bocznego albo z menu profilu w prawym górnym rogu. Jest dziewięć kart: **Profil stowarzyszenia**, **Finanse**, **Ogólne**, **Dane stowarzyszenia**, **Podpisy**, **Baza danych**, **Dziennik zmian**, **Użytkownicy** i **Moje konto**. Karty, z których twoja rola nie może korzystać, nie są wyświetlane (zob. 10.7).
+**Ustawienia** otwierasz z paska bocznego albo z menu profilu w prawym górnym rogu. Karty to: **Profil stowarzyszenia**, **Finanse**, **Ogólne**, **Dane stowarzyszenia**, **Podpisy**, **Baza danych**, **Pakiet**, **Asystenci AI**, **Dziennik zmian**, **Użytkownicy** i **Moje konto**. Karty, z których twoja rola nie może korzystać, nie są wyświetlane (zob. 10.7).
 
 ## 10.1 Profil stowarzyszenia
 
@@ -171,3 +171,25 @@ Jeśli LibrePM działa na innym komputerze w tej samej sieci, administrator wł�
 Aby powiązać aplikacje, pokaż kod jak zwykle: ramka pokazuje też adres i **odcisk** certyfikatu tego komputera, które wpisuje się i porównuje w LibrePM. Aby zamiast tego wpisać tutaj kod LibrePM, podaj adres https pokazany przez LibrePM, naciśnij **Odczytaj odcisk** i porównaj go grupa po grupie z tym, który pokazuje LibrePM: jeśli choć jeden znak się różni, nie wiąż aplikacji. Od tej chwili każda aplikacja ufa tylko porównanemu certyfikatowi. Jeśli certyfikat drugiej aplikacji się zmieni, ramka to zgłosi i nic nie będzie wymieniane, dopóki nie odłączysz i nie powiążesz aplikacji ponownie.
 
 Certyfikat jest ważny pięć lat, a na miesiąc przed wygaśnięciem ramka o tym przypomina. **Nowy certyfikat** zastępuje go i kończy powiązania w sieci lokalnej zawarte ze starym; potem tworzy się je ponownie. Włączenie, wyłączenie i każdy nowy certyfikat widać w **Dzienniku zmian**.
+
+## 10.9 Asystenci AI
+
+Asystent AI zainstalowany na tym komputerze (Claude Code, Claude Desktop, Codex, Gemini CLI lub inny, który używa MCP) może czytać dane stowarzyszenia i przygotowywać szkice. Funkcja jest **wyłączona**, dopóki administrator jej nie włączy, a AssociaGo nigdy nie uruchamia asystenta samodzielnie.
+
+> To, co czyta asystent, trafia do firmy, która go prowadzi. Przed włączeniem funkcji sprawdź, czy stowarzyszenie się zgadza.
+
+### Włączanie funkcji
+Administrator otwiera **Ustawienia › Asystenci AI** i włącza **Zezwól na asystentów AI w tym stowarzyszeniu**. Przełącznik **Zezwól także na nazwiska, dane kontaktowe i dowolne teksty** jest osobny: bez niego asystent widzi daty, miejsca, stany, sumy i liczbę członków, ale nie osoby. Wyłączenie działa od razu dla wszystkich i cofa też zgodę na dane osób.
+
+Numery podatkowe, zaświadczenia lekarskie, wnioski dotyczące danych osobowych, pojedyncze operacje, głosy i obecności nigdy nie opuszczają AssociaGo, niezależnie od wyboru.
+
+### Łączenie asystenta
+Każdy użytkownik tworzy własne połączenia:
+1. Kliknij **Nowe połączenie** i wybierz asystenta.
+2. Wybierz, co **Może czytać** i co **Może tworzyć**. Widać tylko pozycje dozwolone dla twojej roli.
+3. Wybierz **Czas trwania** (7, 30, 90 lub 365 dni) i kliknij **Utwórz połączenie**.
+4. Kliknij **Kopiuj** i wklej tekst we wskazanym miejscu. Zawiera klucz, którego nie będzie można ponownie zobaczyć: jeśli go zgubisz, unieważnij połączenie i utwórz inne.
+
+Asystent działa, gdy AssociaGo jest otwarte. Wydarzenia i wiadomości, które tworzy, są zawsze **szkicami**: sprawdź je, a potem potwierdź lub wyślij. Termin utworzony przez asystenta to zwykły otwarty termin.
+
+**Unieważnij** od razu zamyka połączenie. Zmiana hasła także zamyka wszystkie; jeśli zmieni się twoja rola, utracone uprawnienia przestają działać. Każdy odczyt, każde utworzenie i każda odrzucona prośba trafia do **Dziennika zmian**, obszar **Asystenci AI**, z nazwą połączenia.

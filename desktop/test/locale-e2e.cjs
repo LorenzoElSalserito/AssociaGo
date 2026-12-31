@@ -1,3 +1,4 @@
+require('./lib/virtual-display.cjs').moveToVirtualDisplay();
 // AUD-30, DESIGN_BRIEF §5.4: native date fields follow the language chosen in the app, not the
 // system locale, in all five languages. Main keeps the choice and starts Chromium with it from the
 // next start; the backend keeps the user's own environment.

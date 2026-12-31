@@ -1,5 +1,6 @@
 package com.associago.security;
 
+import com.associago.assistant.AssistantTokens;
 import com.associago.document.DocumentExportService;
 import com.associago.security.account.AccountSessions;
 import com.associago.shared.i18n.Messages;
@@ -50,6 +51,7 @@ public class SecurityConfig {
             ApiTokenService apiTokenService,
             AccountSessions accountSessions,
             SuitePeers suitePeers,
+            AssistantTokens assistantTokens,
             Messages messages,
             ObjectMapper objectMapper,
             CorsConfigurationSource corsConfigurationSource
@@ -67,6 +69,8 @@ public class SecurityConfig {
         }));
         // The suite API (paired app, its own token) in every profile; the other filters leave it alone.
         http.addFilterBefore(new SuiteTokenFilter(suitePeers, messages, objectMapper), UsernamePasswordAuthenticationFilter.class);
+        // The local API of the AI assistants, with personal tokens: the same.
+        http.addFilterBefore(new LocalApiFilter(assistantTokens, messages, objectMapper), UsernamePasswordAuthenticationFilter.class);
 
         // Desktop profile (auth disabled): the backend listens on 127.0.0.1 and
         // every API call must carry the per-launch token published in the

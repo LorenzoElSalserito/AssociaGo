@@ -458,6 +458,7 @@
       "actor": "Quién"
     },
     "changedFields": "Campos modificados: {{fields}}",
+    "otherFields": "otros datos",
     "empty": "Aún no hay actividad registrada.",
     "emptyFiltered": "Ninguna entrada coincide con los filtros seleccionados.",
     "error": "No se pudo cargar el registro de actividad.",
@@ -489,7 +490,13 @@
       "SUITE_EVENT": "Aviso de la aplicación vinculada",
       "SUITE_LAN_ON": "Red local activada",
       "SUITE_LAN_OFF": "Red local desactivada",
-      "SUITE_LAN_REGENERATE": "Nuevo certificado de la suite"
+      "SUITE_LAN_REGENERATE": "Nuevo certificado de la suite",
+      "AI_READ": "Lectura de un asistente de IA",
+      "AI_WRITE": "Creación de un asistente de IA",
+      "AI_DENIED": "Asistente de IA rechazado",
+      "AI_SETTINGS": "Ajustes de los asistentes de IA",
+      "AI_TOKEN_CREATED": "Conexión de IA creada",
+      "AI_TOKEN_REVOKED": "Conexión de IA revocada"
     },
     "area": {
       "MEMBERS": "Socios",
@@ -509,7 +516,8 @@
       "SETTINGS": "Ajustes",
       "SIGNATURES": "Firmas",
       "ACCESS": "Accesos y usuarios",
-      "SUITE": "Suite"
+      "SUITE": "Suite",
+      "ASSISTANTS": "Asistentes de IA"
     },
     "entity": {
       "User": "Socio",
@@ -556,13 +564,16 @@
       "DatabaseConfig": "Configuración de base de datos",
       "InstitutionalSignature": "Firma institucional",
       "AppAccount": "Usuario",
-      "SuitePeer": "Aplicación vinculada"
+      "SuitePeer": "Aplicación vinculada",
+      "AssistantToken": "Conexión de IA",
+      "AssistantSettings": "Asistentes de IA"
     },
     "actorSystem": "Sistema"
   },
   "memberForm": {
     "feeDescription": "Cuota de socio - {{name}}",
     "paymentFailed": "Socio creado, pero no se pudo registrar el pago.",
+    "medicalCertFailed": "Socio guardado, pero no se pudo registrar el certificado médico.",
     "saveFailed": "No se pudo guardar el socio: {{error}}",
     "notLoaded": "Datos del socio aún no cargados",
     "taxCodeMissingData": "Para calcular el código fiscal se necesitan: nombre, apellido, fecha de nacimiento, sexo y código catastral (p. ej. H501).",
@@ -971,6 +982,9 @@
     "purchasePrice": "Precio de compra"
   },
   "registryUi": {
+    "noLocations": "No hay sedes registradas.",
+    "noDocuments": "No hay documentos registrados.",
+    "noDeadlines": "No hay vencimientos registrados.",
     "locationType": "Tipo de sede",
     "documentFile": "Archivo del documento",
     "dueDate": "Fecha de vencimiento",
@@ -1026,6 +1040,11 @@
     "showPassword": "Mostrar contraseña"
   },
   "confirm": {
+    "unsaved": {
+      "title": "¿Salir sin guardar?",
+      "message": "Se perderá lo escrito en este formulario.",
+      "action": "Salir sin guardar"
+    },
     "activity": {
       "title": "¿Eliminar la actividad «{{name}}»?",
       "action": "Eliminar actividad"
@@ -1133,6 +1152,10 @@
     "registryDocument": {
       "title": "¿Eliminar el documento «{{name}}» del registro?",
       "action": "Eliminar documento"
+    },
+    "signatureImage": {
+      "title": "¿Eliminar la imagen de la firma de «{{name}}»?",
+      "action": "Eliminar imagen"
     },
     "registryDeadline": {
       "title": "¿Eliminar el vencimiento «{{name}}»?",
@@ -1259,7 +1282,8 @@
     "rowsPerPage": "Filas por página",
     "range": "{{from}}–{{to}} de {{total}}",
     "previous": "Página anterior",
-    "next": "Página siguiente"
+    "next": "Página siguiente",
+    "scroll": "Tabla con desplazamiento horizontal"
   },
   "suite": {
     "openPeer": "Abrir LibrePM",
@@ -1379,6 +1403,7 @@
     }
   },
   "list": {
+    "loadError": "No se pudieron cargar los datos.",
     "noResults": "No hay resultados para la búsqueda actual.",
     "clearFilters": "Borrar filtros",
     "count": "{{count}} de {{total}}"
@@ -1539,7 +1564,6 @@
     "dataManagement": "Gestión de datos",
     "backupNow": "Hacer copia de seguridad ahora",
     "associationProfileUpdatedSuccessfully": "Perfil de la asociación actualizado con éxito.",
-    "failedToLoadSettings": "Error al cargar la configuración.",
     "logoUploadedSuccessfully": "Logotipo subido con éxito.",
     "failedToUploadLogo": "Error al subir el logotipo.",
     "editProfile": "Editar perfil",
@@ -1856,7 +1880,7 @@
     "motions": "Mociones",
     "addMotion": "Añadir moción",
     "noMotions": "Sin mociones",
-    "noDocuments": "Sin documentos",
+    "noDocuments": "No hay documentos registrados.",
     "errorDownloadingMinutes": "Error al descargar el acta",
     "assemblyNotFound": "Asamblea no encontrada",
     "errorDeletingAssembly": "Error al eliminar la asamblea",
@@ -1968,7 +1992,7 @@
     "certificateBodyWillAppearHere": "El cuerpo del certificado aparecerá aquí...",
     "templateName": "Nombre de la plantilla...",
     "batchIssueHint": "O emitir en lote para todos los participantes:",
-    "signatoryRolesHint": "Seleccione qué roles institucionales deben firmar este certificado.",
+    "signatoryRolesHint": "Selecciona qué roles institucionales deben firmar este certificado.",
     "mergeFieldsHint": "Los campos de combinación se reemplazarán con los datos reales del miembro y del evento cuando se genere el certificado.",
     "openDetails": "Abrir el certificado {{number}}",
     "detailsTitle": "Certificado {{number}}",
@@ -2007,6 +2031,7 @@
     "eligibilityExcluded": "Sin certificado: {{names}}"
   },
   "statusCode": {
+    "PREVIEW": "Vista previa",
     "DRAFT": "Borrador",
     "SENDING": "Enviando",
     "SENT": "Enviado",
@@ -2394,5 +2419,93 @@
   },
   "access": {
     "readOnlyBanner": "Tu rol ({{role}}) permite consultar los datos, no modificarlos."
+  },
+  "assistants": {
+    "tab": "Asistentes de IA",
+    "title": "Asistentes de IA",
+    "intro": "Un asistente de IA de este ordenador, como Claude o Codex, puede leer los datos de la asociación y preparar borradores. AssociaGo nunca lo inicia por su cuenta.",
+    "state": {
+      "ON": "Activados",
+      "OFF": "Desactivados"
+    },
+    "enable": "Permitir los asistentes de IA en esta asociación",
+    "never": "Nunca salen de AssociaGo códigos fiscales, certificados médicos, solicitudes sobre datos personales, movimientos concretos, votos ni asistencias.",
+    "provider": "Lo que lee un asistente llega a la empresa que lo gestiona.",
+    "canRead": "Puede leer el perfil de la asociación, actividades, eventos, vencimientos, asambleas, totales de ingresos y gastos, el presupuesto y el número de socios.",
+    "onTitle": "¿Activar los asistentes de IA?",
+    "turnOn": "Activar",
+    "turnedOn": "Asistentes de IA activados",
+    "turnedOff": "Asistentes de IA desactivados",
+    "people": "Permitir también nombres, contactos y textos libres",
+    "peopleHint": "Cargos y contactos de la asociación, presidencia y secretaría de una asamblea, descripciones y notas.",
+    "peopleTitle": "¿Permitir también datos de personas?",
+    "peopleConfirm": "Permitir",
+    "peopleOn": "Datos de personas permitidos a los asistentes de IA",
+    "peopleOff": "Datos de personas ya no permitidos a los asistentes de IA",
+    "askAdministrator": "Un administrador puede activar aquí los asistentes de IA.",
+    "connections": "Tus conexiones",
+    "new": "Nueva conexión",
+    "stopped": "Los asistentes de IA están desactivados: estas conexiones no funcionan.",
+    "empty": "No hay conexiones. Crea una para cada asistente que uses.",
+    "expires": "Caduca el {{date}}",
+    "lastUsed": "último uso {{date}}",
+    "neverUsed": "nunca usada",
+    "revoke": "Revocar",
+    "revokeTitle": "¿Revocar «{{name}}»?",
+    "revokeMessage": "El asistente que usa esta conexión deja de leer los datos de inmediato.",
+    "revoked": "Conexión revocada",
+    "assistant": "Asistente",
+    "other": "Otro",
+    "name": "Nombre de la conexión",
+    "nameMissing": "Escribe un nombre para reconocer la conexión.",
+    "mayRead": "Puede leer",
+    "mayCreate": "Puede crear",
+    "nothingChosen": "Elige al menos una opción.",
+    "duration": "Duración",
+    "scope": {
+      "association_read": "Perfil de la asociación",
+      "activities_read": "Actividades y eventos",
+      "governance_read": "Vencimientos y asambleas",
+      "finance_read": "Totales de ingresos y gastos, presupuesto",
+      "members_read": "Número de socios, sin nombres",
+      "people_read": "Nombres, contactos y textos libres",
+      "activities_write": "Eventos, como borradores",
+      "governance_write": "Vencimientos y comunicaciones en borrador"
+    },
+    "create": "Crear conexión",
+    "launchFailed": "AssociaGo no puede preparar los archivos para el asistente. Reinícialo e inténtalo de nuevo.",
+    "copyNow": "Cópiala ahora: la clave no se podrá volver a ver.",
+    "config": "Configuración para {{name}}",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "No se ha podido copiar: selecciona el texto y cópialo con el teclado.",
+    "where": {
+      "claude_code": "Ejecuta este comando una vez en un terminal. Contiene la clave, y el terminal puede guardarla en su historial. Si responde que associago ya existe, ejecuta antes «claude mcp remove --scope user associago».",
+      "claude_desktop": "En Claude Desktop abre Settings → Developer → Edit Config, pon este texto en el archivo indicado y reinicia Claude. Si el archivo ya tiene una parte mcpServers, añade allí solo associago.",
+      "codex": "Pon este texto al final del archivo ~/.codex/config.toml. Si ya hay una parte mcp_servers.associago, sustitúyela.",
+      "gemini": "Pon este texto en el archivo ~/.gemini/settings.json. Si el archivo ya tiene una parte mcpServers, añade allí solo associago.",
+      "other": "Pon este texto en el archivo de configuración MCP del asistente. Si el archivo ya tiene una parte mcpServers, añade allí solo associago."
+    },
+    "keepOpen": "AssociaGo debe estar abierto mientras usas el asistente.",
+    "done": "Listo",
+    "closeTitle": "¿Cerrar sin copiar?",
+    "closeMessage": "La clave no se podrá volver a ver: para conectar el asistente tendrás que crear otra conexión.",
+    "closeAnyway": "Cerrar sin copiar",
+    "call": "{{tool}} ({{name}})",
+    "tool": {
+      "get_association_summary": "Perfil de la asociación",
+      "list_activities": "Lista de actividades",
+      "list_events": "Lista de eventos",
+      "list_deadlines": "Lista de vencimientos",
+      "list_assemblies": "Lista de asambleas",
+      "get_financial_summary": "Totales de ingresos y gastos",
+      "get_budget_comparison": "Comparación con el presupuesto",
+      "get_membership_stats": "Número de socios",
+      "create_event": "Borrador de evento",
+      "create_deadline": "Nuevo vencimiento",
+      "draft_communication": "Borrador de comunicación"
+    },
+    "days_one": "{{count}} día",
+    "days_other": "{{count}} días"
   }
 }

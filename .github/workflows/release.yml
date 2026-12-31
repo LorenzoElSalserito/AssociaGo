@@ -79,15 +79,19 @@ jobs:
       - name: Install dependencies from the lockfile
         working-directory: ./desktop
         run: npm ci
-      # The rpm is the .deb converted with `fakeroot alien --to-rpm --scripts`, as in build.yml.
-      - name: Install alien for the rpm
+      # The packages are read against the rules of the distributions while they are built (verify-linux-packages.js).
+      # The fpm electron-builder carries does not know the rpm of recent systems: the one of the system is used.
+      - name: Install Linux packaging tools
         if: matrix.os == 'ubuntu-latest'
-        run: sudo apt-get update && sudo apt-get install -y alien rpm fakeroot
+        run: |
+          sudo apt-get update && sudo apt-get install -y fakeroot dpkg-dev rpm cpio desktop-file-utils appstream lintian xvfb
+          sudo gem install --no-document fpm
+          fpm --version
       - name: Build the packages (no version change)
         working-directory: ./desktop
         env:
           ASSOCIAGO_NO_BUMP: '1'
-          ASSOCIAGO_CI_RPM: '1'
+          USE_SYSTEM_FPM: ${{ matrix.os == 'ubuntu-latest' && 'true' || '' }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
         run: |
           case "${{ matrix.os }}" in
@@ -98,13 +102,34 @@ jobs:
       - name: Verify packaging assets
         working-directory: ./desktop
         run: npm run verify:packaging
+      # The finished installer or disk image, installed and started with only its own Java runtime.
+      - name: Install and start the package
+        if: matrix.os != 'ubuntu-latest'
+        working-directory: ./desktop
+        timeout-minutes: 15
+        run: node scripts/installed-smoke.js
+      # Ubuntu lets only programs with an AppArmor profile isolate their processes: the limit stays on here.
+      - name: Install and start the deb
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: ./desktop
+        timeout-minutes: 15
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+          xvfb-run -a node scripts/installed-smoke.js
+      - name: Upload package start evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-start-${{ matrix.os }}
+          path: desktop/test-results/installed-smoke
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: packages-${{ matrix.os }}
           path: |
             desktop/dist-electron/associago_v*.AppImage
             desktop/dist-electron/associago_v*.deb
-            desktop/dist-electron/associago-desktop-*.rpm
+            desktop/dist-electron/associago_v*.rpm
             desktop/dist-electron/associago_v*.exe
             desktop/dist-electron/associago_v*.zip
             desktop/dist-electron/associago_v*.dmg
@@ -129,7 +154,7 @@ jobs:
         run: |
           version="${RELEASE_TAG#v}"
           mkdir -p release
-          find collected -type f \( -name 'associago_v*' -o -name 'associago-desktop-*.rpm' \) -exec cp {} release/ \;
+          find collected -type f -name 'associago_v*' -exec cp {} release/ \;
           mkdir -p build/reports && cp collected/backend/reports/application.cdx.json build/reports/
           cd desktop && npm ci --omit=dev --ignore-scripts
           node scripts/release-assets.js --dir ../release --version "${version}" --notes ../release-notes.md

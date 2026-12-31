@@ -29,9 +29,9 @@ const VolunteerShiftForm = ({ volunteerId, shift, associationId, onSuccess, onCa
   const [activities, setActivities] = useState([]);
 
   useEffect(() => {
-    associago.events.getAll().then(setEvents).catch(console.error);
+    associago.events.getAll().then(setEvents).catch(() => notify.error(t('list.loadError')));
     if (associationId) {
-      associago.activities.getAll(associationId).then(setActivities).catch(console.error);
+      associago.activities.getAll(associationId).then(setActivities).catch(() => notify.error(t('list.loadError')));
     }
   }, [associationId]);
 
@@ -150,7 +150,7 @@ const VolunteerShiftForm = ({ volunteerId, shift, associationId, onSuccess, onCa
       </div>
 
       <div className="d-flex justify-content-end gap-2 mt-4">
-        <button type="button" onClick={onCancel} className="btn btn-secondary">
+        <button type="button" onClick={onCancel} className="btn btn-outline-secondary">
           {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">

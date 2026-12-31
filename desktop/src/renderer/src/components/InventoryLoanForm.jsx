@@ -8,13 +8,14 @@ import FieldError from './FieldError';
 import { fieldErrorProps } from '../utils/fieldError';
 
 import DateField from './DateField';
+import { localDay } from '../utils/localDate';
 const InventoryLoanForm = ({ itemId, onSuccess, onCancel }) => {
   const { t } = useTranslation();
   const { register, handleSubmit, formState: { errors, isSubmitting, submitCount } } = useForm({ mode: 'onBlur', shouldFocusError: false });
   const [members, setMembers] = useState([]);
 
   useEffect(() => {
-    associago.memberships.getByAssociation().then(setMembers).catch(console.error);
+    associago.memberships.getByAssociation().then(setMembers).catch(() => notify.error(t('list.loadError')));
   }, []);
 
   const onSubmit = async (data) => {
@@ -60,7 +61,7 @@ const InventoryLoanForm = ({ itemId, onSuccess, onCancel }) => {
           <DateField id="inventory-loan-form-loan-date" aria-required="true" {...fieldErrorProps(errors, 'loanDate', 'inventory-loan-form-loan-date')}
             {...register('loanDate', { required: t('inventory.loanDateIsRequired') })}
             className="form-control"
-            defaultValue={new Date().toISOString().split('T')[0]}
+            defaultValue={localDay()}
           />
           <FieldError error={errors.loanDate} field="inventory-loan-form-loan-date" />
         </div>
@@ -95,7 +96,7 @@ const InventoryLoanForm = ({ itemId, onSuccess, onCancel }) => {
       </div>
 
       <div className="d-flex justify-content-end gap-2 mt-4">
-        <button type="button" onClick={onCancel} className="btn btn-secondary">
+        <button type="button" onClick={onCancel} className="btn btn-outline-secondary">
           {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">

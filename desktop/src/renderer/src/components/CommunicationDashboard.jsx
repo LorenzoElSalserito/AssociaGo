@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Card, Button, Table, Badge, Spinner, Nav, Modal, Form, Row, Col, Alert } from 'react-bootstrap';
+import { Card, Button, Badge, Spinner, Nav, Modal, Form, Row, Col, Alert } from 'react-bootstrap';
+import Table from './common/Table';
 import { Plus, Trash2, Edit, Send, Users, Mail, FileText, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -10,6 +11,8 @@ import { confirmAction, notify } from '../feedback';
 
 import StatusChip from './StatusChip';
 import DataTable from './DataTable';
+import { LoadErrorState } from './ListStates';
+import FormModal from './FormModal';
 const CommunicationDashboard = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     // The fields the backend fills when it sends a message (CommunicationService).
@@ -21,6 +24,7 @@ const CommunicationDashboard = ({ associationId, shell }) => {
     const [communications, setCommunications] = useState([]);
     const [templates, setTemplates] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
 
     // Message form
     const [showForm, setShowForm] = useState(false);
@@ -43,6 +47,7 @@ const CommunicationDashboard = ({ associationId, shell }) => {
 
     const fetchData = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const [comms, tpls] = await Promise.all([
                 associago.communications.getAll(associationId),
@@ -50,7 +55,7 @@ const CommunicationDashboard = ({ associationId, shell }) => {
             ]);
             setCommunications(comms || []);
             setTemplates(tpls || []);
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error(e); setFailed(true); }
         finally { setLoading(false); }
     };
 
@@ -207,7 +212,7 @@ const CommunicationDashboard = ({ associationId, shell }) => {
                 </Row>
 
                 <Card className="border-0 shadow-sm mb-4">
-                    <Card.Header className="bg-light"><h6 className="mb-0">{t('communications.messageContent')}</h6></Card.Header>
+                    <Card.Header className="bg-light"><h3 className="h6 mb-0">{t('communications.messageContent')}</h3></Card.Header>
                     <Card.Body>
                         <SafeHtmlPreview title={t('communications.messageContent')} minHeight={240}
                             html={selectedComm.bodyHtml || (selectedComm.bodyText || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\n/g, '<br>')} />
@@ -222,7 +227,7 @@ const CommunicationDashboard = ({ associationId, shell }) => {
                 )}
 
                 <Card className="border-0 shadow-sm">
-                    <Card.Header className="bg-light"><h6 className="mb-0">{t('communications.recipients')} ({recipients.length})</h6></Card.Header>
+                    <Card.Header className="bg-light"><h3 className="h6 mb-0">{t('communications.recipients')} ({recipients.length})</h3></Card.Header>
                     <Card.Body className="p-0">
                         <Table hover responsive className="mb-0 align-middle">
                             <thead className="bg-light">
@@ -316,6 +321,8 @@ const CommunicationDashboard = ({ associationId, shell }) => {
                 <Card.Body className="p-0">
                     {loading ? (
                         <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>
+                    ) : failed ? (
+                        <LoadErrorState onRetry={fetchData} />
                     ) : tab === 'messages' ? (
                         <DataTable id="communications" caption={t('communications.messages')} columns={messageColumns} data={communications}
                             getRowId={c => String(c.id)} initialSort={[{ id: 'date', desc: true }]} onRowClick={openDetail}
@@ -359,9 +366,9 @@ const CommunicationDashboard = ({ associationId, shell }) => {
             </Card>
 
             {/* New/Edit Message Modal */}
-            <Modal show={showForm} onHide={() => setShowForm(false)} size="lg">
+            <FormModal show={showForm} onHide={() => setShowForm(false)} size="lg" aria-labelledby="message-form-title">
                 <Modal.Header closeButton>
-                    <Modal.Title>{editingComm ? t('communications.editMessage') : t('communications.newMessage')}</Modal.Title>
+                    <Modal.Title id="message-form-title">{editingComm ? t('communications.editMessage') : t('communications.newMessage')}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     {templates.length > 0 && !editingComm && (
@@ -410,15 +417,15 @@ const CommunicationDashboard = ({ associationId, shell }) => {
                     </div>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowForm(false)}>{t('common.cancel')}</Button>
+                    <Button variant="outline-secondary" onClick={() => setShowForm(false)}>{t('common.cancel')}</Button>
                     <Button variant="primary" onClick={handleSaveMessage} disabled={!form.subject}>{editingComm ? t('common.save') : t('common.create')}</Button>
                 </Modal.Footer>
-            </Modal>
+            </FormModal>
 
             {/* Template Modal */}
-            <Modal show={showTemplateForm} onHide={() => setShowTemplateForm(false)} size="lg">
+            <FormModal show={showTemplateForm} onHide={() => setShowTemplateForm(false)} size="lg" aria-labelledby="message-template-form-title">
                 <Modal.Header closeButton>
-                    <Modal.Title>{editingTemplate ? t('common.editTemplate') : t('common.newTemplate')}</Modal.Title>
+                    <Modal.Title id="message-template-form-title">{editingTemplate ? t('common.editTemplate') : t('common.newTemplate')}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form.Group className="mb-3">
@@ -435,10 +442,10 @@ const CommunicationDashboard = ({ associationId, shell }) => {
                     </div>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowTemplateForm(false)}>{t('common.cancel')}</Button>
+                    <Button variant="outline-secondary" onClick={() => setShowTemplateForm(false)}>{t('common.cancel')}</Button>
                     <Button variant="primary" onClick={handleSaveTemplate} disabled={!templateForm.name}>{editingTemplate ? t('common.save') : t('common.create')}</Button>
                 </Modal.Footer>
-            </Modal>
+            </FormModal>
         </div>
     );
 };

@@ -25,7 +25,9 @@ const api = Object.freeze({
   },
   isPeerInstalled: () => ipcRenderer.invoke('suite:peer-installed'),
   openPeer: () => ipcRenderer.invoke('suite:open-peer'),
-  discoverPeer: () => ipcRenderer.invoke('suite:discover-peer')
+  discoverPeer: () => ipcRenderer.invoke('suite:discover-peer'),
+  // The command an AI assistant starts AssociaGo's server with; null when the files cannot be prepared.
+  assistantLaunch: () => ipcRenderer.invoke('assistants:launch')
 })
 
 // Runtime versions shown in the About panel. Read-only data, no capability.

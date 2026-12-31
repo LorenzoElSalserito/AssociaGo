@@ -110,7 +110,7 @@ const AssemblyMotionForm = ({ assemblyId, motion, onSuccess, onCancel }) => {
       </div>
 
       <div className="d-flex justify-content-end gap-2 mt-4">
-        <button type="button" onClick={onCancel} className="btn btn-secondary">
+        <button type="button" onClick={onCancel} className="btn btn-outline-secondary">
           {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">

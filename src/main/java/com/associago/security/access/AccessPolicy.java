@@ -14,35 +14,35 @@ import java.util.regex.Pattern;
  */
 public final class AccessPolicy {
 
-    private static final Set<AccountRole> ALL = EnumSet.allOf(AccountRole.class);
-
     /** The parts of the app, with the roles that read and those that write. */
     public enum Area {
         /** Open without signing in: sign-in, recovery, the first association. */
-        PUBLIC(ALL, ALL),
+        PUBLIC(AccountRole.ALL, AccountRole.ALL),
         /** Only the app's own main process (per-launch token, no session): shutdown. */
         MAIN_PROCESS(Set.of(), Set.of()),
         /** The paired app of the suite (its own token, SuiteTokenFilter; no session): the suite API. */
         PEER(Set.of(), Set.of()),
+        /** An AI assistant with a personal token (LocalApiFilter; no session): the local API. */
+        ASSISTANT(Set.of(), Set.of()),
         /** A person's own things: their account, password, notifications. */
-        OWN(ALL, ALL),
+        OWN(AccountRole.ALL, AccountRole.ALL),
         /** Read for everyone, never changes data (reports, statistics, checks). */
-        READ(ALL, ALL),
-        SETTINGS(ALL, EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT)),
+        READ(AccountRole.ALL, AccountRole.ALL),
+        SETTINGS(AccountRole.ALL, EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT)),
         SYSTEM(EnumSet.of(AccountRole.ADMIN), EnumSet.of(AccountRole.ADMIN)),
         ACCOUNTS(EnumSet.of(AccountRole.ADMIN), EnumSet.of(AccountRole.ADMIN)),
         AUDIT(EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.AUDITOR), Set.of()),
-        MEMBERS(ALL, EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY)),
+        MEMBERS(AccountRole.ALL, EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY)),
         MEDICAL(EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY),
                 EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY)),
         PRIVACY(EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY, AccountRole.AUDITOR),
                 EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY)),
         RETENTION(EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY, AccountRole.AUDITOR),
                 EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT)),
-        ACTIVITIES(ALL, EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY,
+        ACTIVITIES(AccountRole.ALL, EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY,
                 AccountRole.OPERATOR)),
-        GOVERNANCE(ALL, EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY)),
-        FINANCE(ALL, EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.TREASURER));
+        GOVERNANCE(AccountRole.ALL, EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.SECRETARY)),
+        FINANCE(AccountRole.ALL, EnumSet.of(AccountRole.ADMIN, AccountRole.PRESIDENT, AccountRole.TREASURER));
 
         private final Set<AccountRole> readers;
         private final Set<AccountRole> writers;
@@ -76,6 +76,9 @@ public final class AccessPolicy {
             rule("/accounts(/.*)?", null, Area.ACCOUNTS),
             rule("/suite/v1/.*", null, Area.PEER),
             rule("/suite(/.*)?", null, Area.SYSTEM),
+            rule("/local/v1/.*", null, Area.ASSISTANT),
+            rule("/assistants/settings", null, Area.SYSTEM),
+            rule("/assistants(/.*)?", null, Area.OWN),
             rule("/notifications(/.*)?", null, Area.OWN),
             // Association profile: its deadlines, documents and places follow their own areas.
             rule("/associations/\\d+/deadlines(/.*)?", null, Area.GOVERNANCE),

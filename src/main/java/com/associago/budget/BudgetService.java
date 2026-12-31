@@ -12,6 +12,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class BudgetService {
@@ -112,20 +113,12 @@ public class BudgetService {
     @Transactional
     public Budget syncActuals(Long budgetId) {
         Budget budget = findById(budgetId);
-        LocalDate yearStart = LocalDate.of(budget.getYear(), 1, 1);
-        LocalDate yearEnd = LocalDate.of(budget.getYear(), 12, 31);
-
-        List<Transaction> transactions = transactionRepository
-                .findByAssociationIdAndDateBetween(budget.getAssociationId(), yearStart, yearEnd);
+        List<Transaction> transactions = transactionsOf(budget);
 
         List<BudgetLine> lines = budgetLineRepository.findByBudgetIdOrderBySortOrder(budgetId);
 
         for (BudgetLine line : lines) {
-            BigDecimal actual = transactions.stream()
-                    .filter(t -> matchesLine(t, line))
-                    .map(Transaction::getAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            line.setActualAmount(actual);
+            line.setActualAmount(actual(line, transactions));
             line.setUpdatedAt(LocalDateTime.now());
         }
         budgetLineRepository.saveAll(lines);
@@ -147,6 +140,34 @@ public class BudgetService {
 
         budget.setUpdatedAt(LocalDateTime.now());
         return budgetRepository.save(budget);
+    }
+
+    /** A budget line and what the recorded movements say of it. */
+    public record ComparedLine(BudgetLine line, BigDecimal actual) {
+    }
+
+    /** A budget and its lines against the movements of its year. */
+    public record Comparison(Budget budget, List<ComparedLine> lines) {
+    }
+
+    /** The budget of a year against its movements, computed now and saved nowhere. */
+    @Transactional(readOnly = true)
+    public Optional<Comparison> compare(Long associationId, int year) {
+        return budgetRepository.findByAssociationIdAndYear(associationId, year).map(budget -> {
+            List<Transaction> transactions = transactionsOf(budget);
+            return new Comparison(budget, budgetLineRepository.findByBudgetIdOrderBySortOrder(budget.getId()).stream()
+                    .map(line -> new ComparedLine(line, actual(line, transactions))).toList());
+        });
+    }
+
+    private List<Transaction> transactionsOf(Budget budget) {
+        return transactionRepository.findByAssociationIdAndDateBetween(budget.getAssociationId(),
+                LocalDate.of(budget.getYear(), 1, 1), LocalDate.of(budget.getYear(), 12, 31));
+    }
+
+    private BigDecimal actual(BudgetLine line, List<Transaction> transactions) {
+        return transactions.stream().filter(t -> matchesLine(t, line)).map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private boolean matchesLine(Transaction t, BudgetLine line) {

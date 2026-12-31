@@ -22,12 +22,10 @@ function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
 }
 
-// A package of this version: electron-builder's `associago_v<version>…` names and alien's
-// `associago-desktop-<version>-<release>.<arch>.rpm`.
+// A package of this version: every file is called `associago_v<version>…`.
 function isPackageOf(name, version) {
   if (!PACKAGE_EXTENSIONS.some((ext) => name.endsWith(ext))) return false
-  return name.startsWith(`associago_v${version}.`) || name.startsWith(`associago_v${version}-`) ||
-    name.startsWith(`associago-desktop-${version}-`)
+  return name.startsWith(`associago_v${version}.`) || name.startsWith(`associago_v${version}-`)
 }
 
 const sbomName = (version, part) => `associago_v${version}-${part}.cdx.json`

@@ -39,7 +39,7 @@ public class DashboardOverviewService {
         var movements = transactions.findByAssociationId(associationId);
         var associationEvents = events.findByAssociationId(associationId);
         var upcoming = associationEvents.stream().filter(event -> event.getStartDatetime() != null
-                && event.getStartDatetime().isAfter(now) && !"CANCELLED".equals(event.getStatus()))
+                && event.getStartDatetime().isAfter(now) && isPlanned(event))
                 .sorted(Comparator.comparing(com.associago.event.Event::getStartDatetime)).toList();
         Map<String, Object> result = new HashMap<>();
         result.put("members", Map.of("total", people.size(), "active", people.stream()
@@ -62,6 +62,11 @@ public class DashboardOverviewService {
         result.put("recentActivity", recent.stream().filter(item -> item.get("date") != null)
                 .sorted(Comparator.comparing((Map<String, Object> item) -> (LocalDateTime) item.get("date")).reversed()).limit(20).toList());
         return result;
+    }
+
+    /** An event called off, or a draft nobody has confirmed yet, is not the next one. */
+    private boolean isPlanned(com.associago.event.Event event) {
+        return !"CANCELLED".equals(event.getStatus()) && !"DRAFT".equals(event.getStatus());
     }
 
     private BigDecimal sum(List<Transaction> items, TransactionType type) {

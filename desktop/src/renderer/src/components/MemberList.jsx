@@ -3,6 +3,7 @@ import { Card, Button, Form, InputGroup, Badge, Alert } from 'react-bootstrap';
 import { Search, Plus, Edit, UserMinus, UserCheck, RefreshCw, AlertTriangle, BookOpen, ListChecks, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
+import { canRead } from '../access';
 import MemberDataTransfer from './MemberDataTransfer';
 import { formatRoles } from '../utils/memberRoles';
 import { translateMemberStatus } from '../utils/enumTranslations';
@@ -15,12 +16,14 @@ import StatusChip from './StatusChip';
 import PageToolbar from './PageToolbar';
 import { ResultCount } from './ListStates';
 import DataTable from './DataTable';
+import { localDay } from '../utils/localDate';
 const EXIT_STATUSES = ['RESIGNED', 'EXCLUDED', 'DECEASED'];
 
 const MemberList = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     const [members, setMembers] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [showImport, setShowImport] = useState(false);
     const [medicalAlerts, setMedicalAlerts] = useState({ expiring: [], expired: [] });
@@ -34,7 +37,7 @@ const MemberList = ({ associationId, shell }) => {
     useEffect(() => {
         if (associationId) {
             fetchMembers();
-            if (isASD) fetchMedicalAlerts();
+            if (isASD && canRead(shell?.currentUser?.role, 'MEDICAL')) fetchMedicalAlerts();
             associago.dataReview.count().then(r => setOpenReviews(r?.open || 0)).catch(() => setOpenReviews(0));
             setPrivacyPrompt(!privacyAcknowledgedAt(associationId));
         }
@@ -50,12 +53,14 @@ const MemberList = ({ associationId, shell }) => {
 
     const fetchMembers = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             // Use memberships endpoint to get UserAssociation data which includes User details
             const data = await associago.memberships.getByAssociation(associationId);
             setMembers(data);
         } catch (error) {
             console.error("Error fetching members:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -82,7 +87,7 @@ const MemberList = ({ associationId, shell }) => {
         try {
             const nextYear = new Date();
             nextYear.setFullYear(nextYear.getFullYear() + 1);
-            const newExpirationDate = nextYear.toISOString().split('T')[0];
+            const newExpirationDate = localDay(nextYear);
 
             await associago.memberships.renew(memberId, newExpirationDate);
             fetchMembers();
@@ -100,7 +105,7 @@ const MemberList = ({ associationId, shell }) => {
                 associago.medicalCertificates.getExpired(associationId)
             ]);
             setMedicalAlerts({ expiring: expiring || [], expired: expired || [] });
-        } catch (e) { console.error('Error fetching medical alerts:', e); }
+        } catch (e) { console.error('Error fetching medical alerts:', e); notify.error(t('list.loadError')); }
     };
 
     const getMedicalBadge = (memberId) => {
@@ -237,7 +242,7 @@ const MemberList = ({ associationId, shell }) => {
                 </Card.Header>
                 <Card.Body className="p-0">
                     <DataTable id="members" caption={t('members.manageAssociationMembers')} columns={columns} data={filteredMembers}
-                        getRowId={member => String(member.id)} loading={loading} initialSort={[{ id: 'name', desc: false }]}
+                        getRowId={member => String(member.id)} loading={loading} failed={failed} onRetry={fetchMembers} initialSort={[{ id: 'name', desc: false }]}
                         filtered={searchQuery !== ''} emptyText={t('members.noMembersFound')} onClearFilters={() => setSearchQuery('')} />
                 </Card.Body>
             </Card>

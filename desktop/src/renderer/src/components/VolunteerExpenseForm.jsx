@@ -8,13 +8,14 @@ import FieldError from './FieldError';
 import { fieldErrorProps } from '../utils/fieldError';
 
 import DateField from './DateField';
+import { localDay } from '../utils/localDate';
 const VolunteerExpenseForm = ({ volunteerId, expense, onSuccess, onCancel }) => {
   const { t } = useTranslation();
   const { register, handleSubmit, formState: { errors, isSubmitting, submitCount } } = useForm({
     mode: 'onBlur', // DS-FRM-002: validate on leaving the field and on submit
     shouldFocusError: false, // ErrorSummary takes the focus (DS-FRM-003)
     defaultValues: expense || {
-      expenseDate: new Date().toISOString().split('T')[0],
+      expenseDate: localDay(),
       description: '',
       amount: 0,
       status: 'PENDING'
@@ -77,7 +78,7 @@ const VolunteerExpenseForm = ({ volunteerId, expense, onSuccess, onCancel }) => 
       </div>
 
       <div className="d-flex justify-content-end gap-2 mt-4">
-        <button type="button" onClick={onCancel} className="btn btn-secondary">
+        <button type="button" onClick={onCancel} className="btn btn-outline-secondary">
           {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">

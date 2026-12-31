@@ -1,0 +1,34 @@
+{
+  "en": {
+    "summary": "Run an association, from members to accounts",
+    "description": "AssociaGo keeps the register of members, activities, events, assemblies, volunteers and accounts of an association, non-profit or club. Data stays on your computer in a local database; several workstations can share a MariaDB server."
+  },
+  "it": {
+    "summary": "Gestisci un'associazione, dai soci ai conti",
+    "description": "AssociaGo tiene libro soci, attività, eventi, assemblee, volontari e contabilità di associazioni, enti non profit e circoli. I dati restano sul tuo computer, in un database locale; più postazioni possono condividere un server MariaDB."
+  },
+  "de": {
+    "summary": "Vereine verwalten, von Mitgliedern bis Finanzen",
+    "description": "AssociaGo führt Mitgliederbuch, Aktivitäten, Veranstaltungen, Versammlungen, Ehrenamtliche und Finanzen von Vereinen und gemeinnützigen Organisationen. Die Daten bleiben in einer lokalen Datenbank auf dem Computer; mehrere Arbeitsplätze können einen MariaDB-Server gemeinsam nutzen."
+  },
+  "es": {
+    "summary": "Gestiona una asociación, de los socios a las cuentas",
+    "description": "AssociaGo lleva el libro de socios, las actividades, los eventos, las asambleas, los voluntarios y las cuentas de asociaciones, entidades sin ánimo de lucro y clubes. Los datos permanecen en tu ordenador, en una base de datos local; varios puestos pueden compartir un servidor MariaDB."
+  },
+  "fr": {
+    "summary": "Gérez une association, des membres aux comptes",
+    "description": "AssociaGo tient le registre des membres, les activités, les événements, les assemblées, les bénévoles et les comptes d'associations et de clubs. Les données restent sur votre ordinateur, dans une base locale ; plusieurs postes peuvent partager un serveur MariaDB."
+  },
+  "nl": {
+    "summary": "Beheer een vereniging, van leden tot boekhouding",
+    "description": "AssociaGo houdt het ledenregister, de activiteiten, evenementen, vergaderingen, vrijwilligers en boekhouding van verenigingen en clubs bij. De gegevens blijven op je computer in een lokale database; meerdere werkplekken kunnen een MariaDB-server delen."
+  },
+  "pl": {
+    "summary": "Prowadź stowarzyszenie, od członków po finanse",
+    "description": "AssociaGo prowadzi rejestr członków, zajęcia, wydarzenia, zebrania, wolontariat i finanse stowarzyszeń, organizacji non profit i klubów. Dane pozostają na komputerze w lokalnej bazie danych; kilka stanowisk może korzystać ze wspólnego serwera MariaDB."
+  },
+  "pt": {
+    "summary": "Gira uma associação, dos sócios às contas",
+    "description": "O AssociaGo mantém o livro de sócios, as atividades, os eventos, as assembleias, os voluntários e as contas de associações, entidades sem fins lucrativos e clubes. Os dados ficam no seu computador, numa base de dados local; vários postos podem partilhar um servidor MariaDB."
+  }
+}

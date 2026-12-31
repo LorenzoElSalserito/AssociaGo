@@ -8,7 +8,7 @@
 //
 // What it adds or fixes, modelled on a known-good Debian package:
 //   usr/share/doc/<pkg>/changelog.gz         real changelog (was an FPM stub)
-//   usr/share/doc/<pkg>/copyright            DEP-5 machine-readable
+//   usr/share/doc/<pkg>/copyright            DEP-5, with the whole licence
 //   usr/share/pixmaps/<pkg>.png              icon lookup by name
 //   etc/xdg/autostart/<pkg>.desktop          autostart entry, disabled default
 //   DEBIAN/conffiles                         generated from the etc/ payload
@@ -25,8 +25,12 @@ const path = require('path')
 const zlib = require('zlib')
 const { execFileSync, spawnSync } = require('child_process')
 const meta = require('./lib/release-meta')
+const { copyright } = require('./linux-files')
 
-const PKG_NAME = 'associago-desktop'
+const PKG_NAME = 'associago'
+// The name of the package until 0.2.27: the new one takes its place. The relation is versioned, because a repository
+// can offer an empty package with the old name, one version later, that brings the new one to `apt upgrade`.
+const REPLACED = 'associago-desktop (<= 0.2.28)'
 const DOC_REL = `usr/share/doc/${PKG_NAME}`
 
 // "office" is a FreeDesktop menu category, not a Debian archive section, and
@@ -192,6 +196,8 @@ function fixControl(controlPath, version) {
   set('Section', SECTION)
   set('Priority', 'optional')
   set('Version', version)
+  set('Conflicts', REPLACED)
+  set('Replaces', REPLACED)
 
   const descriptionKey = [...fields.keys()].find((k) => k.toLowerCase() === 'description')
   if (descriptionKey) set(descriptionKey, normalizeDescription(fields.get(descriptionKey)))
@@ -202,73 +208,6 @@ function fixControl(controlPath, version) {
 }
 
 // --- generated payload files -----------------------------------------------
-
-function detectLicense(licenseText) {
-  if (/GNU AFFERO GENERAL PUBLIC LICENSE\s*\n?\s*Version 3/i.test(licenseText)) {
-    return {
-      id: 'AGPL-3+',
-      commonFile: 'AGPL-3',
-      name: 'GNU Affero General Public License',
-      paragraphs: [
-        'This program is free software: you can redistribute it and/or modify',
-        'it under the terms of the GNU Affero General Public License as published',
-        'by the Free Software Foundation, either version 3 of the License, or (at',
-        'your option) any later version.',
-        '',
-        'This program is distributed in the hope that it will be useful, but',
-        'WITHOUT ANY WARRANTY; without even the implied warranty of',
-        'MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU',
-        'Affero General Public License for more details.',
-        '',
-        'You should have received a copy of the GNU Affero General Public License',
-        'along with this program. If not, see <https://www.gnu.org/licenses/>.'
-      ]
-    }
-  }
-  return null
-}
-
-function buildCopyright(pkg) {
-  const licenseText = fs.existsSync(meta.paths.license)
-    ? fs.readFileSync(meta.paths.license, 'utf8')
-    : ''
-  const license = detectLicense(licenseText)
-  const holder = `${pkg.author.name} <${pkg.author.email}>`
-  const year = new Date().getFullYear()
-
-  const lines = [
-    'Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/',
-    `Upstream-Name: ${PKG_NAME}`,
-    `Upstream-Contact: ${holder}`,
-    `Source: ${pkg.homepage}`,
-    '',
-    'Files: *',
-    `Copyright: ${year} ${holder}`,
-    `License: ${license ? license.id : 'unknown'}`,
-    ''
-  ]
-
-  if (license) {
-    lines.push(`License: ${license.id}`)
-    for (const paragraph of license.paragraphs) {
-      lines.push(paragraph === '' ? ' .' : ` ${paragraph}`)
-    }
-    lines.push(' .')
-    lines.push(
-      ` On Debian systems, the complete text of the ${license.name} version 3 can be`
-    )
-    lines.push(` found in "/usr/share/common-licenses/${license.commonFile}".`)
-  } else {
-    // No recognised SPDX identifier: embed the licence verbatim so the package
-    // still ships its full terms.
-    lines.push('License: unknown')
-    for (const line of licenseText.split('\n')) {
-      lines.push(line.trim() === '' ? ' .' : ` ${line.replace(/\s+$/, '')}`)
-    }
-  }
-
-  return `${lines.join('\n')}\n`
-}
 
 function buildAutostartEntry(pkg) {
   // Shipped disabled: the package must provide the autostart slot without
@@ -281,7 +220,7 @@ function buildAutostartEntry(pkg) {
     `Exec=/opt/${pkg.build.productName}/${pkg.build.executableName} %U`,
     `Icon=${PKG_NAME}`,
     'Terminal=false',
-    `StartupWMClass=${pkg.build.executableName}`,
+    `StartupWMClass=${pkg.build.linux.desktop.entry.StartupWMClass}`,
     'Categories=Office;',
     'Hidden=true',
     'NoDisplay=true',
@@ -463,7 +402,7 @@ function finalize(debPath) {
     const changelogText = meta.renderDebianChangelog(history, PKG_NAME, maintainer)
     verifyChangelog(changelogText, pkg.version)
     installFile(workDir, `${DOC_REL}/${changelogName}`, gzipDeterministic(changelogText))
-    installFile(workDir, `${DOC_REL}/copyright`, buildCopyright(pkg))
+    installFile(workDir, `${DOC_REL}/copyright`, copyright())
     log(`docs: ${changelogName} (${history.releases.length} releases) + copyright`)
 
     // 2. icon reachable by name from any .desktop file.
@@ -561,9 +500,7 @@ module.exports = {
   normalizePermissions,
   changelogFileName,
   SECTION,
-  buildCopyright,
   buildAutostartEntry,
-  detectLicense,
   gzipDeterministic,
   PKG_NAME
 }

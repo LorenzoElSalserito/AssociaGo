@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, Row } from 'react-bootstrap';
+import Table from './common/Table';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import ErrorSummary from './ErrorSummary';

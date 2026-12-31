@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Spinner, Row, Col, Modal, Form } from 'react-bootstrap';
+import { Card, Button, Spinner, Row, Col, Modal, Form } from 'react-bootstrap';
+import Table from './common/Table';
 import { Plus, Trash2, Download, CheckCircle, FileText, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -9,12 +10,15 @@ import { formatMoney } from '../utils/format';
 
 import StatusChip from './StatusChip';
 import { saveBlob } from '../utils/download';
+import { LoadErrorState } from './ListStates';
+import FormModal from './FormModal';
 const SIGNER_LABELS = { president: 'common.president', secretary: 'common.secretary', treasurer: 'common.treasurer' };
 
 const AnnualBalanceDashboard = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     const [balances, setBalances] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [selectedBalance, setSelectedBalance] = useState(null);
     const [lines, setLines] = useState([]);
     const [showComputeForm, setShowComputeForm] = useState(false);
@@ -27,10 +31,11 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
 
     const fetchBalances = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const data = await associago.balances.getAll(associationId);
             setBalances(data || []);
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error(e); setFailed(true); }
         finally { setLoading(false); }
     };
 
@@ -43,7 +48,7 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
             ]);
             setLines(linesData || []);
             setMissingSigners(missing || []);
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error(e); notify.error(t('list.loadError')); }
     };
 
     const handleCompute = async () => {
@@ -143,7 +148,7 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                     <Col md={6}>
                         <Card className="border-0 shadow-sm mb-4">
                             <Card.Header className="bg-success bg-opacity-10 border-0">
-                                <h5 className="mb-0 text-success">{t('common.income')}</h5>
+                                <h3 className="h5 mb-0 text-success">{t('common.income')}</h3>
                             </Card.Header>
                             <Card.Body className="p-0">
                                 <Table hover className="mb-0">
@@ -162,7 +167,7 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                     <Col md={6}>
                         <Card className="border-0 shadow-sm mb-4">
                             <Card.Header className="bg-danger bg-opacity-10 border-0">
-                                <h5 className="mb-0 text-danger">{t('common.expenses')}</h5>
+                                <h3 className="h5 mb-0 text-danger">{t('common.expenses')}</h3>
                             </Card.Header>
                             <Card.Body className="p-0">
                                 <Table hover className="mb-0">
@@ -198,6 +203,8 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                 <Card.Body className="p-0">
                     {loading ? (
                         <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>
+                    ) : failed ? (
+                        <LoadErrorState onRetry={fetchBalances} />
                     ) : (
                         <Table hover responsive className="mb-0 align-middle">
                             <thead className="bg-light">
@@ -241,9 +248,9 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                 </Card.Body>
             </Card>
 
-            <Modal show={showComputeForm} onHide={() => setShowComputeForm(false)}>
+            <FormModal show={showComputeForm} onHide={() => setShowComputeForm(false)} aria-labelledby="annual-balance-form-title">
                 <Modal.Header closeButton>
-                    <Modal.Title>{t('balance.computeAnnualBalance')}</Modal.Title>
+                    <Modal.Title id="annual-balance-form-title">{t('balance.computeAnnualBalance')}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form.Group>
@@ -253,10 +260,10 @@ const AnnualBalanceDashboard = ({ associationId, shell }) => {
                     <p className="text-muted mt-3 small">{t('balance.computeHint')}</p>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowComputeForm(false)}>{t('common.cancel')}</Button>
+                    <Button variant="outline-secondary" onClick={() => setShowComputeForm(false)}>{t('common.cancel')}</Button>
                     <Button variant="primary" onClick={handleCompute}>{t('balance.compute')}</Button>
                 </Modal.Footer>
-            </Modal>
+            </FormModal>
         </div>
     );
 };

@@ -1,6 +1,6 @@
 # 10. Settings and database
 
-**Settings** opens from the sidebar or from the profile menu, top right. There are nine tabs: **Association Profile**, **Finance**, **General**, **Registry**, **Signatures**, **Database**, **Audit log**, **Users** and **My account**. Tabs your role cannot use are not shown (see 10.7).
+**Settings** opens from the sidebar or from the profile menu, top right. The tabs are: **Association Profile**, **Finance**, **General**, **Registry**, **Signatures**, **Database**, **Suite**, **AI assistants**, **Audit log**, **Users** and **My account**. Tabs your role cannot use are not shown (see 10.7).
 
 ## 10.1 Association Profile
 
@@ -171,3 +171,25 @@ If LibrePM runs on another computer of the same network, an administrator turns 
 To pair, show the code as usual: the box also shows the address and the **fingerprint** of this computer's certificate, to type and compare in LibrePM. To type LibrePM's code here instead, write the https address LibrePM shows, press **Read the fingerprint** and compare it group by group with the one LibrePM shows: if even one character differs, do not pair. From then on each app trusts only the certificate it compared. If the other app's certificate changes, the panel says so and nothing is exchanged until you unpair and pair again.
 
 The certificate lasts five years, and a month before it expires the panel warns you. **New certificate** replaces it and ends the pairings made on the local network with the old one, which you then make again. Turning the switch on or off and every new certificate appear in the **Audit log**.
+
+## 10.9 AI assistants
+
+An AI assistant installed on this computer (Claude Code, Claude Desktop, Codex, Gemini CLI or another one that uses MCP) can read the association's data and prepare drafts. The feature is **off** until an administrator turns it on, and AssociaGo never starts an assistant by itself.
+
+> What an assistant reads is sent to the company that runs it. Before you turn the feature on, check that the association agrees.
+
+### Turning the feature on
+An administrator opens **Settings › AI assistants** and turns on **Allow AI assistants in this association**. The switch **Also allow names, contacts and free texts** is separate: without it an assistant sees dates, places, states, totals and the number of members, but not the people. Turning the feature off takes effect at once for everyone and also withdraws the consent on data about people.
+
+Tax codes, medical certificates, personal data requests, single transactions, votes and attendance never leave AssociaGo, whatever you choose.
+
+### Connecting an assistant
+Each user creates their own connections:
+1. Press **New connection** and choose the assistant.
+2. Choose what it **Can read** and what it **Can create**. Only the items your role allows are shown.
+3. Choose the **Duration** (7, 30, 90 or 365 days) and press **Create connection**.
+4. Press **Copy** and paste the text where indicated. It contains the key, which cannot be shown again: if you lose it, revoke the connection and create another one.
+
+The assistant works while AssociaGo is open. The events and messages it creates are always **drafts**: check them yourself, then confirm or send them. A deadline created by an assistant is an ordinary open deadline.
+
+**Revoke** closes a connection at once. A password change closes all of them too; if your role changes, the permissions you no longer have stop working. Every reading, creation or refused request appears in the **Audit log**, area **AI assistants**, with the name of the connection.

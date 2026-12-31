@@ -16,7 +16,8 @@ const MAPS = {
     privacyRequest: { OPEN: 'info', EXTENDED: 'warning', COMPLETED: 'success', REJECTED: 'neutral', OVERDUE: 'danger' },
     suite: { PAIRED: 'success', NOT_PAIRED: 'neutral', REVOKED: 'neutral' },
     suiteLan: { ON: 'success', OFF: 'neutral' },
-    event: { PLANNED: 'info', CONFIRMED: 'success', IN_PROGRESS: 'warning', COMPLETED: 'neutral', CANCELLED: 'neutral' },
+    assistants: { ON: 'success', OFF: 'neutral' },
+    event: { DRAFT: 'neutral', PLANNED: 'info', CONFIRMED: 'success', IN_PROGRESS: 'warning', COMPLETED: 'neutral', CANCELLED: 'neutral' },
     assembly: { DRAFT: 'neutral', CALLED: 'info', IN_PROGRESS: 'warning', CLOSED: 'neutral', CANCELLED: 'neutral' },
     account: { MUST_CHANGE: 'warning' },
     active: { true: 'success', false: 'neutral' }
@@ -31,7 +32,7 @@ export const STATUS_DOMAINS = Object.keys(MAPS);
 
 // Labels of the states that have no translator in enumTranslations.js (the same keys as their form's options).
 const LABELS = {
-    event: { PLANNED: 'common.planned', CONFIRMED: 'common.confirmed', IN_PROGRESS: 'common.inProgress', COMPLETED: 'common.completed', CANCELLED: 'common.cancelled' },
+    event: { DRAFT: 'common.draft', PLANNED: 'common.planned', CONFIRMED: 'common.confirmed', IN_PROGRESS: 'common.inProgress', COMPLETED: 'common.completed', CANCELLED: 'common.cancelled' },
     assembly: { DRAFT: 'common.draft', CALLED: 'common.called', IN_PROGRESS: 'common.inProgress', CLOSED: 'common.closed', CANCELLED: 'common.cancelled' }
 };
 

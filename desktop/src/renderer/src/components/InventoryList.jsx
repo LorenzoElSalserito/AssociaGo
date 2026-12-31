@@ -14,6 +14,7 @@ const InventoryList = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedItemId, setSelectedItemId] = useState(null);
 
@@ -25,11 +26,13 @@ const InventoryList = ({ associationId, shell }) => {
 
     const fetchInventory = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const data = await associago.inventory.getAll();
             setItems(data);
         } catch (error) {
             console.error("Error fetching inventory:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -126,7 +129,7 @@ const InventoryList = ({ associationId, shell }) => {
                 </Card.Header>
                 <Card.Body className="p-0">
                     <DataTable id="inventory" caption={t('inventory.inventory')} columns={columns} data={filteredItems}
-                        getRowId={x => String(x.id)} loading={loading} initialSort={[{ id: 'name', desc: false }]} onRowClick={x => setSelectedItemId(x.id)}
+                        getRowId={x => String(x.id)} loading={loading} failed={failed} onRetry={fetchInventory} initialSort={[{ id: 'name', desc: false }]} onRowClick={x => setSelectedItemId(x.id)}
                         filtered={searchQuery !== ''} emptyText={t('inventory.noItemsFound')} onClearFilters={() => setSearchQuery('')} />
                 </Card.Body>
             </Card>

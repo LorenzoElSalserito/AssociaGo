@@ -4,6 +4,7 @@ import { FolderOpen, PlugZap, Save, ShieldCheck, UploadCloud } from 'lucide-reac
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import { WEBDAV_PRESETS } from '../utils/remoteStorage';
+import { useUnsavedChanges } from '../utils/unsavedForms';
 
 const EMPTY = {
     enabled: false, provider: 'webdav', url: '', username: '', password: '', path: '', folder: 'Suite',
@@ -31,6 +32,7 @@ export default function RemoteStoragePanel() {
     const [trust, setTrust] = useState(false);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState(null);
+    useUnsavedChanges(view !== null && JSON.stringify(draft) !== JSON.stringify(fromView(view)));
     const canChoose = typeof window !== 'undefined' && window.api?.chooseSyncedFolder;
 
     const when = (value) => value ? new Date(`${value}Z`).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) : '';
@@ -114,9 +116,9 @@ export default function RemoteStoragePanel() {
 
     return (
         <Form className="ag-remote-storage mt-3 pt-3 border-top" onSubmit={save} aria-labelledby={`${id}-title`}>
-            <h6 id={`${id}-title`} className="d-flex align-items-center gap-2 mb-1">
+            <h2 id={`${id}-title`} className="h6 d-flex align-items-center gap-2 mb-1">
                 <UploadCloud size={16} aria-hidden="true" />{t('remoteStorage.title')}
-            </h6>
+            </h2>
             <p className="small text-muted mb-2">{t('remoteStorage.intro')}</p>
 
             <fieldset className="mb-2">
@@ -188,7 +190,7 @@ export default function RemoteStoragePanel() {
                     <Form.Label className="small fw-semibold">{t('remoteStorage.folder')}</Form.Label>
                     <Form.Control size="sm" type="text" spellCheck={false} value={draft.folder} onChange={set('folder')}
                         aria-describedby={`${id}-folder-hint`} />
-                    <Form.Text id={`${id}-folder-hint`}>{t('remoteStorage.folderHint')}</Form.Text>
+                    <Form.Text id={`${id}-folder-hint`}>{t('remoteStorage.folderHint', { folder: draft.folder || '…' })}</Form.Text>
                 </Form.Group>
                 <div>
                     <Form.Check type="checkbox" id="remote-copy-backups" label={t('remoteStorage.copyBackups')}

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import { notify } from '../feedback';
 import { ACCOUNT_PASSWORD_MIN } from '../access';
+import { useUnsavedChanges } from '../utils/unsavedForms';
 
 const EMPTY = { current: '', next: '', confirm: '' };
 
@@ -14,6 +15,7 @@ const MyAccountPanel = ({ user }) => {
     const [form, setForm] = useState(EMPTY);
     const [error, setError] = useState(null);
     const [saving, setSaving] = useState(false);
+    useUnsavedChanges(form !== EMPTY);
 
     const submit = async (event) => {
         event.preventDefault();
@@ -38,7 +40,7 @@ const MyAccountPanel = ({ user }) => {
                 <div className="d-flex align-items-start gap-2 mb-3">
                     <UserRound size={20} className="text-muted mt-1 flex-shrink-0" aria-hidden="true" />
                     <div>
-                        <h5 className="fw-bold mb-1" id="my-account-title">{t('profile.myAccount')}</h5>
+                        <h2 className="h5 fw-bold mb-1" id="my-account-title">{t('profile.myAccount')}</h2>
                         <p className="text-muted small mb-0">{t('profile.intro')}</p>
                     </div>
                 </div>
@@ -54,7 +56,7 @@ const MyAccountPanel = ({ user }) => {
                 <div className="d-flex align-items-start gap-2 mb-3">
                     <KeyRound size={20} className="text-muted mt-1 flex-shrink-0" aria-hidden="true" />
                     <div>
-                        <h6 className="fw-bold mb-1" id="my-password-title">{t('profile.changePassword')}</h6>
+                        <h2 className="h6 fw-bold mb-1" id="my-password-title">{t('profile.changePassword')}</h2>
                         <p className="text-muted small mb-0">{t('profile.changePasswordIntro')}</p>
                     </div>
                 </div>
@@ -82,7 +84,7 @@ const MyAccountPanel = ({ user }) => {
             <style>{`
                 .ag-account-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--ag-space-3, .75rem); }
                 .ag-account-facts > div { border: 1px solid var(--bs-border-color); border-radius: var(--ag-radius-md); padding: .6rem .8rem; }
-                .ag-account-facts dt { font-size: .8rem; font-weight: 600; color: var(--bs-secondary-color); margin-bottom: .15rem; }
+                .ag-account-facts dt { font-size: var(--ag-font-size-xs); font-weight: 600; color: var(--bs-secondary-color); margin-bottom: .15rem; }
                 .ag-account-facts dd { margin: 0; }
                 .ag-account-form { max-width: 26rem; }
             `}</style>

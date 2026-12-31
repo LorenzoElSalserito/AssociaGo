@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Badge, Nav, Spinner } from 'react-bootstrap';
+import { Card, Button, Badge, Nav, Spinner } from 'react-bootstrap';
+import Table from './common/Table';
 import { ArrowLeft, Plus, Edit, Trash2, Clock, Euro, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -7,12 +8,14 @@ import { notify } from '../feedback';
 import { formatMoney } from '../utils/format';
 
 import StatusChip from './StatusChip';
+import { LoadErrorState } from './ListStates';
 const VolunteerDetail = ({ volunteerId, shell, onBack }) => {
     const { t, i18n } = useTranslation();
     const [volunteer, setVolunteer] = useState(null);
     const [shifts, setShifts] = useState([]);
     const [expenses, setExpenses] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [activeTab, setActiveTab] = useState('shifts');
 
     useEffect(() => {
@@ -21,6 +24,7 @@ const VolunteerDetail = ({ volunteerId, shell, onBack }) => {
 
     const loadData = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const [v, s, e] = await Promise.all([
                 associago.volunteers.getById(volunteerId),
@@ -34,6 +38,7 @@ const VolunteerDetail = ({ volunteerId, shell, onBack }) => {
             setExpenses(e);
         } catch (error) {
             console.error("Error loading volunteer details:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -50,22 +55,23 @@ const VolunteerDetail = ({ volunteerId, shell, onBack }) => {
     };
 
     if (loading) return <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>;
+    if (failed) return <LoadErrorState onRetry={loadData} />;
     if (!volunteer) return <div className="text-center p-5 text-muted">{t('volunteers.volunteerNotFound')}</div>;
 
     return (
         <div className="fade-in">
-            <div className="d-flex align-items-center mb-4">
-                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 me-3 text-dark" onClick={onBack}>
+            <div className="ag-detail-heading">
+                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 text-dark" onClick={onBack}>
                     <ArrowLeft aria-hidden="true" size={24} />
                 </Button>
-                <div>
+                <div className="ag-detail-title">
                     <h2 className="fw-bold text-dark mb-0">{volunteer.personName || `${t('volunteers.volunteer')} #${volunteer.id}`}</h2>
                     <div className="text-muted small">
                         {t('volunteers.volunteer')} #{volunteer.id}
                     </div>
                 </div>
-                <div className="ms-auto">
-                    <Button variant="outline-primary" className="me-2" onClick={() => shell.openModal('volunteer-form', { associationId: volunteer.associationId, volunteerId: volunteer.id, onSuccess: loadData })}>
+                <div className="ag-detail-actions">
+                    <Button variant="outline-primary" onClick={() => shell.openModal('volunteer-form', { associationId: volunteer.associationId, volunteerId: volunteer.id, onSuccess: loadData })}>
                         <Edit size={18} className="me-2" /> {t('common.edit')}
                     </Button>
                 </div>
@@ -75,7 +81,7 @@ const VolunteerDetail = ({ volunteerId, shell, onBack }) => {
                 <div className="col-md-4">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('common.status')}</h6>
+                            <p className="text-muted small fw-semibold mb-2">{t('common.status')}</p>
                             <StatusChip domain="volunteer" value={volunteer.status}>{t(volunteer.status === 'INACTIVE' ? 'common.inactive' : 'common.active')}</StatusChip>
                         </Card.Body>
                     </Card>
@@ -83,7 +89,7 @@ const VolunteerDetail = ({ volunteerId, shell, onBack }) => {
                 <div className="col-md-4">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('volunteers.skills')}</h6>
+                            <p className="text-muted small fw-semibold mb-2">{t('volunteers.skills')}</p>
                             <p className="mb-0">{volunteer.skills || '-'}</p>
                         </Card.Body>
                     </Card>
@@ -91,7 +97,7 @@ const VolunteerDetail = ({ volunteerId, shell, onBack }) => {
                 <div className="col-md-4">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <h6 className="text-muted text-uppercase small fw-bold">{t('volunteers.availability')}</h6>
+                            <p className="text-muted small fw-semibold mb-2">{t('volunteers.availability')}</p>
                             <p className="mb-0">{volunteer.availability || '-'}</p>
                         </Card.Body>
                     </Card>

@@ -57,7 +57,8 @@ public class SessionFilter extends OncePerRequestFilter {
         }
         String method = request.getMethod();
         Optional<Area> area = AccessPolicy.areaOf(apiPath.get(), method);
-        if (area.isPresent() && (area.get() == Area.PUBLIC || area.get() == Area.MAIN_PROCESS || area.get() == Area.PEER)) {
+        if (area.isPresent() && (area.get() == Area.PUBLIC || area.get() == Area.MAIN_PROCESS || area.get() == Area.PEER
+                || area.get() == Area.ASSISTANT)) {
             chain.doFilter(request, response);
             return;
         }
@@ -98,12 +99,18 @@ public class SessionFilter extends OncePerRequestFilter {
 
     private void refuse(HttpServletResponse response, HttpServletRequest request, HttpStatus status, String code,
                         String messageKey) throws IOException {
+        refuse(objectMapper, response, request, status, code, messages.get(messageKey));
+    }
+
+    /** The error body of a request refused before it reaches a controller. */
+    static void refuse(ObjectMapper objectMapper, HttpServletResponse response, HttpServletRequest request,
+                       HttpStatus status, String code, String message) throws IOException {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", Instant.now().toString());
         body.put("status", status.value());
         body.put("error", status.getReasonPhrase());
         body.put("code", code);
-        body.put("message", messages.get(messageKey));
+        body.put("message", message);
         body.put("path", request.getRequestURI());
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -111,7 +118,7 @@ public class SessionFilter extends OncePerRequestFilter {
         objectMapper.writeValue(response.getOutputStream(), body);
     }
 
-    private static HttpServletRequest withAssociation(HttpServletRequest request, String associationId) {
+    static HttpServletRequest withAssociation(HttpServletRequest request, String associationId) {
         return new HttpServletRequestWrapper(request) {
             @Override
             public String getHeader(String name) {

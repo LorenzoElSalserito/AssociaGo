@@ -35,6 +35,7 @@ public final class AuditAreas {
         // B-15: sign-ins and named accounts; their entries are written by the sign-in code, never by the listener.
         AREAS.put("ACCESS", List.of("AppAccount"));
         AREAS.put("SUITE", List.of("SuitePeer"));
+        AREAS.put("ASSISTANTS", List.of("AssistantToken", "AssistantSettings"));
     }
 
     private static final Map<String, String> AREA_BY_TYPE = new LinkedHashMap<>();

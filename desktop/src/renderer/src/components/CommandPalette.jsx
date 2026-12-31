@@ -27,8 +27,6 @@ export default function CommandPalette({ shell, isOpen, onClose }) {
     const optionId = (index) => `${listId}-option-${index}`;
     const activeId = filteredCommands.length ? optionId(selectedIndex) : undefined;
 
-    useEffect(() => { setSelectedIndex(0); }, [query]);
-
     useEffect(() => {
         if (isOpen) {
             setQuery('');
@@ -78,7 +76,7 @@ export default function CommandPalette({ shell, isOpen, onClose }) {
                         type="text"
                         placeholder={t('common.typeACommandOrSearch')}
                         value={query}
-                        onChange={(event) => setQuery(event.target.value)}
+                        onChange={(event) => { setQuery(event.target.value); setSelectedIndex(0); }}
                         onKeyDown={handleKeyDown}
                         className="border-0 shadow-none p-0 fs-5"
                         autoComplete="off"

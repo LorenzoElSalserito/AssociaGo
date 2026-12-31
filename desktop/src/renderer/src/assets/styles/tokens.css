@@ -210,5 +210,18 @@
   --bs-border-radius-lg: 8px;
   --bs-warning-text-emphasis: var(--ag-color-warning-text);
   --bs-warning-bg-subtle: var(--ag-color-warning-subtle);
+  --bs-info-text-emphasis: var(--ag-color-info-text);
+  --bs-info-bg-subtle: var(--ag-color-info-subtle);
+  --bs-success-text-emphasis: var(--ag-color-success-text);
+  --bs-success-bg-subtle: var(--ag-color-success-subtle);
+  --bs-danger-text-emphasis: var(--ag-color-danger-text);
+  --bs-danger-bg-subtle: var(--ag-color-danger-subtle);
+  --bs-warning-border-subtle: color-mix(in srgb, var(--ag-color-warning-text) 35%, var(--ag-color-warning-subtle));
+  --bs-info-border-subtle: color-mix(in srgb, var(--ag-color-info-text) 35%, var(--ag-color-info-subtle));
+  --bs-success-border-subtle: color-mix(in srgb, var(--ag-color-success-text) 35%, var(--ag-color-success-subtle));
+  --bs-danger-border-subtle: color-mix(in srgb, var(--ag-color-danger-text) 35%, var(--ag-color-danger-subtle));
+  --bs-light-text-emphasis: var(--text-color);
+  --bs-light-bg-subtle: var(--surface-muted);
+  --bs-light-border-subtle: var(--border-color);
   --bs-font-sans-serif: var(--ag-font-sans);
 }

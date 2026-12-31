@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, Col, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form, Modal } from 'react-bootstrap';
+import Table from './common/Table';
 import { Plus, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -7,6 +8,8 @@ import { notify } from '../feedback';
 import { formatDate } from '../utils/format';
 import DateField from './DateField';
 import StatusChip from './StatusChip';
+import FormModal from './FormModal';
+import { useUnsavedChanges } from '../utils/unsavedForms';
 
 const TYPES = ['ACCESS', 'RECTIFICATION', 'ERASURE', 'RESTRICTION', 'PORTABILITY', 'OBJECTION'];
 const today = () => {
@@ -23,6 +26,7 @@ export default function PrivacyRequestsPanel({ associationId, canAnonymize = fal
     const { t, i18n } = useTranslation();
     const [requests, setRequests] = useState([]);
     const [draft, setDraft] = useState(EMPTY);
+    useUnsavedChanges(Boolean(draft.subjectName || draft.details));
     const [error, setError] = useState(null);
     const [action, setAction] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -91,27 +95,27 @@ export default function PrivacyRequestsPanel({ associationId, canAnonymize = fal
         <Card className="border-0 shadow-sm" as="section" aria-labelledby="privacy-requests-title">
             <Card.Body>
                 <div className="d-flex justify-content-between align-items-center mb-1">
-                    <h6 id="privacy-requests-title" className="mb-0"><ShieldCheck size={18} className="me-2" aria-hidden="true" />{t('privacyRequests.title')}</h6>
-                    <Badge bg="primary" title={t('privacyRequests.openCount', { count: openCount })}>{openCount}</Badge>
+                    <h2 id="privacy-requests-title" className="h6 mb-0"><ShieldCheck size={18} className="me-2" aria-hidden="true" />{t('privacyRequests.title')}</h2>
+                    <Badge bg="secondary" title={t('privacyRequests.openCount', { count: openCount })}>{openCount}</Badge>
                 </div>
                 <p className="text-muted small mb-3">{t('privacyRequests.intro')}</p>
                 {error && <Alert variant="danger" role="alert" className="small py-2">{error}</Alert>}
                 <Form onSubmit={add}>
-                    <Row className="g-2 mb-3">
-                        <Col md={3}><Form.Control id="privacy-request-name" required maxLength={200} aria-label={t('privacyRequests.person')} placeholder={t('privacyRequests.person')}
-                            value={draft.subjectName} onChange={e => setDraft({ ...draft, subjectName: e.target.value })} /></Col>
-                        <Col md={2}><Form.Select id="privacy-request-type" aria-label={t('common.type')} value={draft.requestType}
+                    <div className="ag-inline-fields mb-3">
+                        <div><Form.Label htmlFor="privacy-request-name" className="small fw-semibold">{t('privacyRequests.person')}</Form.Label><Form.Control id="privacy-request-name" required maxLength={200}
+                            value={draft.subjectName} onChange={e => setDraft({ ...draft, subjectName: e.target.value })} /></div>
+                        <div><Form.Label htmlFor="privacy-request-type" className="small fw-semibold">{t('common.type')}</Form.Label><Form.Select id="privacy-request-type" value={draft.requestType}
                             onChange={e => setDraft({ ...draft, requestType: e.target.value })}>
                             {TYPES.map(type => <option key={type} value={type}>{t(`privacyRequests.types.${type}`)}</option>)}
-                        </Form.Select></Col>
-                        <Col md={2}><DateField compact id="privacy-request-received" required aria-label={t('privacyRequests.receivedOn')} max={today()}
-                            value={draft.receivedOn} onChange={e => setDraft({ ...draft, receivedOn: e.target.value })} /></Col>
-                        <Col md={3}><Form.Control id="privacy-request-details" aria-label={t('privacyRequests.details')} placeholder={t('privacyRequests.details')}
-                            value={draft.details} onChange={e => setDraft({ ...draft, details: e.target.value })} /></Col>
-                        <Col md={2}><Button type="submit" className="w-100"><Plus size={16} className="me-2" aria-hidden="true" />{t('common.add')}</Button></Col>
-                    </Row>
+                        </Form.Select></div>
+                        <div><Form.Label htmlFor="privacy-request-received" className="small fw-semibold">{t('privacyRequests.receivedOn')}</Form.Label><DateField compact id="privacy-request-received" required max={today()}
+                            value={draft.receivedOn} onChange={e => setDraft({ ...draft, receivedOn: e.target.value })} /></div>
+                        <div><Form.Label htmlFor="privacy-request-details" className="small fw-semibold">{t('privacyRequests.details')}</Form.Label><Form.Control id="privacy-request-details"
+                            value={draft.details} onChange={e => setDraft({ ...draft, details: e.target.value })} /></div>
+                        <Button type="submit"><Plus size={16} className="me-2" aria-hidden="true" />{t('common.add')}</Button>
+                    </div>
                 </Form>
-                <Table responsive hover size="sm" className="mb-0">
+                <div className="ag-data-table-frame"><Table responsive hover size="sm" className="mb-0 ag-data-table ag-data-table--wide">
                     <caption className="visually-hidden">{t('privacyRequests.title')}</caption>
                     <thead><tr>
                         <th scope="col">{t('privacyRequests.receivedOn')}</th><th scope="col">{t('privacyRequests.person')}</th>
@@ -119,20 +123,20 @@ export default function PrivacyRequestsPanel({ associationId, canAnonymize = fal
                         <th scope="col">{t('common.status')}</th><th scope="col"><span className="visually-hidden">{t('common.actions')}</span></th>
                     </tr></thead>
                     <tbody>
-                        {requests.length === 0 && <tr><td colSpan={6} className="text-muted small">{t('privacyRequests.empty')}</td></tr>}
+                        {requests.length === 0 && <tr><td colSpan={6} className="text-muted small ag-table-empty">{t('privacyRequests.empty')}</td></tr>}
                         {requests.map(request => (
                             <tr key={request.id} data-testid="privacy-request-row">
-                                <td className="ag-tabular">{formatDate(request.receivedOn, i18n.language)}</td>
-                                <td>
+                                <td className="ag-tabular" data-label={t('privacyRequests.receivedOn')}>{formatDate(request.receivedOn, i18n.language)}</td>
+                                <td data-label={t('privacyRequests.person')}><div>
                                     {request.subjectName}
                                     {request.details && <div className="small text-muted">{request.details}</div>}
                                     {request.outcome && <div className="small text-muted">{t('privacyRequests.outcomeShort', { outcome: request.outcome })}</div>}
-                                </td>
-                                <td>{t(`privacyRequests.types.${request.requestType}`)}</td>
-                                <td className="ag-tabular">{formatDate(request.closedOn || request.dueOn, i18n.language)}</td>
-                                <td><StatusChip domain="privacyRequest" value={state(request)}>{t(`privacyRequests.status.${state(request)}`)}</StatusChip></td>
+                                </div></td>
+                                <td data-label={t('common.type')}>{t(`privacyRequests.types.${request.requestType}`)}</td>
+                                <td className="ag-tabular" data-label={t('privacyRequests.dueOn')}>{formatDate(request.closedOn || request.dueOn, i18n.language)}</td>
+                                <td data-label={t('common.status')}><StatusChip domain="privacyRequest" value={state(request)}>{t(`privacyRequests.status.${state(request)}`)}</StatusChip></td>
                                 <td className="text-end">
-                                    {isOpen(request) && <div className="d-flex justify-content-end gap-2">
+                                    {isOpen(request) && <div className="d-flex flex-wrap justify-content-end gap-2">
                                         {request.status === 'OPEN' && <Button size="sm" variant="outline-secondary"
                                             onClick={() => setAction({ kind: 'extend', request, text: '' })}>{t('privacyRequests.extend')}</Button>}
                                         {canAnonymize && request.requestType === 'ERASURE' && <Button size="sm" variant="outline-danger"
@@ -144,10 +148,10 @@ export default function PrivacyRequestsPanel({ associationId, canAnonymize = fal
                             </tr>
                         ))}
                     </tbody>
-                </Table>
+                </Table></div>
             </Card.Body>
 
-            <Modal show={Boolean(action)} onHide={() => setAction(null)} centered aria-labelledby="privacy-request-action-title">
+            <FormModal show={Boolean(action)} onHide={() => setAction(null)} centered aria-labelledby="privacy-request-action-title">
                 {action && <Form onSubmit={submitAction}>
                     <Modal.Header closeButton>
                         <Modal.Title id="privacy-request-action-title" className="h5">
@@ -191,7 +195,7 @@ export default function PrivacyRequestsPanel({ associationId, canAnonymize = fal
                         </Button>
                     </Modal.Footer>
                 </Form>}
-            </Modal>
+            </FormModal>
         </Card>
     );
 }

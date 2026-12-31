@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Table, Form, InputGroup, Badge, Spinner, Row, Col, ProgressBar, Modal } from 'react-bootstrap';
+import { Card, Button, Form, InputGroup, Badge, Spinner, Row, Col, ProgressBar, Modal } from 'react-bootstrap';
+import Table from './common/Table';
 import { Search, Plus, Trash2, Edit, CheckCircle, RefreshCw, BarChart3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -8,10 +9,13 @@ import { confirmAction, notify } from '../feedback';
 import { formatMoney } from '../utils/format';
 
 import StatusChip from './StatusChip';
+import { LoadErrorState } from './ListStates';
+import FormModal from './FormModal';
 const BudgetDashboard = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     const [budgets, setBudgets] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [selectedBudget, setSelectedBudget] = useState(null);
     const [lines, setLines] = useState([]);
     const [showForm, setShowForm] = useState(false);
@@ -26,10 +30,11 @@ const BudgetDashboard = ({ associationId, shell }) => {
 
     const fetchBudgets = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const data = await associago.budgets.getAll(associationId);
             setBudgets(data || []);
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error(e); setFailed(true); }
         finally { setLoading(false); }
     };
 
@@ -37,7 +42,7 @@ const BudgetDashboard = ({ associationId, shell }) => {
         try {
             const data = await associago.budgets.getLines(budgetId);
             setLines(data || []);
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error(e); notify.error(t('list.loadError')); }
     };
 
     const selectBudget = (b) => {
@@ -210,9 +215,9 @@ const BudgetDashboard = ({ associationId, shell }) => {
                     </Card.Body>
                 </Card>
 
-                <Modal show={showLineForm} onHide={() => setShowLineForm(false)}>
+                <FormModal show={showLineForm} onHide={() => setShowLineForm(false)} aria-labelledby="budget-line-form-title">
                     <Modal.Header closeButton>
-                        <Modal.Title>{editingLine ? t('budget.editLine') : t('budget.addBudgetLine')}</Modal.Title>
+                        <Modal.Title id="budget-line-form-title">{editingLine ? t('budget.editLine') : t('budget.addBudgetLine')}</Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         <Form.Group className="mb-3">
@@ -232,10 +237,10 @@ const BudgetDashboard = ({ associationId, shell }) => {
                         </Form.Group>
                     </Modal.Body>
                     <Modal.Footer>
-                        <Button variant="secondary" onClick={() => setShowLineForm(false)}>{t('common.cancel')}</Button>
+                        <Button variant="outline-secondary" onClick={() => setShowLineForm(false)}>{t('common.cancel')}</Button>
                         <Button variant="primary" onClick={handleAddLine}>{editingLine ? t('common.save') : t('common.add')}</Button>
                     </Modal.Footer>
-                </Modal>
+                </FormModal>
             </div>
         );
     }
@@ -255,6 +260,8 @@ const BudgetDashboard = ({ associationId, shell }) => {
                 <Card.Body className="p-0">
                     {loading ? (
                         <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>
+                    ) : failed ? (
+                        <LoadErrorState onRetry={fetchBudgets} />
                     ) : (
                         <Table hover responsive className="mb-0 align-middle">
                             <thead className="bg-light">
@@ -294,9 +301,9 @@ const BudgetDashboard = ({ associationId, shell }) => {
                 </Card.Body>
             </Card>
 
-            <Modal show={showForm} onHide={() => setShowForm(false)}>
+            <FormModal show={showForm} onHide={() => setShowForm(false)} aria-labelledby="budget-form-title">
                 <Modal.Header closeButton>
-                    <Modal.Title>{t('budget.newBudget')}</Modal.Title>
+                    <Modal.Title id="budget-form-title">{t('budget.newBudget')}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form.Group className="mb-3">
@@ -313,10 +320,10 @@ const BudgetDashboard = ({ associationId, shell }) => {
                     </Form.Group>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowForm(false)}>{t('common.cancel')}</Button>
+                    <Button variant="outline-secondary" onClick={() => setShowForm(false)}>{t('common.cancel')}</Button>
                     <Button variant="primary" onClick={handleCreate}>{t('common.create')}</Button>
                 </Modal.Footer>
-            </Modal>
+            </FormModal>
         </div>
     );
 };

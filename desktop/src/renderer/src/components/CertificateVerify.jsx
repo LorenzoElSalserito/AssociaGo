@@ -34,17 +34,17 @@ export default function CertificateVerify() {
                 title: result.title, holder: result.holder || '', date: date(result.issueDate), association: result.associationName || '' })}</Alert>;
         }
         if (result.status === 'REPLACED') {
-            return <Alert variant="warning" role="status" className="mb-0 mt-3">{t('certificates.verifyReplaced', { number: result.replacedBy || '', date: date(result.revokedAt) })}</Alert>;
+            return <Alert variant="warning" role="status" className="mb-0 mt-3">{t('certificates.verifyReplaced', { number: result.replacedBy || '', date: date(`${result.revokedAt}Z`) })}</Alert>;
         }
-        return <Alert variant="danger" role="status" className="mb-0 mt-3">{t('certificates.verifyRevoked', { date: date(result.revokedAt), reason: result.revokedReason || '' })}</Alert>;
+        return <Alert variant="danger" role="status" className="mb-0 mt-3">{t('certificates.verifyRevoked', { date: date(`${result.revokedAt}Z`), reason: result.revokedReason || '' })}</Alert>;
     };
 
     return (
         <Card className="border-0 shadow-sm mb-3" as="section" aria-labelledby="certificate-verify-title">
             <Card.Body>
-                <h3 id="certificate-verify-title" className="h6 fw-bold d-flex align-items-center gap-2 mb-1">
+                <h2 id="certificate-verify-title" className="h6 fw-bold d-flex align-items-center gap-2 mb-1">
                     <ShieldCheck size={18} aria-hidden="true" />{t('certificates.verifyTitle')}
-                </h3>
+                </h2>
                 <p className="text-muted small mb-3">{t('certificates.verifyIntro')}</p>
                 <Form onSubmit={verify} className="ag-certificate-verify">
                     <Form.Group>

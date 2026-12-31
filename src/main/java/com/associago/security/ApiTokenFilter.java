@@ -43,7 +43,8 @@ public class ApiTokenFilter extends OncePerRequestFilter {
             return false;
         }
         // The suite API answers the paired app, which has its own token (SuiteTokenFilter), not this one.
-        if (path.startsWith(SuiteTokenFilter.PREFIX)) {
+        // The same holds for the local API of the AI assistants and their personal tokens (LocalApiFilter).
+        if (path.startsWith(SuiteTokenFilter.PREFIX) || path.startsWith(LocalApiFilter.PREFIX)) {
             return false;
         }
         return path.startsWith("/api/") || path.equals("/api") || path.startsWith("/actuator");

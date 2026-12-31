@@ -458,6 +458,7 @@
       "actor": "Chi"
     },
     "changedFields": "Campi modificati: {{fields}}",
+    "otherFields": "altri dati",
     "empty": "Nessuna attività registrata finora.",
     "emptyFiltered": "Nessuna voce corrisponde ai filtri selezionati.",
     "error": "Impossibile caricare il registro attività.",
@@ -489,7 +490,13 @@
       "SUITE_EVENT": "Avviso da app collegata",
       "SUITE_LAN_ON": "Rete locale accesa",
       "SUITE_LAN_OFF": "Rete locale spenta",
-      "SUITE_LAN_REGENERATE": "Nuovo certificato della suite"
+      "SUITE_LAN_REGENERATE": "Nuovo certificato della suite",
+      "AI_READ": "Lettura di un assistente IA",
+      "AI_WRITE": "Creazione di un assistente IA",
+      "AI_DENIED": "Assistente IA rifiutato",
+      "AI_SETTINGS": "Impostazioni assistenti IA",
+      "AI_TOKEN_CREATED": "Collegamento IA creato",
+      "AI_TOKEN_REVOKED": "Collegamento IA revocato"
     },
     "area": {
       "MEMBERS": "Soci",
@@ -509,7 +516,8 @@
       "SETTINGS": "Impostazioni",
       "SIGNATURES": "Firme",
       "ACCESS": "Accessi e utenti",
-      "SUITE": "Suite"
+      "SUITE": "Suite",
+      "ASSISTANTS": "Assistenti IA"
     },
     "entity": {
       "User": "Socio",
@@ -556,13 +564,16 @@
       "DatabaseConfig": "Configurazione database",
       "InstitutionalSignature": "Firma istituzionale",
       "AppAccount": "Utente",
-      "SuitePeer": "App collegata"
+      "SuitePeer": "App collegata",
+      "AssistantToken": "Collegamento IA",
+      "AssistantSettings": "Assistenti IA"
     },
     "actorSystem": "Sistema"
   },
   "memberForm": {
     "feeDescription": "Quota associativa - {{name}}",
     "paymentFailed": "Socio creato ma errore nella registrazione del pagamento.",
+    "medicalCertFailed": "Socio salvato, ma il certificato medico non è stato registrato.",
     "saveFailed": "Impossibile salvare il socio: {{error}}",
     "notLoaded": "Dati del socio non ancora caricati",
     "taxCodeMissingData": "Per calcolare il codice fiscale servono: nome, cognome, data di nascita, sesso e codice catastale (es. H501).",
@@ -971,6 +982,9 @@
     "purchasePrice": "Prezzo d'acquisto"
   },
   "registryUi": {
+    "noLocations": "Nessuna sede registrata.",
+    "noDocuments": "Nessun documento registrato.",
+    "noDeadlines": "Nessuna scadenza registrata.",
     "locationType": "Tipo di sede",
     "documentFile": "File del documento",
     "dueDate": "Data di scadenza",
@@ -1026,6 +1040,11 @@
     "showPassword": "Mostra password"
   },
   "confirm": {
+    "unsaved": {
+      "title": "Uscire senza salvare?",
+      "message": "Ciò che hai scritto in questo modulo andrà perso.",
+      "action": "Esci senza salvare"
+    },
     "activity": {
       "title": "Eliminare l'attività «{{name}}»?",
       "action": "Elimina attività"
@@ -1133,6 +1152,10 @@
     "registryDocument": {
       "title": "Eliminare il documento «{{name}}» dal registro?",
       "action": "Elimina documento"
+    },
+    "signatureImage": {
+      "title": "Eliminare l'immagine della firma di «{{name}}»?",
+      "action": "Elimina immagine"
     },
     "registryDeadline": {
       "title": "Eliminare la scadenza «{{name}}»?",
@@ -1259,7 +1282,8 @@
     "rowsPerPage": "Righe per pagina",
     "range": "{{from}}–{{to}} di {{total}}",
     "previous": "Pagina precedente",
-    "next": "Pagina successiva"
+    "next": "Pagina successiva",
+    "scroll": "Tabella che scorre in orizzontale"
   },
   "suite": {
     "openPeer": "Apri LibrePM",
@@ -1379,6 +1403,7 @@
     }
   },
   "list": {
+    "loadError": "Impossibile caricare i dati.",
     "noResults": "Nessun risultato per la ricerca attuale.",
     "clearFilters": "Cancella filtri",
     "count": "{{count}} di {{total}}"
@@ -1539,7 +1564,6 @@
     "dataManagement": "Gestione dati",
     "backupNow": "Esegui backup ora",
     "associationProfileUpdatedSuccessfully": "Profilo associazione aggiornato con successo.",
-    "failedToLoadSettings": "Impossibile caricare le impostazioni.",
     "logoUploadedSuccessfully": "Logo caricato con successo.",
     "failedToUploadLogo": "Caricamento logo fallito.",
     "editProfile": "Modifica profilo",
@@ -1631,7 +1655,7 @@
     "selectMember": "Seleziona socio...",
     "period": "Periodo",
     "semiannual": "Semestrale",
-    "account": "Account",
+    "account": "Conto",
     "credit": "Credito",
     "customComparison": "Confronto personalizzato",
     "debit": "Debito",
@@ -1856,7 +1880,7 @@
     "motions": "Mozioni",
     "addMotion": "Aggiungi mozione",
     "noMotions": "Nessuna mozione",
-    "noDocuments": "Nessun documento",
+    "noDocuments": "Nessun documento registrato.",
     "errorDownloadingMinutes": "Errore nel download del verbale",
     "assemblyNotFound": "Assemblea non trovata",
     "errorDeletingAssembly": "Errore nell'eliminazione dell'assemblea",
@@ -1937,6 +1961,7 @@
     "sessionEnded": "La sessione è scaduta: accedi di nuovo."
   },
   "statusCode": {
+    "PREVIEW": "Anteprima",
     "DRAFT": "Bozza",
     "SENDING": "In invio",
     "SENT": "Inviato",
@@ -2394,5 +2419,93 @@
   },
   "access": {
     "readOnlyBanner": "Il tuo ruolo ({{role}}) permette di consultare i dati, non di modificarli."
+  },
+  "assistants": {
+    "tab": "Assistenti IA",
+    "title": "Assistenti IA",
+    "intro": "Un assistente IA di questo computer, come Claude o Codex, può leggere i dati dell’associazione e preparare bozze. AssociaGo non lo avvia mai da solo.",
+    "state": {
+      "ON": "Accesi",
+      "OFF": "Spenti"
+    },
+    "enable": "Consenti gli assistenti IA in questa associazione",
+    "never": "Non escono mai codici fiscali, certificati medici, richieste sui dati personali, singoli movimenti, voti e presenze.",
+    "provider": "Ciò che un assistente legge arriva all’azienda che lo gestisce.",
+    "canRead": "Può leggere profilo dell’associazione, attività, eventi, scadenze, assemblee, totali di entrate e uscite, bilancio preventivo e numero di soci.",
+    "onTitle": "Accendere gli assistenti IA?",
+    "turnOn": "Accendi",
+    "turnedOn": "Assistenti IA accesi",
+    "turnedOff": "Assistenti IA spenti",
+    "people": "Consenti anche nomi, recapiti e testi liberi",
+    "peopleHint": "Cariche e recapiti dell’associazione, presidente e segretario di un’assemblea, descrizioni e note.",
+    "peopleTitle": "Consentire anche i dati di persone?",
+    "peopleConfirm": "Consenti",
+    "peopleOn": "Dati di persone consentiti agli assistenti IA",
+    "peopleOff": "Dati di persone non più consentiti agli assistenti IA",
+    "askAdministrator": "Un amministratore può accendere gli assistenti IA qui.",
+    "connections": "I tuoi collegamenti",
+    "new": "Nuovo collegamento",
+    "stopped": "Gli assistenti IA sono spenti: questi collegamenti non funzionano.",
+    "empty": "Nessun collegamento. Creane uno per ogni assistente che usi.",
+    "expires": "Scade il {{date}}",
+    "lastUsed": "ultimo uso {{date}}",
+    "neverUsed": "mai usato",
+    "revoke": "Revoca",
+    "revokeTitle": "Revocare «{{name}}»?",
+    "revokeMessage": "L’assistente che usa questo collegamento smette subito di leggere i dati.",
+    "revoked": "Collegamento revocato",
+    "assistant": "Assistente",
+    "other": "Altro",
+    "name": "Nome del collegamento",
+    "nameMissing": "Scrivi un nome per riconoscere il collegamento.",
+    "mayRead": "Può leggere",
+    "mayCreate": "Può creare",
+    "nothingChosen": "Scegli almeno una voce.",
+    "duration": "Durata",
+    "scope": {
+      "association_read": "Profilo dell’associazione",
+      "activities_read": "Attività ed eventi",
+      "governance_read": "Scadenze e assemblee",
+      "finance_read": "Totali di entrate e uscite, bilancio preventivo",
+      "members_read": "Numero di soci, senza nomi",
+      "people_read": "Nomi, recapiti e testi liberi",
+      "activities_write": "Eventi, come bozze",
+      "governance_write": "Scadenze e comunicazioni in bozza"
+    },
+    "create": "Crea collegamento",
+    "launchFailed": "AssociaGo non riesce a preparare i file per l’assistente. Riavvialo e riprova.",
+    "copyNow": "Copia adesso: la chiave non si potrà rivedere.",
+    "config": "Configurazione per {{name}}",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "copyFailed": "Copia non riuscita: seleziona il testo e copialo con la tastiera.",
+    "where": {
+      "claude_code": "Esegui questo comando una volta in un terminale. Contiene la chiave, e il terminale può conservarla nella cronologia. Se risponde che associago esiste già, esegui prima «claude mcp remove --scope user associago».",
+      "claude_desktop": "In Claude Desktop apri Settings → Developer → Edit Config, metti questo testo nel file indicato e riavvia Claude. Se il file ha già una parte mcpServers, aggiungi lì solo associago.",
+      "codex": "Metti questo testo in fondo al file ~/.codex/config.toml. Se c’è già una parte mcp_servers.associago, sostituiscila.",
+      "gemini": "Metti questo testo nel file ~/.gemini/settings.json. Se il file ha già una parte mcpServers, aggiungi lì solo associago.",
+      "other": "Metti questo testo nel file di configurazione MCP dell’assistente. Se il file ha già una parte mcpServers, aggiungi lì solo associago."
+    },
+    "keepOpen": "AssociaGo deve essere aperto mentre usi l’assistente.",
+    "done": "Fine",
+    "closeTitle": "Chiudere senza copiare?",
+    "closeMessage": "La chiave non si potrà rivedere: per collegare l’assistente dovrai creare un altro collegamento.",
+    "closeAnyway": "Chiudi senza copiare",
+    "call": "{{tool}} ({{name}})",
+    "tool": {
+      "get_association_summary": "Profilo dell’associazione",
+      "list_activities": "Elenco delle attività",
+      "list_events": "Elenco degli eventi",
+      "list_deadlines": "Elenco delle scadenze",
+      "list_assemblies": "Elenco delle assemblee",
+      "get_financial_summary": "Totali di entrate e uscite",
+      "get_budget_comparison": "Confronto con il bilancio preventivo",
+      "get_membership_stats": "Numero di soci",
+      "create_event": "Bozza di evento",
+      "create_deadline": "Nuova scadenza",
+      "draft_communication": "Bozza di comunicazione"
+    },
+    "days_one": "{{count}} giorno",
+    "days_other": "{{count}} giorni"
   }
 }

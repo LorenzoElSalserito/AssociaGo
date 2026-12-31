@@ -9,6 +9,8 @@ import FieldError from './FieldError';
 import { fieldErrorProps } from '../utils/fieldError';
 
 import DateField from './DateField';
+import { localDay } from '../utils/localDate';
+import { useUnsavedForm } from '../utils/unsavedForms';
 const CouponForm = ({ associationId, coupon, onSuccess, onCancel }) => {
   const { t } = useTranslation();
   const { register, handleSubmit, formState: { errors, isSubmitting, submitCount } } = useForm({
@@ -19,7 +21,7 @@ const CouponForm = ({ associationId, coupon, onSuccess, onCancel }) => {
       description: '',
       discountType: 'PERCENTAGE',
       discountValue: 10,
-      startDate: new Date().toISOString().split('T')[0],
+      startDate: localDay(),
       endDate: '',
       maxUses: 0,
       minAmount: 0,
@@ -33,11 +35,13 @@ const CouponForm = ({ associationId, coupon, onSuccess, onCancel }) => {
   useEffect(() => {
     associago.activities.getAll(associationId)
       .then(setActivities)
-      .catch(err => console.error("Failed to load activities", err));
+      .catch(() => notify.error(t('list.loadError')));
     associago.events.getAll()
       .then(setEvents)
-      .catch(err => console.error("Failed to load events", err));
+      .catch(() => notify.error(t('list.loadError')));
   }, [associationId]);
+
+  const { onInput } = useUnsavedForm();
 
   const onSubmit = async (data) => {
     try {
@@ -68,7 +72,7 @@ const CouponForm = ({ associationId, coupon, onSuccess, onCancel }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="p-2">
+    <form onSubmit={handleSubmit(onSubmit)} onInput={onInput} className="p-2">
       <RequiredLegend />
       <ErrorSummary errors={errors} submitCount={submitCount} />
       <div className="mb-3">
@@ -144,7 +148,7 @@ const CouponForm = ({ associationId, coupon, onSuccess, onCancel }) => {
       </div>
 
       <div className="d-flex justify-content-end gap-2 mt-4">
-        <button type="button" onClick={onCancel} className="btn btn-secondary">{t('common.cancel')}</button>
+        <button type="button" onClick={onCancel} className="btn btn-outline-secondary">{t('common.cancel')}</button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">
           {isSubmitting ? t('common.saving') : t('coupons.saveCoupon')}
         </button>

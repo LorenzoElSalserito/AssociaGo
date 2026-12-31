@@ -6,6 +6,7 @@ import CouponField from './CouponField';
 import { couponErrorMessage } from '../utils/couponErrors';
 import { notify } from '../feedback';
 import ErrorSummary from './ErrorSummary';
+import { localDay } from '../utils/localDate';
 
 const ActivityParticipantForm = ({ activityId, onSuccess, onCancel }) => {
   const { t } = useTranslation();
@@ -14,14 +15,14 @@ const ActivityParticipantForm = ({ activityId, onSuccess, onCancel }) => {
   const [couponCode, setCouponCode] = useState('');
 
   useEffect(() => {
-    associago.memberships.getByAssociation().then(setMembers).catch(console.error);
+    associago.memberships.getByAssociation().then(setMembers).catch(() => notify.error(t('list.loadError')));
   }, []);
 
   const onSubmit = async (data) => {
     try {
       await associago.activities.addParticipant(activityId, {
         user: { id: data.userId },
-        registrationDate: new Date().toISOString().split('T')[0],
+        registrationDate: localDay(),
         isActive: true,
         couponCode: couponCode.trim() || null
       });
@@ -54,7 +55,7 @@ const ActivityParticipantForm = ({ activityId, onSuccess, onCancel }) => {
       <CouponField target={{ activityId: Number(activityId) }} code={couponCode} onCodeChange={setCouponCode} />
 
       <div className="d-flex justify-content-end gap-2 mt-4">
-        <button type="button" onClick={onCancel} className="btn btn-secondary">
+        <button type="button" onClick={onCancel} className="btn btn-outline-secondary">
           {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">

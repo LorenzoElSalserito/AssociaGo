@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { associago } from './api';
 import { Search, Sun, Moon } from 'lucide-react';
@@ -61,6 +61,7 @@ const VolunteerShiftForm = lazy(() => import('./components/VolunteerShiftForm'))
 const VolunteerExpenseForm = lazy(() => import('./components/VolunteerExpenseForm'));
 import { notify } from './feedback';
 import { suiteLinkDestination } from './utils/suiteLinks';
+import { askToLeave, hasUnsavedForm } from './utils/unsavedForms';
 import { applyLanguage } from './i18n';
 import { isReadOnlyRole } from './access';
 
@@ -128,7 +129,13 @@ function App() {
   // Every navigation (sidebar, palette, links) opens the page fresh, even when it is already open:
   // a filtered or detail view never survives a click on its own menu item.
   const [navSeq, setNavSeq] = useState(0);
-  const goTo = (id, target = null) => { setNavTarget(target ? { page: id, ...target } : null); setActiveId(id); setNavSeq(n => n + 1); };
+  const goTo = async (id, target = null) => {
+    if (hasUnsavedForm()) {
+      if (!await askToLeave(t)) return;
+      closeModal();
+    }
+    setNavTarget(target ? { page: id, ...target } : null); setActiveId(id); setNavSeq(n => n + 1);
+  };
 
   // Suite links (associago://open/<type>/<id>): the main process keeps one until the signed-in shell takes it,
   // so the sign-in always comes first (contract §3.2).
@@ -183,7 +190,10 @@ function App() {
     document.documentElement.dataset.density = density;
   }, [density]);
   const [modalOpen, setModalOpen] = useState(false);
+  const modalOpenNow = useRef(false); // `shell` keeps an `openModal` of an earlier render
+  modalOpenNow.current = modalOpen;
   const [modalType, setModalType] = useState(null);
+  const [modalSeq, setModalSeq] = useState(0); // a form that takes another's place starts with nothing written
   const [modalProps, setModalProps] = useState({});
 
   useEffect(() => {
@@ -236,6 +246,7 @@ function App() {
   };
 
   const leaveToSignIn = () => {
+    closeModal(); // or it would come back, empty, for whoever signs in next
     setAppState('LOADING');
     associago.setCurrentAssociation(null);
     setTimeout(() => {
@@ -247,6 +258,7 @@ function App() {
 
   // Signing out also ends "Keep me signed in", or the sign-in page would open the app again.
   const handleLogout = async () => {
+    if (hasUnsavedForm() && !await askToLeave(t)) return;
     await associago.logout();
     leaveToSignIn();
   };
@@ -269,7 +281,9 @@ function App() {
       notify.success(t('common.preferencesSavedSuccessfully'));
   };
 
-  const openModal = (type, props = {}) => {
+  const openModal = async (type, props = {}) => {
+      if (modalOpenNow.current && hasUnsavedForm() && !await askToLeave(t)) return;
+      setModalSeq(n => n + 1);
       setModalType(type);
       setModalProps(props);
       setModalOpen(true);
@@ -434,7 +448,7 @@ function App() {
             </main>
         </div>
       </div>
-      <Modal isOpen={modalOpen} onClose={closeModal} title={modalTitle()}>
+      <Modal key={modalSeq} isOpen={modalOpen} onClose={closeModal} title={modalTitle()}>
           <Suspense fallback={<PageLoading label={t('common.loading')} />}>{renderModalContent()}</Suspense>
       </Modal>
 

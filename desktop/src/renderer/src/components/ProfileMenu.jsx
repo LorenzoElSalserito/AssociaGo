@@ -10,6 +10,7 @@ const ICONS = {
     "bi-folder2-open": FolderOpen,
     "bi-box-arrow-up": Upload,
     "bi-person-badge": User,
+    "bi-person": User,
     "bi-box-arrow-right": LogOut,
 };
 
@@ -150,7 +151,7 @@ export default function ProfileMenu({ initials = "U", title, subtitle, items = [
                     <p className="mb-1">Copyright © Lorenzo De Marco (Lorenzo DM)</p>
                     <p className="mb-3 text-muted small">{t('common.license')}: AGPLv3</p>
                     <p className="mb-3">
-                        <a href="https://www.lorenzodm.it" target="_blank" rel="noopener noreferrer" className="text-decoration-none">www.lorenzodm.it</a>
+                        <a href="https://www.lorenzodm.it" target="_blank" rel="noopener noreferrer" className="text-decoration-none d-inline-block py-1">www.lorenzodm.it</a>
                     </p>
                     <a className="btn btn-primary mb-3" data-testid="donate-app-info" href={DONATION_URL} target="_blank" rel="noopener noreferrer">
                         {t('common.donateToSupport')}
@@ -161,7 +162,7 @@ export default function ProfileMenu({ initials = "U", title, subtitle, items = [
                     </p>
                 </Modal.Body>
                 <Modal.Footer>
-                    <button type="button" className="btn btn-secondary" onClick={() => setShowInfoModal(false)}>{t('common.close')}</button>
+                    <button type="button" className="btn btn-outline-secondary" onClick={() => setShowInfoModal(false)}>{t('common.close')}</button>
                 </Modal.Footer>
             </Modal>
         </div>

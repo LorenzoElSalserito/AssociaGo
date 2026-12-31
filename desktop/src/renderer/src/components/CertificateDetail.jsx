@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import { confirmAction, notify } from '../feedback';
 import StatusChip from './StatusChip';
+import { askToLeave, useUnsavedChanges } from '../utils/unsavedForms';
 
 // One issued certificate: its state, the verification code printed on it, and withdrawal or replacement
 // with a reason that stays in the register (TRD-CRT-003).
@@ -12,6 +13,7 @@ export default function CertificateDetail({ certificate, recipient, onClose, onC
     const { t, i18n } = useTranslation();
     const [reason, setReason] = useState('');
     const [busy, setBusy] = useState(false);
+    useUnsavedChanges(Boolean(reason));
     if (!certificate) return null;
 
     const status = certificate.status || 'ISSUED';
@@ -46,8 +48,12 @@ export default function CertificateDetail({ certificate, recipient, onClose, onC
         }
     };
 
+    const close = async () => {
+        if (!reason || await askToLeave(t)) onClose();
+    };
+
     return (
-        <Modal show onHide={onClose} centered aria-labelledby="certificate-detail-title">
+        <Modal show onHide={close} centered aria-labelledby="certificate-detail-title">
             <Modal.Header closeButton>
                 <Modal.Title id="certificate-detail-title">{t('certificates.detailsTitle', { number })}</Modal.Title>
             </Modal.Header>
@@ -58,7 +64,7 @@ export default function CertificateDetail({ certificate, recipient, onClose, onC
                     <dt>{t('certificates.issuedAt')}</dt><dd className="ag-tabular">{date(certificate.issueDate)}</dd>
                     <dt>{t('common.status')}</dt>
                     <dd><StatusChip domain="certificate" value={status}>{t(`certificates.status.${status}`, { defaultValue: status })}</StatusChip></dd>
-                    {!issued && certificate.revokedAt && <><dt>{t('certificates.withdrawnOn')}</dt><dd className="ag-tabular">{date(certificate.revokedAt)}</dd></>}
+                    {!issued && certificate.revokedAt && <><dt>{t('certificates.withdrawnOn')}</dt><dd className="ag-tabular">{date(`${certificate.revokedAt}Z`)}</dd></>}
                     {!issued && certificate.revokedReason && <><dt>{t('certificates.reason')}</dt><dd>{certificate.revokedReason}</dd></>}
                 </dl>
                 {certificate.verificationCode && (

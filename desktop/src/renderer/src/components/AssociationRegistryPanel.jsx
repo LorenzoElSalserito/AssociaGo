@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Alert, Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap'
+import { Alert, Badge, Button, Card, Form } from 'react-bootstrap'
+import Table from './common/Table'
 import { CalendarClock, FileText, MapPin, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { associago } from '../api'
 import { translateLocationType, translateDocumentType, translateDeadlineCategory, translateDeadlineStatus } from '../utils/enumTranslations'
 import { confirmAction, notify } from '../feedback';
+import { formatDate } from '../utils/format.js';
 
 import DateField from './DateField';
 import StatusChip from './StatusChip';
+import { useUnsavedChanges } from '../utils/unsavedForms';
 const emptyLocation = {
   locationType: 'legal',
   name: '',
@@ -22,6 +25,8 @@ const emptyLocation = {
   notes: ''
 }
 
+const emptyDocument = { documentType: 'statute', title: '' }
+
 const emptyDeadline = {
   title: '',
   description: '',
@@ -33,14 +38,15 @@ const emptyDeadline = {
 }
 
 const AssociationRegistryPanel = ({ associationId }) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [locations, setLocations] = useState([])
   const [documents, setDocuments] = useState([])
   const [deadlines, setDeadlines] = useState([])
   const [locationForm, setLocationForm] = useState(emptyLocation)
   const [deadlineForm, setDeadlineForm] = useState(emptyDeadline)
   const [documentFile, setDocumentFile] = useState(null)
-  const [documentMeta, setDocumentMeta] = useState({ documentType: 'statute', title: '' })
+  const [documentMeta, setDocumentMeta] = useState(emptyDocument)
+  useUnsavedChanges(locationForm !== emptyLocation || deadlineForm !== emptyDeadline || documentMeta !== emptyDocument || documentFile !== null)
   const [message, setMessage] = useState(null)
 
   useEffect(() => {
@@ -73,25 +79,24 @@ const AssociationRegistryPanel = ({ associationId }) => {
     }
   }
 
-  const addLocation = async () => {
-    await associago.createLocation(associationId, locationForm)
-    setLocationForm(emptyLocation)
-    await loadData()
+  // A failure is told, and what was typed stays in the form.
+  const addEntry = async (add, clear) => {
+    try {
+      await add()
+      clear()
+      await loadData()
+    } catch (error) {
+      notify.error(error)
+    }
   }
 
-  const addDeadline = async () => {
-    await associago.createDeadline(associationId, deadlineForm)
-    setDeadlineForm(emptyDeadline)
-    await loadData()
-  }
+  const addLocation = () => addEntry(() => associago.createLocation(associationId, locationForm), () => setLocationForm(emptyLocation))
 
-  const uploadDocument = async () => {
-    if (!documentFile) return
-    await associago.uploadDocument(associationId, documentFile, documentMeta.documentType, documentMeta.title)
-    setDocumentFile(null)
-    setDocumentMeta({ documentType: 'statute', title: '' })
-    await loadData()
-  }
+  const addDeadline = () => addEntry(() => associago.createDeadline(associationId, deadlineForm), () => setDeadlineForm(emptyDeadline))
+
+  const uploadDocument = () => documentFile && addEntry(
+    () => associago.uploadDocument(associationId, documentFile, documentMeta.documentType, documentMeta.title),
+    () => { setDocumentFile(null); setDocumentMeta(emptyDocument) })
 
   return (
     <div className="d-flex flex-column gap-4">
@@ -100,20 +105,21 @@ const AssociationRegistryPanel = ({ associationId }) => {
       <Card className="border-0 shadow-sm">
         <Card.Body>
           <div className="d-flex justify-content-between align-items-center mb-3">
-            <h6 className="mb-0"><MapPin size={18} className="me-2" />{t('registry.locations')}</h6>
-            <Badge bg="primary">{locations.length}</Badge>
+            <h2 className="h6 mb-0"><MapPin size={18} className="me-2" />{t('registry.locations')}</h2>
+            <Badge bg="secondary">{locations.length}</Badge>
           </div>
-          <Row className="g-2 mb-3">
-            <Col md={2}><Form.Select aria-label={t('registryUi.locationType')} value={locationForm.locationType} onChange={(e) => setLocationForm({ ...locationForm, locationType: e.target.value })}><option value="legal">{t('enum.locationType.legal')}</option><option value="operational">{t('enum.locationType.operational')}</option><option value="project">{t('enum.locationType.project')}</option></Form.Select></Col>
-            <Col md={2}><Form.Control aria-label={t('common.name')} placeholder={t('common.name')} value={locationForm.name} onChange={(e) => setLocationForm({ ...locationForm, name: e.target.value })} /></Col>
-            <Col md={3}><Form.Control aria-label={t('common.address')} placeholder={t('common.address')} value={locationForm.address} onChange={(e) => setLocationForm({ ...locationForm, address: e.target.value })} /></Col>
-            <Col md={2}><Form.Control aria-label={t('common.city')} placeholder={t('common.city')} value={locationForm.city} onChange={(e) => setLocationForm({ ...locationForm, city: e.target.value })} /></Col>
-            <Col md={1}><Form.Control aria-label={t('settings.prov')} placeholder={t('settings.prov')} value={locationForm.province} onChange={(e) => setLocationForm({ ...locationForm, province: e.target.value })} /></Col>
-            <Col md={2}><Button className="w-100" onClick={addLocation}><Plus size={16} className="me-2" />{t('common.add')}</Button></Col>
-          </Row>
+          <div className="ag-inline-fields mb-3">
+            <Form.Group controlId="registry-location-type"><Form.Label className="small fw-semibold">{t('registryUi.locationType')}</Form.Label><Form.Select value={locationForm.locationType} onChange={(e) => setLocationForm({ ...locationForm, locationType: e.target.value })}><option value="legal">{t('enum.locationType.legal')}</option><option value="operational">{t('enum.locationType.operational')}</option><option value="project">{t('enum.locationType.project')}</option></Form.Select></Form.Group>
+            <Form.Group controlId="registry-location-name"><Form.Label className="small fw-semibold">{t('common.name')}</Form.Label><Form.Control value={locationForm.name} onChange={(e) => setLocationForm({ ...locationForm, name: e.target.value })} /></Form.Group>
+            <Form.Group controlId="registry-location-address"><Form.Label className="small fw-semibold">{t('common.address')}</Form.Label><Form.Control value={locationForm.address} onChange={(e) => setLocationForm({ ...locationForm, address: e.target.value })} /></Form.Group>
+            <Form.Group controlId="registry-location-city"><Form.Label className="small fw-semibold">{t('common.city')}</Form.Label><Form.Control value={locationForm.city} onChange={(e) => setLocationForm({ ...locationForm, city: e.target.value })} /></Form.Group>
+            <Form.Group controlId="registry-location-province"><Form.Label className="small fw-semibold">{t('settings.prov')}</Form.Label><Form.Control value={locationForm.province} onChange={(e) => setLocationForm({ ...locationForm, province: e.target.value })} /></Form.Group>
+            <Button onClick={addLocation}><Plus size={16} className="me-2" />{t('common.add')}</Button>
+          </div>
           <Table responsive hover size="sm" className="mb-0">
-            <thead><tr><th>{t('common.type')}</th><th>{t('common.name')}</th><th>{t('common.address')}</th><th>{t('settings.contacts')}</th><th></th></tr></thead>
+            <thead><tr><th>{t('common.type')}</th><th>{t('common.name')}</th><th>{t('common.address')}</th><th>{t('settings.contacts')}</th><th><span className="visually-hidden">{t('common.actions')}</span></th></tr></thead>
             <tbody>
+              {locations.length === 0 && <tr><td colSpan={5} className="text-muted small">{t('registryUi.noLocations')}</td></tr>}
               {locations.map((location) => (
                 <tr key={location.id}>
                   <td>{translateLocationType(location.locationType, t)}</td>
@@ -131,18 +137,19 @@ const AssociationRegistryPanel = ({ associationId }) => {
       <Card className="border-0 shadow-sm">
         <Card.Body>
           <div className="d-flex justify-content-between align-items-center mb-3">
-            <h6 className="mb-0"><FileText size={18} className="me-2" />{t('common.documents')}</h6>
+            <h2 className="h6 mb-0"><FileText size={18} className="me-2" />{t('common.documents')}</h2>
             <Badge bg="secondary">{documents.length}</Badge>
           </div>
-          <Row className="g-2 mb-3">
-            <Col md={3}><Form.Select aria-label={t('common.documentType')} value={documentMeta.documentType} onChange={(e) => setDocumentMeta({ ...documentMeta, documentType: e.target.value })}><option value="statute">{t('enum.documentType.statute')}</option><option value="regulation">{t('enum.documentType.regulation')}</option><option value="attachment">{t('enum.documentType.attachment')}</option></Form.Select></Col>
-            <Col md={3}><Form.Control aria-label={t('common.title')} placeholder={t('common.title')} value={documentMeta.title} onChange={(e) => setDocumentMeta({ ...documentMeta, title: e.target.value })} /></Col>
-            <Col md={4}><Form.Control type="file" aria-label={t('registryUi.documentFile')} onChange={(e) => setDocumentFile(e.target.files?.[0] || null)} /></Col>
-            <Col md={2}><Button className="w-100" onClick={uploadDocument}>{t('settings.upload')}</Button></Col>
-          </Row>
+          <div className="ag-inline-fields mb-3">
+            <Form.Group controlId="registry-document-type"><Form.Label className="small fw-semibold">{t('common.documentType')}</Form.Label><Form.Select value={documentMeta.documentType} onChange={(e) => setDocumentMeta({ ...documentMeta, documentType: e.target.value })}><option value="statute">{t('enum.documentType.statute')}</option><option value="regulation">{t('enum.documentType.regulation')}</option><option value="attachment">{t('enum.documentType.attachment')}</option></Form.Select></Form.Group>
+            <Form.Group controlId="registry-document-title"><Form.Label className="small fw-semibold">{t('common.title')}</Form.Label><Form.Control value={documentMeta.title} onChange={(e) => setDocumentMeta({ ...documentMeta, title: e.target.value })} /></Form.Group>
+            <Form.Group controlId="registry-document-file"><Form.Label className="small fw-semibold">{t('registryUi.documentFile')}</Form.Label><Form.Control type="file" onChange={(e) => setDocumentFile(e.target.files?.[0] || null)} /></Form.Group>
+            <Button onClick={uploadDocument}>{t('settings.upload')}</Button>
+          </div>
           <Table responsive hover size="sm" className="mb-0">
-            <thead><tr><th>{t('common.type')}</th><th>{t('common.title')}</th><th>{t('common.file')}</th><th></th></tr></thead>
+            <thead><tr><th>{t('common.type')}</th><th>{t('common.title')}</th><th>{t('common.file')}</th><th><span className="visually-hidden">{t('common.actions')}</span></th></tr></thead>
             <tbody>
+              {documents.length === 0 && <tr><td colSpan={4} className="text-muted small">{t('registryUi.noDocuments')}</td></tr>}
               {documents.map((document) => (
                 <tr key={document.id}>
                   <td>{translateDocumentType(document.documentType, t)}</td>
@@ -159,23 +166,24 @@ const AssociationRegistryPanel = ({ associationId }) => {
       <Card className="border-0 shadow-sm">
         <Card.Body>
           <div className="d-flex justify-content-between align-items-center mb-3">
-            <h6 className="mb-0"><CalendarClock size={18} className="me-2" />{t('registry.deadlines')}</h6>
-            <Badge bg="warning" text="dark">{deadlines.length}</Badge>
+            <h2 className="h6 mb-0"><CalendarClock size={18} className="me-2" />{t('registry.deadlines')}</h2>
+            <Badge bg="secondary">{deadlines.length}</Badge>
           </div>
-          <Row className="g-2 mb-3">
-            <Col md={3}><Form.Control aria-label={t('common.title')} placeholder={t('common.title')} value={deadlineForm.title} onChange={(e) => setDeadlineForm({ ...deadlineForm, title: e.target.value })} /></Col>
-            <Col md={3}><DateField compact aria-label={t('registryUi.dueDate')} value={deadlineForm.dueDate} onChange={(e) => setDeadlineForm({ ...deadlineForm, dueDate: e.target.value })} /></Col>
-            <Col md={2}><Form.Select aria-label={t('registryUi.deadlineCategory')} value={deadlineForm.category} onChange={(e) => setDeadlineForm({ ...deadlineForm, category: e.target.value })}><option value="fiscal">{t('enum.deadlineCategory.fiscal')}</option><option value="legal">{t('enum.deadlineCategory.legal')}</option><option value="governance">{t('enum.deadlineCategory.governance')}</option><option value="insurance">{t('enum.deadlineCategory.insurance')}</option><option value="other">{t('enum.deadlineCategory.other')}</option></Form.Select></Col>
-            <Col md={2}><Form.Control type="number" min="0" aria-label={t('registryUi.reminderDays')} value={deadlineForm.reminderDays} onChange={(e) => setDeadlineForm({ ...deadlineForm, reminderDays: parseInt(e.target.value || '0', 10) })} /></Col>
-            <Col md={2}><Button className="w-100" onClick={addDeadline}><Plus size={16} className="me-2" />{t('common.add')}</Button></Col>
-          </Row>
+          <div className="ag-inline-fields mb-3">
+            <Form.Group controlId="registry-deadline-title"><Form.Label className="small fw-semibold">{t('common.title')}</Form.Label><Form.Control value={deadlineForm.title} onChange={(e) => setDeadlineForm({ ...deadlineForm, title: e.target.value })} /></Form.Group>
+            <Form.Group controlId="registry-deadline-due"><Form.Label className="small fw-semibold">{t('registryUi.dueDate')}</Form.Label><DateField compact value={deadlineForm.dueDate} onChange={(e) => setDeadlineForm({ ...deadlineForm, dueDate: e.target.value })} /></Form.Group>
+            <Form.Group controlId="registry-deadline-category"><Form.Label className="small fw-semibold">{t('registryUi.deadlineCategory')}</Form.Label><Form.Select value={deadlineForm.category} onChange={(e) => setDeadlineForm({ ...deadlineForm, category: e.target.value })}><option value="fiscal">{t('enum.deadlineCategory.fiscal')}</option><option value="legal">{t('enum.deadlineCategory.legal')}</option><option value="governance">{t('enum.deadlineCategory.governance')}</option><option value="insurance">{t('enum.deadlineCategory.insurance')}</option><option value="other">{t('enum.deadlineCategory.other')}</option></Form.Select></Form.Group>
+            <Form.Group controlId="registry-deadline-reminder"><Form.Label className="small fw-semibold">{t('registryUi.reminderDays')}</Form.Label><Form.Control type="number" min="0" value={deadlineForm.reminderDays} onChange={(e) => setDeadlineForm({ ...deadlineForm, reminderDays: parseInt(e.target.value || '0', 10) })} /></Form.Group>
+            <Button onClick={addDeadline}><Plus size={16} className="me-2" />{t('common.add')}</Button>
+          </div>
           <Table responsive hover size="sm" className="mb-0">
-            <thead><tr><th>{t('common.title')}</th><th>{t('registry.dueDate')}</th><th>{t('common.category')}</th><th>{t('common.status')}</th><th></th></tr></thead>
+            <thead><tr><th>{t('common.title')}</th><th>{t('registry.dueDate')}</th><th>{t('common.category')}</th><th>{t('common.status')}</th><th><span className="visually-hidden">{t('common.actions')}</span></th></tr></thead>
             <tbody>
+              {deadlines.length === 0 && <tr><td colSpan={5} className="text-muted small">{t('registryUi.noDeadlines')}</td></tr>}
               {deadlines.map((deadline) => (
                 <tr key={deadline.id}>
                   <td>{deadline.title}</td>
-                  <td>{deadline.dueDate}</td>
+                  <td className="ag-tabular">{formatDate(deadline.dueDate, i18n.language)}</td>
                   <td>{translateDeadlineCategory(deadline.category, t)}</td>
                   <td><StatusChip domain="deadline" value={deadline.status}>{translateDeadlineStatus(deadline.status, t)}</StatusChip></td>
                   <td className="text-end d-flex justify-content-end gap-2">

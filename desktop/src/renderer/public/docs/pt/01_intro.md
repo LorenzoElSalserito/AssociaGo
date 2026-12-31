@@ -120,7 +120,7 @@ Só precisa de fazer isto uma vez: a partir daí, o AssociaGo abre normalmente. 
 ### Linux
 - **AppImage**: torne o ficheiro executável (*Propriedades › Permissões* no menu do ficheiro, ou `chmod +x associago_v*.AppImage`) e execute-o.
 - **Debian, Ubuntu e derivadas**: `sudo apt install ./associago_v*.deb`
-- **Fedora, openSUSE e derivadas**: `sudo dnf install ./associago-desktop-*.x86_64.rpm` (no openSUSE `sudo zypper install --allow-unsigned-rpm ./associago-desktop-*.x86_64.rpm`).
+- **Fedora, openSUSE e derivadas**: `sudo dnf install ./associago_v*.rpm` (no openSUSE `sudo zypper install --allow-unsigned-rpm ./associago_v*.rpm`).
 
 ### Atualização
 Instale a nova versão por cima da existente: os seus dados e definições ficam onde estão. Antes de alterar a estrutura da base de dados, o AssociaGo guarda sozinho uma cópia dela.

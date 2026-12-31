@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { translateVoteError } from '../utils/assemblyVoting';
 import { notify } from '../feedback';
 import ErrorSummary from './ErrorSummary';
+import { localDateTime } from '../utils/localDate';
 
 const AssemblyParticipantForm = ({ assemblyId, participant, onSuccess, onCancel }) => {
   const { t } = useTranslation();
@@ -25,7 +26,7 @@ const AssemblyParticipantForm = ({ assemblyId, participant, onSuccess, onCancel 
   const memberId = watch('memberId');
 
   useEffect(() => {
-    associago.memberships.getByAssociation().then(setMembers).catch(console.error);
+    associago.memberships.getByAssociation().then(setMembers).catch(() => notify.error(t('list.loadError')));
   }, []);
 
   const onSubmit = async (data) => {
@@ -38,7 +39,7 @@ const AssemblyParticipantForm = ({ assemblyId, participant, onSuccess, onCancel 
     };
     try {
       if (editing) await associago.assemblies.updateParticipant(participant.id, payload);
-      else await associago.assemblies.addParticipant(assemblyId, { ...payload, checkInTime: new Date().toISOString() });
+      else await associago.assemblies.addParticipant(assemblyId, { ...payload, checkInTime: localDateTime() });
       onSuccess();
     } catch (error) {
       console.error('Error saving participant:', error);
@@ -112,7 +113,7 @@ const AssemblyParticipantForm = ({ assemblyId, participant, onSuccess, onCancel 
       </div>
 
       <div className="d-flex justify-content-end gap-2 mt-4">
-        <button type="button" onClick={onCancel} className="btn btn-secondary">
+        <button type="button" onClick={onCancel} className="btn btn-outline-secondary">
           {t('common.cancel')}
         </button>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary">

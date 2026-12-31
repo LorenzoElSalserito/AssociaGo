@@ -20,7 +20,7 @@ class ErrorBoundary extends Component {
       const t = (key, fallback) => i18n.t(key) || fallback
       return (
         <div className="alert alert-danger border-0 shadow-sm">
-          <h5 className="mb-2">{t('errors.pageUnavailableTitle', 'Page unavailable')}</h5>
+          <h2 className="h5 mb-2">{t('errors.pageUnavailableTitle', 'Page unavailable')}</h2>
           <p className="mb-2">
             {t('errors.pageUnavailableBody', 'The module encountered a runtime error. The shell is still active and you can switch to another section.')}
           </p>

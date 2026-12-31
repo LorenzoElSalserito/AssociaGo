@@ -5,8 +5,8 @@
 body { background: var(--body-bg); color: var(--text-color); font-family: var(--ag-font-sans); font-size: var(--ag-font-size-md); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4, h5, h6 { letter-spacing: -.02em; }
 h2 { font-size: 1.75rem; }
-h4 { font-size: 1.35rem; }
-h5 { font-size: 1.1rem; }
+h4, .h4 { font-size: 1.35rem; }
+h5, .h5 { font-size: 1.1rem; }
 :focus-visible { outline: var(--ag-focus-width) solid var(--primary-color); outline-offset: var(--ag-focus-offset); }
 ::selection { background: var(--ag-color-selection-bg); color: var(--text-color); }
 .card { background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: var(--card-shadow); margin-bottom: 1.5rem; }
@@ -16,6 +16,8 @@ h5 { font-size: 1.1rem; }
 .card-header, .card-footer { background: transparent !important; border-color: var(--border-color); padding: 1rem 1.5rem; color: inherit; }
 .card-body { padding: 1.5rem; color: inherit; }
 .btn { border-radius: 6px; padding: .55rem 1rem; font-weight: 600; font-size: .875rem; transition: background-color 150ms, border-color 150ms; }
+.btn.p-0 { min-height: 24px; }
+.btn-close { flex: none; }
 .btn-sm { padding: .35rem .65rem; font-size: .8125rem; }
 /* B-38: icon-only buttons — named via aria-label, at least a 32px target (WCAG 2.5.8), quiet hover. */
 .btn.ag-icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; min-height: 2rem; padding: var(--ag-space-1); border-radius: var(--ag-radius-md); transition: background-color var(--ag-duration-fast) var(--ag-ease-out), color var(--ag-duration-fast) var(--ag-ease-out); }
@@ -34,20 +36,31 @@ h5 { font-size: 1.1rem; }
 .nav-pills { --bs-nav-pills-link-active-bg: var(--brand-primary); --bs-nav-pills-link-active-color: var(--ag-color-on-solid); --bs-nav-link-color: var(--primary-color); --bs-nav-link-hover-color: var(--primary-color); }
 .btn-info { --bs-btn-bg: var(--ag-color-info-solid); --bs-btn-border-color: var(--ag-color-info-solid); --bs-btn-color: var(--ag-color-on-solid); --bs-btn-hover-bg: var(--ag-color-info-solid-hover); --bs-btn-hover-color: var(--ag-color-on-solid); }
 .form-control, .form-select, .input-group-text { background-color: var(--input-bg); color: var(--text-color); border-color: var(--control-border); border-radius: 6px; padding: .6rem .8rem; font-size: .9375rem; }
+/* The arrow keeps its own room: the padding above would let the chosen value run under it. */
+.form-select { padding-inline-end: 2.25rem; }
 .form-control:focus, .form-select:focus { background-color: var(--input-bg); color: var(--text-color); border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .2); }
 .form-control::placeholder { color: var(--ag-color-text-placeholder); opacity: 1; }
 .form-label { font-weight: 500; margin-bottom: .4rem; }
+/* The empty box is as visible as the edge of a field: Bootstrap draws it with the colour of a separator. */
+.form-check-input { background-color: var(--input-bg); border-color: var(--control-border); }
+.form-switch .form-check-input:not(:checked) { background-image: radial-gradient(circle at .5em 50%, var(--control-border) .28em, transparent .32em); }
 .form-check-input:checked { background-color: var(--brand-primary); border-color: var(--brand-primary); }
 .table { --bs-table-bg: transparent; --bs-table-color: var(--text-color); --bs-table-border-color: var(--border-color); --bs-table-hover-bg: var(--surface-muted); --bs-table-hover-color: var(--text-color); --bs-table-striped-bg: var(--surface-muted); --bs-table-striped-color: var(--text-color); font-variant-numeric: tabular-nums; }
 .table th { font-weight: 600; font-size: .8125rem; padding: .85rem 1rem; color: var(--text-muted); background: var(--surface-muted); white-space: nowrap; }
 .table td { padding: .85rem 1rem; vertical-align: middle; }
-.table-responsive { border-radius: 6px; }
-.badge { font-weight: 600; letter-spacing: .01em; }
+/* Sideways only: the caption for screen readers would otherwise add a vertical scrollbar to every table. */
+.table-responsive { border-radius: 6px; overflow-y: hidden; }
+.table-responsive:focus-visible { outline-offset: calc(-1 * var(--ag-focus-width)); }
+.badge { font-weight: 600; letter-spacing: .01em; font-size: max(.75em, var(--ag-font-size-xs)); }
+/* Small text stops at the smallest size of the scale (DS-TYP), whatever it sits in. */
+small, .small { font-size: max(.875em, var(--ag-font-size-xs)); }
+/* User names and codes take the text colour, not Bootstrap's pink. */
+code { --bs-code-color: var(--text-color); font-size: max(.875em, var(--ag-font-size-xs)); }
 .text-muted, .text-secondary { color: var(--text-muted) !important; }
 /* B-41: Bootstrap's yellow (#ffc107) as text is 1.6:1 on white; the warning text token is AA in both themes. */
 .text-warning { color: var(--ag-color-warning-text) !important; }
 .text-dark, .text-body { color: var(--text-color) !important; }
-.bg-light { background-color: var(--surface-muted) !important; }
+.bg-light, .bg-body-tertiary { background-color: var(--surface-muted) !important; }
 .bg-white { background-color: var(--card-bg) !important; }
 /* Filled status badges retain readable white text in both themes. */
 .badge.bg-primary:not(.bg-opacity-10), .bg-primary.text-white { background-color: var(--brand-primary) !important; }
@@ -70,6 +83,8 @@ h5 { font-size: 1.1rem; }
 .recharts-cartesian-axis-tick text { fill: var(--text-muted); }
 .recharts-default-tooltip { background-color: var(--card-bg) !important; border-color: var(--border-color) !important; color: var(--text-color); }
 .recharts-tooltip-label { color: var(--text-color); }
+/* The swatch tells the series; its words take the text colour, readable in both themes. */
+.recharts-legend-item-text, .recharts-tooltip-item { color: var(--text-color) !important; }
 /* B-49 (DS-MOT-001…005): keyframes prefixed ag-, defined once here; distances and durations from tokens. */
 @keyframes ag-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .fade-in { animation: ag-fade-in var(--ag-duration-base) var(--ag-ease-out); }
@@ -130,7 +145,7 @@ form:has(.ag-required) .ag-required-legend, .modal-body:has(.ag-required) > .ag-
   border-inline-start: var(--ag-border-width-accent) solid var(--ag-color-danger-text); border-radius: var(--ag-radius-md); background: var(--ag-color-danger-subtle); color: var(--text-color); }
 .ag-error-summary-title { margin-bottom: var(--ag-space-2); font-weight: 600; }
 .ag-error-summary-list { margin: 0; padding-inline-start: var(--ag-space-5); }
-.ag-error-summary-list a { color: var(--ag-color-danger-text); text-decoration: underline; }
+.ag-error-summary-list a { display: inline-block; min-height: 24px; color: var(--ag-color-danger-text); text-decoration: underline; }
 .ag-login .ag-required-legend.ag-required-legend-inline { margin-bottom: 0; }
 
 /* List narrowed to one activity or event ("Valid coupons"): says so and offers the full list back. */

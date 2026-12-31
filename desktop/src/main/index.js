@@ -24,6 +24,7 @@ import { pruneDailyLogs } from "./log-retention.mjs";
 import { initialWindowSize } from "./window-size.mjs";
 import { SCHEME, parseDeepLink, findDeepLink } from "./deep-link.mjs";
 import { locatePeer, launchPeer, readRegistry } from "./suite-peer.mjs";
+import { assistantLaunch, ownAppImage, refreshAssistantServer } from "./assistant-launch.mjs";
 import { writeOwn as writeSuiteDiscovery, removeOwn as removeSuiteDiscovery, readPeer as readSuitePeer, processAlive } from "./suite-discovery.mjs";
 
 const APP_SYSTEM_NAME = "associago-desktop";
@@ -929,14 +930,14 @@ function createWindow() {
         mainWindow.loadFile(mainEntry);
     }
 
-    mainWindow.once('ready-to-show', () => {
-        // Close splash screen and show main window
-        if (splashWindow) {
-            splashWindow.close();
-        }
+    // `ready-to-show` waits for the first frame, which may never come (locked screen, minimal graphical sessions):
+    // a loaded page is enough to leave the startup screen.
+    const reveal = (reason) => {
+        if (splashWindow) splashWindow.close();
         mainWindow.show();
-        hardFocus(mainWindow, 'ready-to-show', true);
-    });
+        hardFocus(mainWindow, reason, true);
+    };
+    mainWindow.once('ready-to-show', () => reveal('ready-to-show'));
 
     mainWindow.on('restore', () => hardFocus(mainWindow, 'restore'));
 
@@ -961,7 +962,7 @@ function createWindow() {
         console.log("[Main] did-finish-load URL =", mainWindow.webContents.getURL());
         if (!didFinishLoadCalled) {
             didFinishLoadCalled = true;
-            hardFocus(mainWindow, 'did-finish-load', true);
+            reveal('did-finish-load');
         }
     });
 }
@@ -1042,6 +1043,12 @@ app.whenReady().then(async () => {
     console.log("[Main] userData:", app.getPath("userData"));
     console.log("[Main] Data path:", getAssociaGoHome());
 
+    try {
+        refreshAssistantServer(assistantServer());
+    } catch (error) {
+        console.warn("[Assistants] Could not update the server files:", error?.message);
+    }
+
     // 1. Show Splash Screen immediately
     createSplashWindow();
 
@@ -1121,6 +1128,9 @@ function handleTrusted(channel, handler) {
     });
 }
 
+/** Where the files of the assistants' server are in this copy of the app, and where they are copied. */
+const assistantServer = () => ({ userData: app.getPath("userData"), source: path.join(app.getAppPath(), "assistant"), fs });
+
 // ----------------------------
 // IPC - Core
 // ----------------------------
@@ -1193,6 +1203,15 @@ handleTrusted("suite:open-peer", async () => {
     try { return await launchPeer(findPeer(), { shell, spawn }); } catch (error) {
         console.warn("[Suite] Could not open LibrePM:", error?.message);
         return false;
+    }
+});
+// How an AI assistant starts AssociaGo's MCP server (Settings › AI assistants); AssociaGo never starts it itself.
+handleTrusted("assistants:launch", () => {
+    try {
+        return assistantLaunch({ ...assistantServer(), dataPath: getAssociaGoHome(), execPath: process.execPath, appImage: ownAppImage(process) });
+    } catch (error) {
+        console.warn("[Assistants] Could not prepare the server files:", error?.message);
+        return null;
     }
 });
 handleTrusted("support:claim-reminder", () => {

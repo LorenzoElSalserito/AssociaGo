@@ -1,3 +1,4 @@
+require('./lib/virtual-display.cjs').moveToVirtualDisplay();
 /* New features through the real UI: coupons, event check-in, motion voting, notification bell, audit log, UI language. */
 const { _electron: electron, expect } = require('@playwright/test');
 const { spawn } = require('node:child_process');
@@ -42,6 +43,7 @@ async function nav(id) {
   await expect(page.locator('.jl-content')).toHaveAttribute('data-page', id); await ready();
 }
 const content = () => page.locator('.jl-content');
+const leaveQuestion = () => page.locator('.modal.show.ag-confirm').filter({ hasText: t('confirm.unsaved.title') });
 const openDetail = async (id, title) => { await nav(id); await content().locator('tbody tr').filter({ hasText: title }).getByRole('button', { name: t('common.viewDetails'), exact: true }).click(); await ready(); };
 const tab = label => content().locator('.nav-link').filter({ hasText: t(label) }).first().click();
 
@@ -73,7 +75,7 @@ async function main() {
   await request(`/v1/assemblies/${assembly.id}/participants`, { assemblyId: assembly.id, userAssociationId: membership.id, participationType: 'PRESENT', role: 'MEMBER' });
   await request(`/v1/assemblies/${assembly.id}/motions`, { assemblyId: assembly.id, title: 'Approvazione bilancio', votingType: 'SIMPLE', orderNumber: 1 });
 
-  app = await electron.launch({ args: ['--no-sandbox', path.join(__dirname, 'ui-electron.cjs')], env: { ...process.env, ASSOCIAGO_E2E_API: api, ASSOCIAGO_E2E_DATA_PATH: dataPath, ASSOCIAGO_E2E_USER_DATA: path.join(dataPath, 'electron') }, timeout: 30000 });
+  app = await electron.launch({ args: ['--no-sandbox', path.join(__dirname, 'ui-electron.cjs')], env: { ...process.env, TZ: 'Europe/Rome', ASSOCIAGO_E2E_API: api, ASSOCIAGO_E2E_DATA_PATH: dataPath, ASSOCIAGO_E2E_USER_DATA: path.join(dataPath, 'electron') }, timeout: 30000 });
   page = await app.firstWindow();
   page.setDefaultTimeout(10000);
   const errors = [];
@@ -111,6 +113,8 @@ async function main() {
     await page.locator('.modal.show').getByRole('button', { name: t('couponApply.apply'), exact: true }).click();
     await expect(page.locator('.modal.show')).toContainText(t('couponApply.errors.COUPON_NOT_FOUND'));
     await page.keyboard.press('Escape');
+    await leaveQuestion().getByRole('button', { name: t('confirm.unsaved.action'), exact: true }).click();
+    await expect(page.locator('.modal.show')).toHaveCount(0);
   });
 
   await check('Eventi: check-in e annullamento aggiornano gli indicatori', async () => {
@@ -264,6 +268,64 @@ async function main() {
     await expect(page.locator('.jl-sidebar')).toBeVisible({ timeout: 20000 }); await ready();
   });
 
+  await check('Ogni ruolo apre tutte le sue pagine e schede senza richieste rifiutate né errori', async () => {
+    const roles = ['PRESIDENT', 'SECRETARY', 'TREASURER', 'OPERATOR', 'AUDITOR', 'READ_ONLY'];
+    for (const role of roles.filter(r => r !== 'TREASURER')) await request('/v1/accounts', { displayName: `Prova ${role}`, username: role.toLowerCase(), role, password: 'Provisional-Pass-1' }, 'POST', h);
+    const found = new Set();
+    let place = '';
+    const refused = response => { if (response.status() === 403) found.add(`${place}: ${new URL(response.url()).pathname}`); };
+    page.on('response', refused);
+    const look = async where => {
+      place = where;
+      await ready();
+      await page.waitForTimeout(150);
+      for (const text of await content().locator('.alert-danger:visible').allInnerTexts()) found.add(`${where}: ${text}`);
+      for (const text of await page.locator('.ag-toast-error:visible').allInnerTexts()) found.add(`${where}: ${text}`);
+    };
+    // Every tab of what is on screen, by its place in the row.
+    const tabs = async where => {
+      const links = content().locator('.nav-link:visible');
+      for (let i = 0; i < await links.count(); i++) {
+        const name = (await links.nth(i).innerText()).trim();
+        place = `${where} › ${name}`;
+        await links.nth(i).click();
+        await look(place);
+      }
+    };
+    for (const role of roles) {
+      const username = role === 'TREASURER' ? 'tesoriere' : role.toLowerCase();
+      const password = role === 'TREASURER' ? 'Treasurer-Own-42!' : 'Own-Password-42!';
+      await signOut();
+      place = role;
+      await signInAs(assoc.name, username, role === 'TREASURER' ? password : 'Provisional-Pass-1');
+      if (role !== 'TREASURER') {
+        await page.locator('#change-password-new').fill(password);
+        await page.locator('#change-password-confirm').fill(password);
+        await page.locator('form.ag-view button[type=submit]').click();
+      }
+      await expect(page.locator('.jl-sidebar')).toBeVisible({ timeout: 20000 });
+      await look(role);
+      for (const id of await page.locator('[data-nav-id]').evaluateAll(items => [...new Set(items.map(item => item.dataset.navId))])) {
+        place = `${role} › ${id}`;
+        await nav(id);
+        await look(place);
+        await tabs(place);
+        const detail = content().getByRole('button', { name: t('common.viewDetails'), exact: true });
+        if (await detail.count()) {
+          place = `${role} › ${id} › dettaglio`;
+          await detail.first().click();
+          await look(place);
+          await tabs(place);
+        }
+      }
+    }
+    page.off('response', refused);
+    assert.deepEqual([...found], []);
+    await signOut();
+    await signInAs(assoc.name, 'admin', 'Features-Only-42!');
+    await expect(page.locator('.jl-sidebar')).toBeVisible({ timeout: 20000 }); await ready();
+  });
+
   await check('Da una versione precedente: password unica, poi creazione obbligatoria del proprio account', async () => {
     // An association created as in earlier versions: one shared password, no named account.
     const legacy = await request('/associations/setup', { name: 'Circolo Storico E2E', slug: 'storico-e2e', email: 'storico@example.invalid', password: 'Legacy-Only-42!', type: 'APS', taxCode: '98765432109' });
@@ -405,6 +467,331 @@ async function main() {
     } finally {
       fake.close();
     }
+  });
+
+  await check('Assistenti IA: accensione, collegamento, server avviato con il testo copiato, registro e revoca', async () => {
+    await nav('settings');
+    await tab('assistants.tab');
+    const panel = page.getByTestId('assistants');
+    const dialog = page.getByRole('dialog', { name: t('assistants.new') });
+    const asked = title => page.getByRole('dialog', { name: title });
+    await expect(panel).toContainText(t('assistants.state.OFF'));
+    await expect(panel.getByRole('button', { name: t('assistants.new') })).toHaveCount(0);
+    await panel.getByLabel(t('assistants.enable')).click();
+    await expect(asked(t('assistants.onTitle'))).toContainText(t('assistants.provider'));
+    await asked(t('assistants.onTitle')).getByRole('button', { name: t('feedback.cancel'), exact: true }).click();
+    await expect(panel.getByLabel(t('assistants.enable'))).not.toBeChecked();
+    await panel.getByLabel(t('assistants.enable')).click();
+    await asked(t('assistants.onTitle')).getByRole('button', { name: t('assistants.turnOn'), exact: true }).click();
+    await expect(panel).toContainText(t('assistants.state.ON'));
+
+    await panel.getByRole('button', { name: t('assistants.new') }).click();
+    await expect(dialog.getByLabel(t('assistants.name'))).toHaveValue('Claude Code');
+    await dialog.getByLabel(t('assistants.assistant')).selectOption('other');
+    await dialog.getByLabel(t('assistants.name')).fill(' ');
+    await dialog.getByRole('button', { name: t('assistants.create'), exact: true }).click();
+    await expect(dialog).toContainText(t('assistants.nameMissing'));
+    await dialog.getByLabel(t('assistants.name')).fill('Prova');
+    await expect(dialog.getByLabel(t('assistants.scope.people_read'))).toHaveCount(0);
+    await expect(dialog.getByLabel(t('assistants.scope.activities_write'))).not.toBeChecked();
+    await dialog.getByLabel(t('assistants.scope.activities_write')).check();
+    await dialog.getByRole('button', { name: t('assistants.create'), exact: true }).click();
+    const text = await dialog.getByTestId('assistants-config').inputValue();
+    await dialog.getByRole('button', { name: t('assistants.done'), exact: true }).click();
+    await asked(t('assistants.closeTitle')).getByRole('button', { name: t('feedback.cancel'), exact: true }).click();
+    await dialog.getByRole('button', { name: t('assistants.copy'), exact: true }).click();
+    await expect(dialog).toContainText(t('assistants.copied'));
+    await dialog.getByRole('button', { name: t('assistants.done'), exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(panel.locator('li')).toContainText([`Prova …${text.match(/ago_[\w-]+/)[0].slice(-4)}`]);
+
+    // What the person pastes is enough: the server starts, finds AssociaGo and stays within the permissions.
+    const { command, args, env } = JSON.parse(text).mcpServers.associago;
+    const server = spawn(command, args, { env: { PATH: process.env.PATH, HOME: dataPath, ...env }, stdio: ['pipe', 'pipe', 'inherit'] });
+    const answers = require('node:readline').createInterface({ input: server.stdout })[Symbol.asyncIterator]();
+    const _meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {} };
+    const ask = async (method, params = {}) => {
+      server.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: { ...params, _meta } })}\n`);
+      const answer = JSON.parse((await answers.next()).value);
+      assert.ok(answer.result, JSON.stringify(answer));
+      return answer.result;
+    };
+    try {
+      const tools = (await ask('tools/list')).tools.map(tool => tool.name);
+      assert.ok(tools.includes('create_event') && !tools.includes('draft_communication'), tools.join());
+      const summary = await ask('tools/call', { name: 'get_association_summary' });
+      assert.equal(summary.structuredContent.name, 'Circolo Funzioni E2E');
+      assert.equal(summary.structuredContent.people, undefined);
+      const created = await ask('tools/call', { name: 'create_event', arguments: { name: 'Gita proposta', start: '2027-06-01T09:00' } });
+      assert.equal(created.isError, false, created.content[0].text);
+      assert.equal((await request(`/v1/events?associationId=${assoc.id}`)).find(e => e.name === 'Gita proposta').status, 'DRAFT');
+
+      await nav('events');
+      await expect(content().locator('tbody tr').filter({ hasText: 'Gita proposta' })).toContainText(t('common.draft'));
+      await nav('settings'); await tab('auditLog.tab'); await ready();
+      await expect(content().locator('tbody tr').filter({ hasText: t('auditLog.action.AI_WRITE') }))
+        .toContainText(t('assistants.call', { tool: t('assistants.tool.create_event'), name: 'Prova' }));
+
+      await tab('assistants.tab');
+      await panel.locator('li').getByRole('button', { name: t('assistants.revoke') }).click();
+      await asked(t('assistants.revokeTitle', { name: 'Prova' })).getByRole('button', { name: t('assistants.revoke'), exact: true }).click();
+      await expect(panel).toContainText(t('assistants.empty'));
+      const refused = await ask('tools/call', { name: 'get_association_summary' });
+      assert.equal(refused.isError, true);
+      const ended = new Promise(resolve => server.once('exit', resolve));
+      server.stdin.end();
+      assert.equal(await ended, 0, 'The server ends with its input');
+    } finally {
+      server.kill();
+    }
+  });
+
+  await check('Date: salvare un\'assemblea o un evento senza toccarli non sposta giorno né ora', async () => {
+    const night = await request('/v1/events', { associationId: assoc.id, name: 'Festa di mezza estate', type: 'PARTY', startDatetime: '2027-07-17T21:30:00', endDatetime: '2027-07-18T00:45:00', status: 'PLANNED' });
+    for (const [id, title, endpoint, fields] of [
+      ['assemblies', 'Assemblea di primavera', `/v1/assemblies/${assembly.id}`, ['date']],
+      ['events', 'Festa di mezza estate', `/v1/events/${night.id}`, ['startDatetime', 'endDatetime']],
+    ]) {
+      const moments = async () => { const stored = await request(endpoint); return fields.map(field => stored[field]); };
+      const before = await moments();
+      await nav(id);
+      await content().locator('tbody tr').filter({ hasText: title }).getByRole('button', { name: t('common.edit'), exact: true }).click();
+      const modal = page.locator('.modal.show');
+      await expect(modal.locator(id === 'events' ? '[name=name]' : '[name=title]')).toHaveValue(title);
+      await modal.locator('button[type=submit]').click();
+      await expect(modal).toHaveCount(0);
+      assert.deepEqual(await moments(), before, id);
+    }
+  });
+
+  await check('Letture fallite: elenchi, dettagli e moduli lo dicono e si riprovano, mai vuoti', async () => {
+    const failed = where => where.getByRole('alert').filter({ hasText: t('list.loadError') });
+    const retry = where => failed(where).getByRole('button', { name: t('common.retry'), exact: true }).click();
+    const answers = /\/api\/v1\//;
+    for (const id of ['members', 'activities', 'events', 'fiscal', 'assemblies', 'inventory', 'coupons', 'budget', 'balance', 'certificates', 'communications']) {
+      await nav('dashboard');
+      await page.route(answers, route => route.abort());
+      await nav(id);
+      await expect(failed(content()), id).toBeVisible();
+      await expect(content().locator('.ag-table-empty'), id).toHaveCount(0);
+      await page.unroute(answers);
+      await retry(content()); await ready();
+      await expect(failed(content()), id).toHaveCount(0);
+      for (const close of await page.locator('.ag-toast-close').all()) await close.click().catch(() => {});
+    }
+    await nav('assemblies');
+    const row = content().locator('tbody tr').filter({ hasText: 'Assemblea di primavera' });
+    await page.route(answers, route => route.abort());
+    await row.getByRole('button', { name: t('common.edit'), exact: true }).click();
+    const modal = page.locator('.modal.show');
+    await expect(failed(modal)).toBeVisible();
+    await expect(modal.locator('form')).toHaveCount(0);
+    await page.unroute(answers);
+    await retry(modal);
+    await expect(modal.locator('[name=title]')).toHaveValue('Assemblea di primavera');
+    await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
+  });
+
+  await check('Modulo modificato: X, Esc e clic fuori chiedono prima di uscire, Annulla no', async () => {
+    await nav('members');
+    const add = content().getByRole('button', { name: t('members.addMember'), exact: true });
+    const form = page.locator('.modal.show').filter({ has: page.locator('[name=firstName]') });
+    const leave = leaveQuestion().getByRole('button', { name: t('confirm.unsaved.action'), exact: true });
+    const stay = leaveQuestion().getByRole('button', { name: t('common.cancel'), exact: true });
+    await add.click();
+    await expect(form).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.modal.show')).toHaveCount(0);
+
+    await add.click();
+    await form.locator('[name=firstName]').fill('Nadia');
+    for (const close of [
+      () => page.keyboard.press('Escape'),
+      () => form.locator('.btn-close').click(),
+      () => page.mouse.click(5, 5),
+    ]) {
+      await close();
+      await expect(leaveQuestion()).toBeVisible();
+      await stay.click();
+      await expect(leaveQuestion()).toHaveCount(0);
+      await expect(form.locator('[name=firstName]')).toHaveValue('Nadia');
+    }
+    await page.keyboard.press('Escape');
+    await leave.click();
+    await expect(page.locator('.modal.show')).toHaveCount(0);
+    await add.click();
+    await expect(form.locator('[name=firstName]')).toHaveValue('');
+    await form.locator('[name=firstName]').fill('Nadia');
+    await form.getByRole('button', { name: t('common.cancel'), exact: true }).click();
+    await expect(page.locator('.modal.show')).toHaveCount(0);
+  });
+
+  await check('Impostazioni: cambiare pagina con dati non salvati chiede prima', async () => {
+    await nav('settings');
+    await content().getByRole('button', { name: t('settings.editProfile'), exact: true }).click();
+    const phone = page.locator('#settings-dashboard-telefono');
+    await phone.fill('06 1234567');
+    await page.locator('[data-nav-id="members"]').click();
+    await leaveQuestion().getByRole('button', { name: t('common.cancel'), exact: true }).click();
+    await expect(phone).toHaveValue('06 1234567');
+    await page.locator('[data-nav-id="members"]').click();
+    await leaveQuestion().getByRole('button', { name: t('confirm.unsaved.action'), exact: true }).click();
+    await expect(phone).toHaveCount(0);
+    await nav('settings');
+    await content().getByRole('button', { name: t('settings.editProfile'), exact: true }).click();
+    await expect(phone).not.toHaveValue('06 1234567');
+    await content().getByRole('button', { name: t('common.cancel'), exact: true }).click();
+    await nav('members');
+    await expect(leaveQuestion()).toHaveCount(0);
+  });
+
+  await check('Impostazioni: cambiare scheda chiede solo per ciò che andrebbe perso', async () => {
+    await nav('settings');
+    await content().getByRole('button', { name: t('settings.editProfile'), exact: true }).click();
+    const phone = page.locator('#settings-dashboard-telefono');
+    await phone.fill('06 7654321');
+    // The profile is still there on the way back: no question.
+    await tab('settings.finance');
+    await expect(leaveQuestion()).toHaveCount(0);
+    await content().getByRole('button', { name: t('settings.addMethod') }).click();
+    const method = page.locator('#payment-method-form-name');
+    await method.fill('Bonifico');
+    await tab('common.general');
+    await leaveQuestion().getByRole('button', { name: t('common.cancel'), exact: true }).click();
+    await expect(method).toHaveValue('Bonifico');
+    await tab('common.general');
+    await leaveQuestion().getByRole('button', { name: t('confirm.unsaved.action'), exact: true }).click();
+    await expect(method).toHaveCount(0);
+    // The database settings stay as well, even when the profile is left without saving.
+    await tab('settings.database');
+    const wasRemote = await content().locator('#useRemoteDb').isChecked();
+    await content().locator('#useRemoteDb').setChecked(true);
+    const host = content().locator('[name="dbHost"]');
+    const savedHost = await host.inputValue();
+    await host.fill('db.example.org');
+    await tab('settings.associationProfile');
+    await expect(leaveQuestion()).toHaveCount(0);
+    await expect(phone).toHaveValue('06 7654321');
+    await content().getByRole('button', { name: t('common.cancel'), exact: true }).click();
+    await expect(phone).not.toHaveValue('06 7654321');
+    await tab('settings.database');
+    await expect(host).toHaveValue('db.example.org');
+    await page.locator('[data-nav-id="settings"]').click();
+    await leaveQuestion().getByRole('button', { name: t('confirm.unsaved.action'), exact: true }).click();
+    await tab('settings.database');
+    await expect(content().locator('#useRemoteDb')).toBeChecked({ checked: wasRemote });
+    if (wasRemote) await expect(host).toHaveValue(savedHost);
+
+    // Saving one signature leaves the name being typed in another.
+    await tab('settings.signatures');
+    const [president, treasurer] = ['PRESIDENT', 'TREASURER'].map(role => page.locator(`#signature-${role}-name`));
+    const save = field => content().locator('.card').filter({ has: field }).last().getByRole('button', { name: t('common.save'), exact: true });
+    await president.fill('Ada Neri');
+    await treasurer.fill('Teo Verdi');
+    await save(president).click();
+    await expect(save(president)).toHaveCount(0);
+    await expect(treasurer).toHaveValue('Teo Verdi');
+    await tab('settings.finance');
+    await leaveQuestion().getByRole('button', { name: t('common.cancel'), exact: true }).click();
+    await save(treasurer).click();
+    await expect(save(treasurer)).toHaveCount(0);
+    await tab('settings.finance');
+    await expect(leaveQuestion()).toHaveCount(0);
+  });
+
+  await check('Comunicazione scritta a metà: anche la ricerca dei comandi chiede prima di andare altrove', async () => {
+    await nav('communications');
+    await content().getByRole('button', { name: t('communications.newMessage'), exact: true }).click();
+    const dialog = page.locator('.modal.show').filter({ hasText: t('communications.newMessage') });
+    await dialog.locator('#communication-dashboard-subject').fill('Avviso ai soci');
+    const search = async () => {
+      await page.keyboard.press('Control+k');
+      await page.locator('.command-palette-modal input').fill(t('nav.inventory'));
+      await page.keyboard.press('Enter');
+    };
+    await search();
+    await leaveQuestion().getByRole('button', { name: t('common.cancel'), exact: true }).click();
+    await expect(dialog.locator('#communication-dashboard-subject')).toHaveValue('Avviso ai soci');
+    await search();
+    await leaveQuestion().getByRole('button', { name: t('confirm.unsaved.action'), exact: true }).click();
+    await expect(page.locator('.jl-content')).toHaveAttribute('data-page', 'inventory');
+    await expect(page.locator('.modal.show')).toHaveCount(0);
+  });
+
+  await check('Evento scritto a metà: «Nuovo socio» dalla ricerca dei comandi chiede prima di prenderne il posto', async () => {
+    await nav('events');
+    await content().getByRole('button', { name: t('events.addEvent'), exact: true }).click();
+    const name = page.locator('#event-form-name');
+    await name.fill('Festa d’estate');
+    const newMember = async () => {
+      await page.keyboard.press('Control+k');
+      await page.locator('.command-palette-modal input').fill(t('common.newMember'));
+      await page.keyboard.press('Enter');
+    };
+    await newMember();
+    await leaveQuestion().getByRole('button', { name: t('common.cancel'), exact: true }).click();
+    await expect(name).toHaveValue('Festa d’estate');
+    await newMember();
+    await leaveQuestion().getByRole('button', { name: t('confirm.unsaved.action'), exact: true }).click();
+    const member = page.locator('.modal.show').filter({ hasText: t('modalTitle.member.new') });
+    await expect(member).toBeVisible();
+    await expect(name).toHaveCount(0);
+    // The new form is empty: closing it asks nothing.
+    await member.locator('.modal-header .btn-close').click();
+    await expect(page.locator('.modal.show')).toHaveCount(0);
+  });
+
+  await check('Sessione scaduta con una finestra aperta: al nuovo accesso la finestra non torna', async () => {
+    await nav('events');
+    await content().getByRole('button', { name: t('events.addEvent'), exact: true }).click();
+    await expect(page.locator('#event-form-name')).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('associago:session-ended')));
+    await expect(page.locator('.ag-login')).toBeVisible({ timeout: 20000 });
+    await signInAs(assoc.name, 'admin', 'Features-Only-42!');
+    await expect(page.locator('.jl-sidebar')).toBeVisible({ timeout: 20000 }); await ready();
+    await expect(page.locator('.modal.show')).toHaveCount(0);
+  });
+
+  await check('Soci di un’ASD: a chi non può leggere i certificati medici non appare un errore', async () => {
+    const type = async kind => request(`/associations/${assoc.id}`, { ...await request(`/associations/${assoc.id}`), type: kind }, 'PUT');
+    const enter = async (username, password) => {
+      await signInAs(assoc.name, username, password);
+      await expect(page.locator('.jl-sidebar')).toBeVisible({ timeout: 20000 }); await ready();
+    };
+    await signOut();
+    await type('ASD');
+    await enter('tesoriere', 'Treasurer-Own-42!');
+    const asked = [];
+    page.on('request', sent => { if (sent.url().includes('medical-certificates')) asked.push(sent.url()); });
+    await nav('members');
+    await expect(content().locator('tbody tr').filter({ hasText: 'Giulia' }).first()).toBeVisible();
+    await expect(page.locator('.ag-toast').filter({ hasText: t('list.loadError') })).toHaveCount(0);
+    assert.deepEqual(asked, []);
+    await signOut();
+    await enter('admin', 'Features-Only-42!');
+    await nav('members');
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    await signOut();
+    await type('APS');
+    await enter('admin', 'Features-Only-42!');
+  });
+
+  await check('Firme: l\'immagine si elimina solo dopo la domanda, con il nome', async () => {
+    await request('/v1/signatures', { associationId: assoc.id, signerRole: 'PRESIDENT', signerName: 'Ada Neri', signerTitle: 'Presidente' });
+    await nav('settings');
+    await content().getByRole('tab', { name: t('settings.signatures') }).or(content().locator('.nav-link').filter({ hasText: t('settings.signatures') })).first().click();
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await content().locator('#signature-PRESIDENT-image').setInputFiles({ name: 'firma.png', mimeType: 'image/png', buffer: png });
+    const image = content().getByRole('img', { name: 'Ada Neri' });
+    await expect(image).toBeVisible();
+    const question = page.getByRole('alertdialog').or(page.getByRole('dialog')).filter({ hasText: t('confirm.signatureImage.title', { name: 'Ada Neri' }) });
+    await content().getByRole('button', { name: t('common.delete'), exact: true }).click();
+    await question.getByRole('button', { name: t('common.cancel'), exact: true }).click();
+    await expect(image).toBeVisible();
+    await content().getByRole('button', { name: t('common.delete'), exact: true }).click();
+    await question.getByRole('button', { name: t('confirm.signatureImage.action'), exact: true }).click();
+    await expect(image).toHaveCount(0);
   });
 
   await check('Lingua inglese: interfaccia ed errori del backend tradotti', async () => {

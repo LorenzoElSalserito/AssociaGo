@@ -1,6 +1,6 @@
 # 10. Definições e base de dados
 
-As **Definições** abrem-se a partir da barra lateral ou do menu do perfil, no canto superior direito. Há nove separadores: **Perfil da associação**, **Finanças**, **Geral**, **Dados da associação**, **Assinaturas**, **Base de dados**, **Registo de auditoria**, **Utilizadores** e **A minha conta**. Os separadores que a função não permite usar não aparecem (ver 10.7).
+As **Definições** abrem-se a partir da barra lateral ou do menu do perfil, no canto superior direito. Os separadores são: **Perfil da associação**, **Finanças**, **Geral**, **Dados da associação**, **Assinaturas**, **Base de dados**, **Conjunto**, **Assistentes de IA**, **Registo de auditoria**, **Utilizadores** e **A minha conta**. Os separadores que a função não permite usar não aparecem (ver 10.7).
 
 ## 10.1 Perfil da associação
 
@@ -171,3 +171,25 @@ Se o LibrePM estiver noutro computador da mesma rede, um administrador liga a **
 Para ligar as aplicações, mostre o código como sempre: o painel mostra também o endereço e a **impressão digital** do certificado deste computador, para escrever e comparar no LibrePM. Para escrever aqui o código do LibrePM, introduza o endereço https que o LibrePM mostra, prima **Ler a impressão digital** e compare-a grupo a grupo com a que o LibrePM mostra: se um único carácter for diferente, não ligue as aplicações. A partir daí, cada aplicação só confia no certificado comparado. Se o certificado da outra aplicação mudar, o painel indica-o e nada é trocado até desligar e ligar de novo.
 
 O certificado dura cinco anos e, um mês antes de expirar, o painel avisa. **Novo certificado** substitui-o e termina as ligações feitas na rede local com o anterior, que depois se fazem de novo. Ligar, desligar e cada novo certificado aparecem no **Registo de auditoria**.
+
+## 10.9 Assistentes de IA
+
+Um assistente de IA instalado neste computador (Claude Code, Claude Desktop, Codex, Gemini CLI ou outro que utilize MCP) pode ler os dados da associação e preparar rascunhos. A função está **desligada** até um administrador a ligar, e o AssociaGo nunca inicia um assistente por si.
+
+> O que um assistente lê é enviado à empresa que o gere. Antes de ligar a função, confirme que a associação está de acordo.
+
+### Ligar a função
+Um administrador abre **Definições › Assistentes de IA** e ativa **Permitir assistentes de IA nesta associação**. O interruptor **Permitir também nomes, contactos e textos livres** é separado: sem ele, um assistente vê datas, locais, estados, totais e o número de sócios, mas não as pessoas. Desligar a função tem efeito imediato para todos e retira também a autorização sobre dados de pessoas.
+
+Números fiscais, atestados médicos, pedidos sobre dados pessoais, movimentos individuais, votos e presenças nunca saem do AssociaGo, seja qual for a escolha.
+
+### Ligar um assistente
+Cada utilizador cria as suas próprias ligações:
+1. Prima **Nova ligação** e escolha o assistente.
+2. Escolha o que **Pode ler** e o que **Pode criar**. Só aparecem os itens permitidos pela sua função.
+3. Escolha a **Duração** (7, 30, 90 ou 365 dias) e prima **Criar ligação**.
+4. Prima **Copiar** e cole o texto onde indicado. Contém a chave, que não poderá ser vista novamente: se a perder, revogue a ligação e crie outra.
+
+O assistente funciona enquanto o AssociaGo está aberto. Os eventos e as comunicações que cria são sempre **rascunhos**: verifique-os e depois confirme-os ou envie-os. Um prazo criado por um assistente é um prazo aberto normal.
+
+**Revogar** fecha uma ligação de imediato. Uma mudança de palavra-passe também as fecha todas; se a sua função mudar, as permissões perdidas deixam de valer. Cada leitura, criação ou pedido recusado aparece no **Registo de auditoria**, área **Assistentes de IA**, com o nome da ligação.

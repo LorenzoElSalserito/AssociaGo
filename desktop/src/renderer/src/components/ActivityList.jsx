@@ -8,6 +8,8 @@ import ActivityDetail from './ActivityDetail';
 import { confirmAction, notify } from '../feedback';
 
 import StatusChip from './StatusChip';
+import { translateActivityCategory } from '../utils/enumTranslations';
+import { formatDate } from '../utils/format.js';
 import { ResultCount } from './ListStates';
 import DataTable from './DataTable';
 import PageToolbar from './PageToolbar';
@@ -15,6 +17,7 @@ const ActivityList = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     const [activities, setActivities] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedActivityId, setSelectedActivityId] = useState(null);
 
@@ -26,11 +29,13 @@ const ActivityList = ({ associationId, shell }) => {
 
     const fetchActivities = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const data = await associago.activities.getAll(associationId);
             setActivities(data);
         } catch (error) {
             console.error("Error fetching activities:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -61,12 +66,12 @@ const ActivityList = ({ associationId, shell }) => {
                     </div>
                     <div>
                         <button type="button" className="ag-cell-link" onClick={() => setSelectedActivityId(activity.id)}>{activity.name}</button>
-                        <div className="small text-muted">{activity.category}</div>
+                        <div className="small text-muted">{translateActivityCategory(activity.category, t)}</div>
                     </div>
                 </div>
             ) },
         { id: 'schedule', header: t('activities.schedule'), accessorFn: a => a.startDate || '',
-            cell: ({ row: { original: activity } }) => <span className="text-muted small">{activity.startDate} {activity.endDate ? `- ${activity.endDate}` : ''}</span> },
+            cell: ({ row: { original: activity } }) => <span className="text-muted small">{[activity.startDate, activity.endDate].filter(Boolean).map(day => formatDate(day, i18n.language)).join(' – ')}</span> },
         { id: 'participants', header: t('common.participants'), accessorFn: a => a.maxParticipants || Infinity, sortingFn: 'basic',
             cell: ({ row: { original: activity } }) => <span className="text-muted small"><Users size={14} className="me-1" aria-hidden="true" />{activity.maxParticipants ? t('activityList.maxParticipants', { count: activity.maxParticipants }) : t('common.unlimited')}</span> },
         { id: 'status', header: t('common.status'), accessorFn: a => (a.active ? t('common.active') : t('activities.archived')),
@@ -132,7 +137,7 @@ const ActivityList = ({ associationId, shell }) => {
                 </Card.Header>
                 <Card.Body className="p-0">
                     <DataTable id="activities" caption={t('activities.activities')} columns={columns} data={filteredActivities}
-                        getRowId={x => String(x.id)} loading={loading} initialSort={[{ id: 'name', desc: false }]} onRowClick={x => setSelectedActivityId(x.id)}
+                        getRowId={x => String(x.id)} loading={loading} failed={failed} onRetry={fetchActivities} initialSort={[{ id: 'name', desc: false }]} onRowClick={x => setSelectedActivityId(x.id)}
                         filtered={searchQuery !== ''} emptyText={t('common.noActivitiesFound')} onClearFilters={() => setSearchQuery('')} />
                 </Card.Body>
             </Card>

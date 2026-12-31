@@ -1,3 +1,4 @@
+require('./lib/virtual-display.cjs').moveToVirtualDisplay();
 /* First-run wizard: real Electron renderer + real Spring Boot on an empty, isolated SQLite. No API mocks. */
 const { _electron: electron, expect } = require('@playwright/test');
 const { spawn } = require('node:child_process');
@@ -142,7 +143,7 @@ async function main() {
     await page.reload();
     const choice = page.locator('.ag-choice').filter({ hasText: 'Associazione Wizard E2E' });
     await expect(choice).toBeVisible();
-    await choice.focus();
+    await choice.getByRole('button', { name: 'Associazione Wizard E2E' }).focus();
     await page.keyboard.press('Enter');
     await page.locator('input[type=password]').fill('Wizard-Only-Password42!');
     await page.keyboard.press('Enter');

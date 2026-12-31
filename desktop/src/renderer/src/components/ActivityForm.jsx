@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { associago } from '../api';
 import { useTranslation } from 'react-i18next';
@@ -6,21 +6,14 @@ import { notify } from '../feedback';
 import ErrorSummary from './ErrorSummary';
 import FieldError from './FieldError';
 import { fieldErrorProps } from '../utils/fieldError';
+import useStoredRecord from '../utils/useStoredRecord';
 
 import DateField from './DateField';
 const ActivityForm = ({ associationId, activityId, onSuccess, onCancel }) => {
   const { t } = useTranslation();
   const { register, handleSubmit, reset, formState: { errors, isSubmitting, submitCount } } = useForm({ mode: 'onBlur', shouldFocusError: false });
 
-  const [loaded, setLoaded] = useState(!activityId);
-  const [loadError, setLoadError] = useState(null);
-  useEffect(() => {
-    if (!activityId) return;
-    let active = true;
-    associago.activities.getById(activityId).then(data => { if (active) { reset(data); setLoaded(true); } })
-      .catch(error => { if (active) setLoadError(error.message); });
-    return () => { active = false; };
-  }, [activityId, reset]);
+  const waiting = useStoredRecord(activityId, associago.activities.getById, reset);
   const onSubmit = async (data) => {
     try {
       const payload = {
@@ -55,7 +48,7 @@ const ActivityForm = ({ associationId, activityId, onSuccess, onCancel }) => {
     }
   };
 
-  if (!loaded) return <div role={loadError ? 'alert' : 'status'}>{loadError || t('common.loading')}</div>;
+  if (waiting) return waiting;
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="p-2">
       <ErrorSummary errors={errors} submitCount={submitCount} />
@@ -203,7 +196,7 @@ const ActivityForm = ({ associationId, activityId, onSuccess, onCancel }) => {
         <button
           type="button"
           onClick={onCancel}
-          className="btn btn-secondary"
+          className="btn btn-outline-secondary"
         >
           {t('common.cancel')}
         </button>

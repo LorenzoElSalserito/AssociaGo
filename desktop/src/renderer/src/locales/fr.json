@@ -458,6 +458,7 @@
       "actor": "Qui"
     },
     "changedFields": "Champs modifiés : {{fields}}",
+    "otherFields": "d'autres données",
     "empty": "Aucune activité enregistrée pour l'instant.",
     "emptyFiltered": "Aucune entrée ne correspond aux filtres sélectionnés.",
     "error": "Impossible de charger le journal d'activité.",
@@ -489,7 +490,13 @@
       "SUITE_EVENT": "Avis de l’application liée",
       "SUITE_LAN_ON": "Réseau local activé",
       "SUITE_LAN_OFF": "Réseau local désactivé",
-      "SUITE_LAN_REGENERATE": "Nouveau certificat de la suite"
+      "SUITE_LAN_REGENERATE": "Nouveau certificat de la suite",
+      "AI_READ": "Lecture par un assistant IA",
+      "AI_WRITE": "Création par un assistant IA",
+      "AI_DENIED": "Assistant IA refusé",
+      "AI_SETTINGS": "Réglages des assistants IA",
+      "AI_TOKEN_CREATED": "Connexion IA créée",
+      "AI_TOKEN_REVOKED": "Connexion IA révoquée"
     },
     "area": {
       "MEMBERS": "Membres",
@@ -509,7 +516,8 @@
       "SETTINGS": "Paramètres",
       "SIGNATURES": "Signatures",
       "ACCESS": "Connexions et utilisateurs",
-      "SUITE": "Suite"
+      "SUITE": "Suite",
+      "ASSISTANTS": "Assistants IA"
     },
     "entity": {
       "User": "Membre",
@@ -556,13 +564,16 @@
       "DatabaseConfig": "Paramètres de base de données",
       "InstitutionalSignature": "Signature institutionnelle",
       "AppAccount": "Utilisateur",
-      "SuitePeer": "Application liée"
+      "SuitePeer": "Application liée",
+      "AssistantToken": "Connexion IA",
+      "AssistantSettings": "Assistants IA"
     },
     "actorSystem": "Système"
   },
   "memberForm": {
     "feeDescription": "Cotisation - {{name}}",
     "paymentFailed": "Membre créé, mais le paiement n’a pas pu être enregistré.",
+    "medicalCertFailed": "Membre enregistré, mais le certificat médical n’a pas pu être ajouté.",
     "saveFailed": "Impossible d’enregistrer le membre : {{error}}",
     "notLoaded": "Données du membre pas encore chargées",
     "taxCodeMissingData": "Pour calculer le code fiscal, il faut : prénom, nom, date de naissance, sexe et code cadastral (ex. H501).",
@@ -971,6 +982,9 @@
     "purchasePrice": "Prix d'achat"
   },
   "registryUi": {
+    "noLocations": "Aucun site enregistré.",
+    "noDocuments": "Aucun document enregistré.",
+    "noDeadlines": "Aucune échéance enregistrée.",
     "locationType": "Type de site",
     "documentFile": "Fichier du document",
     "dueDate": "Date d'échéance",
@@ -1026,6 +1040,11 @@
     "showPassword": "Afficher le mot de passe"
   },
   "confirm": {
+    "unsaved": {
+      "title": "Quitter sans enregistrer ?",
+      "message": "Ce qui a été écrit dans ce formulaire sera perdu.",
+      "action": "Quitter sans enregistrer"
+    },
     "activity": {
       "title": "Supprimer l'activité « {{name}} » ?",
       "action": "Supprimer l'activité"
@@ -1133,6 +1152,10 @@
     "registryDocument": {
       "title": "Supprimer le document « {{name}} » du registre ?",
       "action": "Supprimer le document"
+    },
+    "signatureImage": {
+      "title": "Supprimer l’image de la signature de « {{name}} » ?",
+      "action": "Supprimer l’image"
     },
     "registryDeadline": {
       "title": "Supprimer l'échéance « {{name}} » ?",
@@ -1259,7 +1282,8 @@
     "rowsPerPage": "Lignes par page",
     "range": "{{from}}–{{to}} sur {{total}}",
     "previous": "Page précédente",
-    "next": "Page suivante"
+    "next": "Page suivante",
+    "scroll": "Tableau à défilement horizontal"
   },
   "suite": {
     "openPeer": "Ouvrir LibrePM",
@@ -1379,6 +1403,7 @@
     }
   },
   "list": {
+    "loadError": "Impossible de charger les données.",
     "noResults": "Aucun résultat pour la recherche actuelle.",
     "clearFilters": "Effacer les filtres",
     "count": "{{count}} sur {{total}}"
@@ -1539,7 +1564,6 @@
     "dataManagement": "Gestion des données",
     "backupNow": "Sauvegarder maintenant",
     "associationProfileUpdatedSuccessfully": "Profil de l'association mis à jour avec succès.",
-    "failedToLoadSettings": "Échec du chargement des paramètres.",
     "logoUploadedSuccessfully": "Logo téléchargé avec succès.",
     "failedToUploadLogo": "Échec du téléchargement du logo.",
     "editProfile": "Modifier le profil",
@@ -1856,7 +1880,7 @@
     "motions": "Motions",
     "addMotion": "Ajouter une motion",
     "noMotions": "Aucune motion",
-    "noDocuments": "Aucun document",
+    "noDocuments": "Aucun document enregistré.",
     "errorDownloadingMinutes": "Erreur lors du téléchargement du procès-verbal",
     "assemblyNotFound": "Assemblée non trouvée",
     "errorDeletingAssembly": "Erreur lors de la suppression de l'assemblée",
@@ -1937,6 +1961,7 @@
     "sessionEnded": "La session a expiré : connectez-vous à nouveau."
   },
   "statusCode": {
+    "PREVIEW": "Aperçu",
     "DRAFT": "Brouillon",
     "SENDING": "En envoi",
     "SENT": "Envoyé",
@@ -2394,5 +2419,93 @@
   },
   "access": {
     "readOnlyBanner": "Votre rôle ({{role}}) permet de consulter les données, pas de les modifier."
+  },
+  "assistants": {
+    "tab": "Assistants IA",
+    "title": "Assistants IA",
+    "intro": "Un assistant IA de cet ordinateur, comme Claude ou Codex, peut lire les données de l’association et préparer des brouillons. AssociaGo ne le démarre jamais de lui-même.",
+    "state": {
+      "ON": "Activés",
+      "OFF": "Désactivés"
+    },
+    "enable": "Autoriser les assistants IA dans cette association",
+    "never": "Les codes fiscaux, certificats médicaux, demandes sur les données personnelles, opérations détaillées, votes et présences ne sortent jamais d’AssociaGo.",
+    "provider": "Ce qu’un assistant lit est envoyé à l’entreprise qui le gère.",
+    "canRead": "Il peut lire le profil de l’association, les activités, événements, échéances, assemblées, les totaux des recettes et dépenses, le budget et le nombre de membres.",
+    "onTitle": "Activer les assistants IA ?",
+    "turnOn": "Activer",
+    "turnedOn": "Assistants IA activés",
+    "turnedOff": "Assistants IA désactivés",
+    "people": "Autoriser aussi les noms, coordonnées et textes libres",
+    "peopleHint": "Fonctions et coordonnées de l’association, présidence et secrétariat d’une assemblée, descriptions et notes.",
+    "peopleTitle": "Autoriser aussi les données de personnes ?",
+    "peopleConfirm": "Autoriser",
+    "peopleOn": "Données de personnes autorisées aux assistants IA",
+    "peopleOff": "Données de personnes désormais refusées aux assistants IA",
+    "askAdministrator": "Un administrateur peut activer les assistants IA ici.",
+    "connections": "Vos connexions",
+    "new": "Nouvelle connexion",
+    "stopped": "Les assistants IA sont désactivés : ces connexions ne fonctionnent pas.",
+    "empty": "Aucune connexion. Créez-en une pour chaque assistant que vous utilisez.",
+    "expires": "Expire le {{date}}",
+    "lastUsed": "dernière utilisation le {{date}}",
+    "neverUsed": "jamais utilisée",
+    "revoke": "Révoquer",
+    "revokeTitle": "Révoquer « {{name}} » ?",
+    "revokeMessage": "L’assistant qui utilise cette connexion cesse aussitôt de lire les données.",
+    "revoked": "Connexion révoquée",
+    "assistant": "Assistant",
+    "other": "Autre",
+    "name": "Nom de la connexion",
+    "nameMissing": "Saisissez un nom pour reconnaître la connexion.",
+    "mayRead": "Peut lire",
+    "mayCreate": "Peut créer",
+    "nothingChosen": "Choisissez au moins un élément.",
+    "duration": "Durée",
+    "scope": {
+      "association_read": "Profil de l’association",
+      "activities_read": "Activités et événements",
+      "governance_read": "Échéances et assemblées",
+      "finance_read": "Totaux des recettes et dépenses, budget",
+      "members_read": "Nombre de membres, sans les noms",
+      "people_read": "Noms, coordonnées et textes libres",
+      "activities_write": "Événements, en brouillon",
+      "governance_write": "Échéances et communications en brouillon"
+    },
+    "create": "Créer la connexion",
+    "launchFailed": "AssociaGo ne peut pas préparer les fichiers pour l’assistant. Redémarrez-le et réessayez.",
+    "copyNow": "Copiez-la maintenant : la clé ne pourra plus être affichée.",
+    "config": "Configuration pour {{name}}",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyFailed": "Échec de la copie : sélectionnez le texte et copiez-le au clavier.",
+    "where": {
+      "claude_code": "Exécutez cette commande une fois dans un terminal. Elle contient la clé, et le terminal peut la garder dans son historique. Si elle répond qu’associago existe déjà, exécutez d’abord « claude mcp remove --scope user associago ».",
+      "claude_desktop": "Dans Claude Desktop, ouvrez Settings → Developer → Edit Config, mettez ce texte dans le fichier indiqué et redémarrez Claude. Si le fichier a déjà une partie mcpServers, ajoutez-y seulement associago.",
+      "codex": "Mettez ce texte à la fin du fichier ~/.codex/config.toml. S’il y a déjà une partie mcp_servers.associago, remplacez-la.",
+      "gemini": "Mettez ce texte dans le fichier ~/.gemini/settings.json. Si le fichier a déjà une partie mcpServers, ajoutez-y seulement associago.",
+      "other": "Mettez ce texte dans le fichier de configuration MCP de l’assistant. Si le fichier a déjà une partie mcpServers, ajoutez-y seulement associago."
+    },
+    "keepOpen": "AssociaGo doit être ouvert pendant que vous utilisez l’assistant.",
+    "done": "Terminé",
+    "closeTitle": "Fermer sans copier ?",
+    "closeMessage": "La clé ne pourra plus être affichée : pour connecter l’assistant, vous devrez créer une autre connexion.",
+    "closeAnyway": "Fermer sans copier",
+    "call": "{{tool}} ({{name}})",
+    "tool": {
+      "get_association_summary": "Profil de l’association",
+      "list_activities": "Liste des activités",
+      "list_events": "Liste des événements",
+      "list_deadlines": "Liste des échéances",
+      "list_assemblies": "Liste des assemblées",
+      "get_financial_summary": "Totaux des recettes et dépenses",
+      "get_budget_comparison": "Comparaison avec le budget",
+      "get_membership_stats": "Nombre de membres",
+      "create_event": "Brouillon d’événement",
+      "create_deadline": "Nouvelle échéance",
+      "draft_communication": "Brouillon de communication"
+    },
+    "days_one": "{{count}} jour",
+    "days_other": "{{count}} jours"
   }
 }

@@ -1,6 +1,6 @@
 # 10. Paramètres et base de données
 
-Les **Paramètres** s'ouvrent depuis la barre latérale ou depuis le menu du profil, en haut à droite. Il y a neuf onglets : **Profil de l'association**, **Finance**, **Général**, **Registre**, **Signatures**, **Base de données**, **Journal d'activité**, **Utilisateurs** et **Mon compte**. Les onglets que votre rôle ne peut pas utiliser ne s'affichent pas (voir 10.7).
+Les **Paramètres** s'ouvrent depuis la barre latérale ou depuis le menu du profil, en haut à droite. Les onglets sont : **Profil de l'association**, **Finance**, **Général**, **Registre**, **Signatures**, **Base de données**, **Suite**, **Assistants IA**, **Journal d'activité**, **Utilisateurs** et **Mon compte**. Les onglets que votre rôle ne peut pas utiliser ne s'affichent pas (voir 10.7).
 
 ## 10.1 Profil de l'association
 
@@ -171,3 +171,25 @@ Si LibrePM se trouve sur un autre ordinateur du même réseau, une personne admi
 Pour lier les applications, affichez le code comme d'habitude : le cadre indique aussi l'adresse et l'**empreinte** du certificat de cet ordinateur, à saisir et à comparer dans LibrePM. Pour saisir plutôt ici le code de LibrePM, entrez l'adresse https qu'affiche LibrePM, appuyez sur **Lire l'empreinte** et comparez-la groupe par groupe avec celle qu'affiche LibrePM : si un seul caractère diffère, ne liez pas les applications. Dès lors, chaque application ne fait confiance qu'au certificat comparé. Si le certificat de l'autre application change, le cadre le signale et rien n'est échangé tant que vous n'avez pas supprimé le lien puis lié à nouveau les applications.
 
 Le certificat dure cinq ans, et un mois avant son expiration le cadre vous prévient. **Nouveau certificat** le remplace et met fin aux liens établis sur le réseau local avec l'ancien, que vous refaites ensuite. L'activation, la désactivation et chaque nouveau certificat apparaissent dans le **Journal d'activité**.
+
+## 10.9 Assistants IA
+
+Un assistant IA installé sur cet ordinateur (Claude Code, Claude Desktop, Codex, Gemini CLI ou un autre qui utilise MCP) peut lire les données de l'association et préparer des brouillons. La fonction est **désactivée** tant qu'un administrateur ne l'active pas, et AssociaGo ne démarre jamais un assistant de lui-même.
+
+> Ce qu'un assistant lit est envoyé à l'entreprise qui le gère. Avant d'activer la fonction, vérifiez que l'association est d'accord.
+
+### Activer la fonction
+Un administrateur ouvre **Paramètres › Assistants IA** et active **Autoriser les assistants IA dans cette association**. L'interrupteur **Autoriser aussi les noms, coordonnées et textes libres** est distinct : sans lui, un assistant voit les dates, lieux, états, totaux et le nombre de membres, mais pas les personnes. La désactivation vaut aussitôt pour tous et retire aussi l'autorisation sur les données de personnes.
+
+Les codes fiscaux, certificats médicaux, demandes sur les données personnelles, opérations détaillées, votes et présences ne sortent jamais d'AssociaGo, quel que soit votre choix.
+
+### Connecter un assistant
+Chaque utilisateur crée ses propres connexions :
+1. Cliquez sur **Nouvelle connexion** et choisissez l'assistant.
+2. Choisissez ce qu'il **Peut lire** et ce qu'il **Peut créer**. Seuls les éléments permis par votre rôle s'affichent.
+3. Choisissez la **Durée** (7, 30, 90 ou 365 jours) et cliquez sur **Créer la connexion**.
+4. Cliquez sur **Copier** et collez le texte à l'endroit indiqué. Il contient la clé, qui ne pourra plus être affichée : si vous la perdez, révoquez la connexion et créez-en une autre.
+
+L'assistant fonctionne tant qu'AssociaGo est ouvert. Les événements et communications qu'il crée sont toujours des **brouillons** : vérifiez-les vous-même, puis confirmez-les ou envoyez-les. Une échéance créée par un assistant est une échéance ouverte ordinaire.
+
+**Révoquer** ferme aussitôt une connexion. Un changement de mot de passe les ferme toutes aussi ; si votre rôle change, les droits perdus cessent de valoir. Chaque lecture, création ou demande refusée apparaît dans le **Journal d'activité**, domaine **Assistants IA**, avec le nom de la connexion.

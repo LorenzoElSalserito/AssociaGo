@@ -20,6 +20,7 @@ const require = createRequire(import.meta.url)
 const meta = require('../scripts/lib/release-meta.js')
 const bump = require('../scripts/version-bump.js')
 const debFinalize = require('../scripts/deb-finalize.js')
+const linuxFiles = require('../scripts/linux-files.js')
 
 const desktopDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -184,12 +185,12 @@ test('renderDebianChangelog output parses with dpkg-parsechangelog', { skip: !ha
     ]
   }
 
-  const text = meta.renderDebianChangelog(history, 'associago-desktop', 'Lorenzo DM <x@example.com>')
+  const text = meta.renderDebianChangelog(history, 'associago', 'Lorenzo DM <x@example.com>')
   const file = path.join(os.tmpdir(), `cl-test-${process.pid}`)
   fs.writeFileSync(file, text)
   try {
     const out = execFileSync('dpkg-parsechangelog', ['-l', file], { encoding: 'utf8' })
-    assert.match(out, /^Source: associago-desktop$/m)
+    assert.match(out, /^Source: associago$/m)
     assert.match(out, /^Version: 0\.1\.3$/m)
     assert.match(out, /^Urgency: medium$/m)
 
@@ -208,7 +209,7 @@ test('an empty Unreleased section still yields a valid changelog entry', () => {
   assert.equal(meta.parseEntries('').length, 0)
   const text = meta.renderDebianChangelog(
     { releases: [{ version: '1.0.0', date: meta.rfc2822(), entries: [] }] },
-    'associago-desktop',
+    'associago',
     'Lorenzo DM <x@example.com>'
   )
   assert.match(text, /\* Maintenance release\./)
@@ -220,9 +221,9 @@ test('an empty Unreleased section still yields a valid changelog entry', () => {
 
 test('parseControl keeps continuation lines with their field', () => {
   const fields = debFinalize.parseControl(
-    ['Package: associago-desktop', 'Description: Synopsis', ' Extended line one.', ' Extended line two.', ''].join('\n')
+    ['Package: associago', 'Description: Synopsis', ' Extended line one.', ' Extended line two.', ''].join('\n')
   )
-  assert.equal(fields.get('Package'), 'associago-desktop')
+  assert.equal(fields.get('Package'), 'associago')
   assert.equal(fields.get('Description'), 'Synopsis\n Extended line one.\n Extended line two.')
 })
 
@@ -230,12 +231,12 @@ test('renderControl orders fields canonically and keeps Description last', () =>
   const fields = new Map([
     ['Description', 'Synopsis'],
     ['Version', '0.1.3'],
-    ['Package', 'associago-desktop'],
+    ['Package', 'associago'],
     ['Section', 'office'],
     ['X-Custom', 'value']
   ])
   const lines = debFinalize.renderControl(fields).trim().split('\n')
-  assert.equal(lines[0], 'Package: associago-desktop')
+  assert.equal(lines[0], 'Package: associago')
   assert.equal(lines[1], 'Version: 0.1.3')
   assert.equal(lines[2], 'Section: office')
   assert.equal(lines[lines.length - 1], 'Description: Synopsis')
@@ -312,27 +313,42 @@ test('normalizePermissions fixes modes and preserves setuid', () => {
 // generated payload
 // ---------------------------------------------------------------------------
 
-test('detectLicense recognises the project AGPL-3 licence', () => {
-  const license = fs.readFileSync(meta.paths.license, 'utf8')
-  const detected = debFinalize.detectLicense(license)
-  assert.ok(detected, 'AGPL-3 not detected in LICENSE')
-  assert.equal(detected.id, 'AGPL-3+')
-  assert.equal(detected.commonFile, 'AGPL-3')
-})
-
-test('buildCopyright emits a DEP-5 stanza', () => {
+test('the copyright file is a DEP-5 stanza with the whole licence', () => {
   const pkg = meta.readJson(meta.paths.packageJson)
-  const copyright = debFinalize.buildCopyright(pkg)
+  const copyright = linuxFiles.copyright()
   assert.match(copyright, /^Format: https:\/\/www\.debian\.org\/doc\/packaging-manuals\/copyright-format\/1\.0\/$/m)
-  assert.match(copyright, /^Upstream-Name: associago-desktop$/m)
+  assert.match(copyright, /^Upstream-Name: AssociaGo$/m)
   assert.match(copyright, /^Files: \*$/m)
   assert.match(copyright, /^Copyright: \d{4} /m)
-  assert.match(copyright, /^License: AGPL-3\+$/m)
-  assert.match(copyright, /\/usr\/share\/common-licenses\/AGPL-3/)
-  // No unindented text outside field lines.
-  for (const line of copyright.split('\n')) {
-    if (line === '' || line.startsWith(' ')) continue
-    assert.match(line, /^[A-Za-z0-9][A-Za-z0-9-]*: /, `stray line: ${line}`)
+  assert.ok(copyright.includes(`\nLicense: ${pkg.license}\n`))
+  // Debian has no common-licenses/AGPL-3 to point to.
+  assert.match(copyright, /END OF TERMS AND CONDITIONS/)
+  assert.doesNotMatch(copyright, /common-licenses/)
+  // Continuation lines of a DEP-5 field must be indented.
+  const text = copyright.split('\n').slice(copyright.split('\n').findIndex((line) => line.startsWith('License: ')) + 1)
+  for (const line of text) assert.ok(line === '' || line.startsWith(' '), `unindented continuation line: "${line}"`)
+})
+
+test('the card for software centres names the app, its menu entry and this version', () => {
+  const pkg = meta.readJson(meta.paths.packageJson)
+  const card = linuxFiles.metainfo()
+  assert.ok(card.includes(`<id>${linuxFiles.APP_ID}</id>`))
+  assert.ok(card.includes(`<launchable type="desktop-id">${pkg.build.executableName}.desktop</launchable>`))
+  assert.ok(card.includes(`<release version="${pkg.version}" date="`))
+  assert.equal(card.match(/<summary/g).length, fs.readdirSync(path.join(desktopDir, 'src/renderer/src/locales')).length)
+  for (const [, summary] of card.matchAll(/<summary[^>]*>([^<]+)</g)) assert.ok(summary.length <= 60 && !summary.endsWith('.'), summary)
+  // The packages take the card from where it is written.
+  const file = `build/linux/${linuxFiles.APP_ID}.metainfo.xml`
+  assert.equal(pkg.build.linux.extraFiles[0].from, file)
+  assert.ok(pkg.build.deb.fpm.some((option) => option.startsWith(`${file}=/usr/share/metainfo/`)))
+})
+
+test('the scripts of the package start with /bin/sh, or the rpm would need Perl', () => {
+  for (const name of ['after-install.tpl', 'after-remove.tpl']) {
+    const script = fs.readFileSync(path.join(desktopDir, 'scripts/linux', name), 'utf8')
+    assert.match(script, /^#!\/bin\/sh\n/)
+    const checked = spawnSync('sh', ['-n'], { input: script.replace(/\$\{\w+\}/g, 'x'), encoding: 'utf8' })
+    assert.equal(checked.status, 0, checked.stderr)
   }
 })
 
@@ -409,7 +425,7 @@ test('deb-finalize produces a policy-shaped package', { skip: !debToolsAvailable
     fs.writeFileSync(
       path.join(stage, 'DEBIAN', 'control'),
       [
-        'Package: associago-desktop',
+        'Package: associago',
         `Version: ${version}`,
         'License: unknown',
         'Vendor: Lorenzo DM <commercial.lorenzodm@gmail.com>',
@@ -426,14 +442,14 @@ test('deb-finalize produces a policy-shaped package', { skip: !debToolsAvailable
       ].join('\n')
     )
 
-    const docDir = path.join(stage, 'usr', 'share', 'doc', 'associago-desktop')
+    const docDir = path.join(stage, 'usr', 'share', 'doc', 'associago')
     fs.mkdirSync(docDir, { recursive: true })
     fs.writeFileSync(path.join(docDir, 'changelog.gz'), zlib.gzipSync('stub (0.0.0) whatever; urgency=low\n'))
     fs.writeFileSync(path.join(docDir, 'LICENSE'), 'raw license text\n')
 
     const optDir = path.join(stage, 'opt', 'AssociaGo')
     fs.mkdirSync(optDir, { recursive: true })
-    fs.writeFileSync(path.join(optDir, 'associago-desktop'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+    fs.writeFileSync(path.join(optDir, 'associago'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
     // Modes electron-builder actually leaks into the archive: group-writable
     // dirs and binaries, executable shared objects, read-only JRE payload.
     fs.chmodSync(optDir, 0o775)
@@ -457,6 +473,10 @@ test('deb-finalize produces a policy-shaped package', { skip: !debToolsAvailable
     const info = execFileSync('dpkg-deb', ['-f', debPath], { encoding: 'utf8' })
     assert.match(info, new RegExp(`^Section: ${debFinalize.SECTION}$`, 'm'))
     assert.match(info, /^Priority: optional$/m)
+    assert.match(info, /^Package: associago$/m)
+    // Versioned, so that an empty package with the old name can bring the update to those who install from a repository.
+    assert.match(info, /^Conflicts: associago-desktop \(<= 0\.2\.28\)$/m)
+    assert.match(info, /^Replaces: associago-desktop \(<= 0\.2\.28\)$/m)
     assert.match(info, new RegExp(`^Version: ${version.replace(/\./g, '\\.')}$`, 'm'))
     assert.doesNotMatch(info, /^License:/m)
     assert.doesNotMatch(info, /^Vendor:/m)
@@ -470,13 +490,13 @@ test('deb-finalize produces a policy-shaped package', { skip: !debToolsAvailable
 
     // --- payload ---
     const contents = execFileSync('dpkg-deb', ['-c', debPath], { encoding: 'utf8' })
-    assert.match(contents, /usr\/share\/doc\/associago-desktop\/changelog\.gz/)
-    assert.match(contents, /usr\/share\/doc\/associago-desktop\/copyright/)
-    assert.match(contents, /usr\/share\/pixmaps\/associago-desktop\.png/)
-    assert.match(contents, /etc\/xdg\/autostart\/associago-desktop\.desktop/)
+    assert.match(contents, /usr\/share\/doc\/associago\/changelog\.gz/)
+    assert.match(contents, /usr\/share\/doc\/associago\/copyright/)
+    assert.match(contents, /usr\/share\/pixmaps\/associago\.png/)
+    assert.match(contents, /etc\/xdg\/autostart\/associago\.desktop/)
     // Native package: no changelog.Debian.gz, and no raw LICENSE next to it.
-    assert.doesNotMatch(contents, /usr\/share\/doc\/associago-desktop\/changelog\.Debian\.gz/)
-    assert.doesNotMatch(contents, /usr\/share\/doc\/associago-desktop\/LICENSE/)
+    assert.doesNotMatch(contents, /usr\/share\/doc\/associago\/changelog\.Debian\.gz/)
+    assert.doesNotMatch(contents, /usr\/share\/doc\/associago\/LICENSE/)
 
     // Permissions were normalised. dpkg-deb -c reports the modes fakeroot
     // recorded, which is what actually lands on the installed system.
@@ -506,15 +526,15 @@ test('deb-finalize produces a policy-shaped package', { skip: !debToolsAvailable
     execFileSync('tar', ['-xf', path.join(root, 'ctrl.tar'), '-C', ctrlDir])
 
     const conffiles = fs.readFileSync(path.join(ctrlDir, 'conffiles'), 'utf8')
-    assert.equal(conffiles.trim(), '/etc/xdg/autostart/associago-desktop.desktop')
+    assert.equal(conffiles.trim(), '/etc/xdg/autostart/associago.desktop')
 
     // --- changelog ---
     const extractDir = path.join(root, 'extract')
     execFileSync('dpkg-deb', ['-x', debPath, extractDir])
     const changelog = zlib
-      .gunzipSync(fs.readFileSync(path.join(extractDir, 'usr/share/doc/associago-desktop/changelog.gz')))
+      .gunzipSync(fs.readFileSync(path.join(extractDir, 'usr/share/doc/associago/changelog.gz')))
       .toString('utf8')
-    assert.match(changelog, new RegExp(`^associago-desktop \\(${version.replace(/\./g, '\\.')}\\) `, 'm'))
+    assert.match(changelog, new RegExp(`^associago \\(${version.replace(/\./g, '\\.')}\\) `, 'm'))
     assert.doesNotMatch(changelog, /Package created with FPM/)
 
     if (has('dpkg-parsechangelog')) {
@@ -530,14 +550,14 @@ test('deb-finalize produces a policy-shaped package', { skip: !debToolsAvailable
     assert.deepEqual(
       listed,
       [
-        'etc/xdg/autostart/associago-desktop.desktop',
-        'opt/AssociaGo/associago-desktop',
+        'etc/xdg/autostart/associago.desktop',
+        'opt/AssociaGo/associago',
         'opt/AssociaGo/data.pak',
         'opt/AssociaGo/legal/LICENSE',
         'opt/AssociaGo/libEGL.so',
-        'usr/share/doc/associago-desktop/changelog.gz',
-        'usr/share/doc/associago-desktop/copyright',
-        'usr/share/pixmaps/associago-desktop.png'
+        'usr/share/doc/associago/changelog.gz',
+        'usr/share/doc/associago/copyright',
+        'usr/share/pixmaps/associago.png'
       ].sort()
     )
     const check = spawnSync('md5sum', ['-c', '--quiet', path.join(ctrlDir, 'md5sums')], {
@@ -555,7 +575,7 @@ test('deb-finalize produces a policy-shaped package', { skip: !debToolsAvailable
     const secondExtract = path.join(root, 'extract2')
     execFileSync('dpkg-deb', ['-x', debPath, secondExtract])
     const secondChangelog = zlib
-      .gunzipSync(fs.readFileSync(path.join(secondExtract, 'usr/share/doc/associago-desktop/changelog.gz')))
+      .gunzipSync(fs.readFileSync(path.join(secondExtract, 'usr/share/doc/associago/changelog.gz')))
       .toString('utf8')
     assert.equal(secondChangelog, firstChangelog)
   } finally {
@@ -570,7 +590,7 @@ test('deb-finalize refuses a version missing from release-history.json', { skip:
     fs.mkdirSync(path.join(stage, 'DEBIAN'), { recursive: true })
     fs.writeFileSync(
       path.join(stage, 'DEBIAN', 'control'),
-      ['Package: associago-desktop', 'Version: 9.9.9', 'Architecture: amd64', 'Maintainer: x <x@example.com>', 'Description: x', ''].join('\n')
+      ['Package: associago', 'Version: 9.9.9', 'Architecture: amd64', 'Maintainer: x <x@example.com>', 'Description: x', ''].join('\n')
     )
     fs.mkdirSync(path.join(stage, 'opt'), { recursive: true })
     fs.writeFileSync(path.join(stage, 'opt', 'file'), 'x\n')
@@ -595,41 +615,26 @@ test('deb-finalize refuses a version missing from release-history.json', { skip:
   }
 })
 
-test('Linux targets are AppImage and deb only: no snap, the rpm comes from alien', () => {
-  const pkg = JSON.parse(fs.readFileSync(path.join(desktopDir, 'package.json'), 'utf8'))
-  assert.deepEqual(pkg.build.linux.target, ['AppImage', 'deb'])
-  assert.equal(pkg.build.snap, undefined)
+test('Linux targets are AppImage, deb and a native rpm: no snap', () => {
+  const { build } = JSON.parse(fs.readFileSync(path.join(desktopDir, 'package.json'), 'utf8'))
+  assert.deepEqual(build.linux.target, ['AppImage', 'deb', 'rpm'])
+  assert.equal(build.snap, undefined)
+  // The deb and the rpm run the same scripts; the rpm runs the first one again when the transaction ends.
+  assert.equal(build.rpm.afterInstall, build.deb.afterInstall)
+  assert.equal(build.rpm.afterRemove, build.deb.afterRemove)
+  const option = (key) => build.rpm.fpm[build.rpm.fpm.indexOf(key) + 1]
+  assert.equal(option('--rpm-posttrans'), 'build/linux/posttrans.sh')
+  assert.equal(option('--rpm-digest'), 'sha256')
+  assert.ok(build.rpm.fpm.includes(`../LICENSE=/usr/share/licenses/${build.rpm.packageName}/LICENSE`))
 })
 
-test('after-build turns the deb into an rpm with the exact owner command', () => {
-  const afterBuild = require('../scripts/after-all-artifact-build.js')
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'associago-rpm-'))
-  const bin = path.join(dir, 'bin')
-  fs.mkdirSync(bin)
-  const calls = path.join(dir, 'calls.txt')
-  // Fake fakeroot records its arguments and makes the rpm alien would make.
-  fs.writeFileSync(path.join(bin, 'fakeroot'), `#!/bin/sh\necho "$@" >> '${calls}'\ntouch associago-desktop-9.9.9-2.x86_64.rpm\n`, { mode: 0o755 })
-  fs.writeFileSync(path.join(bin, 'alien'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
-  const deb = path.join(dir, 'associago_v9.9.9.deb')
-  fs.writeFileSync(deb, 'deb')
-  const saved = { PATH: process.env.PATH, CI: process.env.CI }
-  try {
-    process.env.PATH = `${bin}:${saved.PATH}`
-    delete process.env.CI
-    afterBuild.convertToRpm(deb)
-    assert.equal(fs.readFileSync(calls, 'utf8').trim(), 'alien --to-rpm --scripts associago_v9.9.9.deb')
-    assert.ok(fs.existsSync(path.join(dir, 'associago-desktop-9.9.9-2.x86_64.rpm')))
-    // In CI nothing runs: Windows and macOS are built there, the rpm only locally.
-    fs.rmSync(calls)
-    process.env.CI = 'true'
-    afterBuild.convertToRpm(deb)
-    assert.equal(fs.existsSync(calls), false)
-  } finally {
-    process.env.PATH = saved.PATH
-    if (saved.CI === undefined) delete process.env.CI
-    else process.env.CI = saved.CI
-    fs.rmSync(dir, { recursive: true, force: true })
-  }
+test('the script at the end of an rpm transaction is the install script, told where it runs', () => {
+  const { transactionEnd } = require('../scripts/linux-files.js')
+  const script = transactionEnd()
+  assert.match(script, /^#!\/bin\/sh\n/)
+  assert.match(script, /\nstage='end'\n/)
+  assert.match(script, /\nfolder='\/opt\/AssociaGo'\nprogram='associago'\n/)
+  assert.doesNotMatch(script, /\$\{(?:sanitizedProductName|executable)\}/)
 })
 
 test('the only dmg is for Apple silicon, the processor its bundled Java is built for', () => {
@@ -641,13 +646,29 @@ test('the only dmg is for Apple silicon, the processor its bundled Java is built
   assert.match(build.dmg.artifactName, /\$\{arch\}/)
 })
 
+test('the program is called associago, and an update still replaces the version installed under the first name', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(desktopDir, 'package.json'), 'utf8'))
+  assert.equal(pkg.build.executableName, 'associago')
+  // The menu entry follows the program: links and windows are tied to it by this name.
+  assert.equal(pkg.desktopName, 'associago.desktop')
+  // The packages have that name too, and say which one they take the place of: an update never leaves two copies.
+  assert.equal(pkg.build.deb.packageName, 'associago')
+  assert.equal(pkg.build.rpm.packageName, 'associago')
+  const { fpm } = pkg.build.rpm
+  assert.equal(fpm[fpm.indexOf('--replaces') + 1], 'associago-desktop < 0.2.28')
+  // The name of the settings folder and of the key kept by the system: with another one the app would start from
+  // empty settings.
+  assert.equal(pkg.name, 'associago-desktop')
+  assert.match(fs.readFileSync(path.join(desktopDir, 'src/main/index.js'), 'utf8'), /const APP_SYSTEM_NAME = "associago-desktop";/)
+})
+
 test('macOS installs AssociaGo.app, the name in the instructions and the one LibrePM looks for', () => {
   const { AppInfo } = createRequire(import.meta.url)('app-builder-lib/out/appInfo')
   const metadata = JSON.parse(fs.readFileSync(path.join(desktopDir, 'package.json'), 'utf8'))
   const appName = (options) =>
     new AppInfo({ metadata, config: metadata.build, buildVersion: undefined }, null, options).productFilename
   assert.equal(`${appName(metadata.build.mac)}.app`, 'AssociaGo.app')
-  assert.equal(appName(metadata.build.linux), 'associago-desktop')
+  assert.equal(appName(metadata.build.linux), 'associago')
   const docs = path.join(desktopDir, 'src/renderer/public/docs')
   const texts = [
     path.join(desktopDir, '..', 'README.md'),
@@ -655,5 +676,17 @@ test('macOS installs AssociaGo.app, the name in the instructions and the one Lib
   ]
   for (const file of texts) {
     assert.match(fs.readFileSync(file, 'utf8'), /xattr -cr \/Applications\/AssociaGo\.app/, file)
+  }
+})
+
+const electronDist = path.join(desktopDir, 'node_modules/electron/dist')
+
+test('the deb declares every library Electron asks for', { skip: process.platform !== 'linux' || !has('objdump') || !fs.existsSync(path.join(electronDist, 'electron')) }, () => {
+  const { DEBIAN, requirementsOf } = require('../scripts/lib/linux-libraries.js')
+  const { build } = JSON.parse(fs.readFileSync(path.join(desktopDir, 'package.json'), 'utf8'))
+  const declared = build.deb.depends.flatMap((item) => item.split(/\s*\|\s*/)).map((item) => item.replace(/ .*$/, ''))
+  for (const [library, program] of requirementsOf(electronDist).libraries) {
+    assert.ok(DEBIAN[library], `${program} needs ${library}, which has no Debian package in the table`)
+    for (const name of DEBIAN[library]) assert.ok(declared.includes(name), `Depends lacks ${name} (${library})`)
   }
 })

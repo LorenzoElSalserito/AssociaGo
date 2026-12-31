@@ -6,6 +6,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.2.28] - 2026-12-30
+
+- Added: AI assistants. Claude Code, Claude Desktop, Codex, Gemini CLI and other assistants that use MCP can read the association's data, add deadlines and prepare drafts, from this computer only. The feature is off until an administrator turns it on in Settings › AI assistants; names, contacts and free texts need a second consent, and tax codes, medical certificates, personal data requests and single transactions are never available. Each user creates their own connections, chooses what an assistant can read or create and for how long, and can revoke them at any time. Events and messages created by an assistant are drafts to check, a deadline is added at once, and every request appears in the audit log.
+- Added: Events can be kept as drafts: the state is in the event form and in the list.
+- Added: The audit log can be filtered by the changes to the local network of the Suite.
+- Fixed: On some computers the start-up screen could stay open over the main window.
+- Changed: The Linux packages follow the current rules of Debian, Ubuntu and Red Hat. The `.deb` names every library it needs and lets AssociaGo start on Ubuntu 24.04 and later, the AppImage no longer needs the FUSE 2 library, the `.rpm` is now a package of its own that no longer needs Perl and names its licence, and software centres show a description in eight languages.
+- Changed: The program is called `associago` instead of `associago-desktop` on Linux and Windows, and so are its command and its packages on Linux. The new package takes the place of the installed one; settings and data stay where they are. An icon pinned to the panel or taskbar has to be pinned again. On a Fedora without Perl, the update from 0.2.27 can still end with an error from that version's own removal script: the new version is installed all the same, and works.
+- Fixed: Removing the `.rpm` could leave the `associago-desktop` command behind, pointing nowhere.
+- Fixed: Editing an assembly and saving it moved its time back by one or two hours, and an event that ends after midnight lost a day. Days and hours now stay as you wrote them.
+- Fixed: When a list, a detail or a form cannot be read, AssociaGo says so and offers to try again. Before, the list looked empty and the form opened blank, so saving it could erase the record.
+- Fixed: A medical certificate that could not be recorded with a member is reported. The same goes for an entry of the association's registry.
+- Fixed: Deleting the image of a signature asks first.
+- Fixed: Closing a form you have written in asks before losing it. Before, a click outside the window, Esc or the X threw it away at once. The same question comes when you leave a page or a tab of Settings with something written and not saved, from the menu, the command search or a link of LibrePM.
+- Fixed: Settings no longer opens with an error for those who are not administrators, and the association's logo appears for them too. Backup and copies elsewhere, which only an administrator can use, are shown only to them.
+- Fixed: What you are writing in the association's profile or in the database settings stays when you open another tab of Settings and come back.
+- Fixed: Saving a signature, or its image, no longer clears the name you are typing in another one.
+- Fixed: With a MariaDB database, notes and descriptions can be longer than 255 characters, as they are with the local one.
+- Fixed: The Dutch and Spanish texts speak to you in one way throughout.
+- Changed: In a narrower window the wide tables, such as members, members register, users and audit log, become cards, so the last columns and the commands stay in view.
+- Changed: In Settings › Registry each field has its label above it, the fields wrap when space runs out, and an empty list says so.
+- Changed: The audit log names the changed fields in words, in your language.
+- Fixed: Categories of activities, types of events and the result of a CSV import were shown as codes in some places, and some dates did not follow your language.
+- Fixed: A long association name no longer runs out of its box on the sign-in page or pushes the profile menu out of the window, and each association there can be opened and removed from the keyboard as two separate buttons.
+- Fixed: Tables no longer show a needless vertical scrollbar, and the arrow no longer covers the text in small menus.
+- Fixed: A table wider than its place can be scrolled from the keyboard. In the audit log the last column stays in view.
+- Fixed: In Finances, in the manual and in the page of an activity, texts and buttons no longer overflow or break in the middle of a word.
+- Changed: Notices and secondary panels use the colours of AssociaGo in both themes. In the dark theme some were grey.
+- Fixed: The manual shows keys such as Ctrl+K as keys. Before, the tags around them were written out.
+- Fixed: Empty checkboxes and switches have a clearly visible edge, in the light and in the dark theme.
+- Fixed: Screen readers announce the name of every window and headings follow one another in order. The smallest texts are larger, and chart legends have more contrast.
+
 ## [0.2.27] - 2026-12-21
 
 - Changed: The version number moves from 0.2.14 to 0.2.27 to line up with LibrePM, its sibling application; no versions were left out.

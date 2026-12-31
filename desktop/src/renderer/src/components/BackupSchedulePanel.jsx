@@ -3,6 +3,7 @@ import { Alert, Button, Form } from 'react-bootstrap';
 import { CalendarClock, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
+import { useUnsavedChanges } from '../utils/unsavedForms';
 
 const FREQUENCIES = ['OFF', 'DAILY', 'WEEKLY'];
 const MAX_COPIES = 60;
@@ -16,6 +17,7 @@ export default function BackupSchedulePanel() {
     const [draft, setDraft] = useState({ frequency: 'DAILY', keep: 7 });
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState(null);
+    useUnsavedChanges(status !== null && (draft.frequency !== status.frequency || Number(draft.keep) !== status.keep));
 
     const when = (value) => value ? new Date(`${value}Z`).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) : '';
     const show = (next) => {
@@ -50,9 +52,9 @@ export default function BackupSchedulePanel() {
 
     return (
         <Form className="ag-backup-schedule mt-3 pt-3 border-top" onSubmit={save} aria-labelledby={`${id}-title`}>
-            <h6 id={`${id}-title`} className="d-flex align-items-center gap-2 mb-2">
+            <h2 id={`${id}-title`} className="h6 d-flex align-items-center gap-2 mb-2">
                 <CalendarClock size={16} aria-hidden="true" />{t('settings.autoBackup.title')}
-            </h6>
+            </h2>
             <div className="ag-backup-schedule-fields">
                 <Form.Group controlId="backup-frequency">
                     <Form.Label className="small fw-semibold">{t('settings.autoBackup.frequency')}</Form.Label>

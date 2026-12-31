@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, Col, Form, ProgressBar, Row, Spinner, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Col, Form, ProgressBar, Row, Spinner } from 'react-bootstrap';
+import Table from './common/Table';
 import { CheckCircle2, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -7,6 +8,7 @@ import { translateMemberStatus } from '../utils/enumTranslations';
 import { MEMBER_ROLES } from '../utils/memberRoles';
 
 import DateField from './DateField';
+import { askToLeave, useUnsavedForm } from '../utils/unsavedForms';
 const STATUSES = ['ACTIVE', 'EXPIRED', 'SUSPENDED', 'RESIGNED', 'EXCLUDED', 'DECEASED'];
 const EXIT_STATUSES = ['RESIGNED', 'EXCLUDED', 'DECEASED'];
 const PERSON_FIELDS = ['last_name', 'first_name', 'tax_code', 'email', 'phone', 'birth_date'];
@@ -81,6 +83,10 @@ export default function DataReview({ associationId, shell }) {
     useEffect(() => { if (associationId) load(); }, [associationId, load]);
 
     const item = items[index];
+    const { onInput, written } = useUnsavedForm(item);
+    const move = async (step) => {
+        if (!written() || await askToLeave(t)) setIndex(i => i + step);
+    };
 
     // Every step starts from what the archive already holds.
     useEffect(() => {
@@ -175,7 +181,7 @@ export default function DataReview({ associationId, shell }) {
                     <Col md={8}>
                         <Form.Group controlId="review-exitReason">
                             <Form.Label className="small mb-1">{t('cease.notes')}</Form.Label>
-                            <Form.Control size="sm" value={form.membership.exitReason} onChange={e => setMembership('exitReason', e.target.value)} />
+                            <Form.Control size="sm" maxLength={500} value={form.membership.exitReason} onChange={e => setMembership('exitReason', e.target.value)} />
                         </Form.Group>
                     </Col>
                 </>
@@ -501,7 +507,7 @@ export default function DataReview({ associationId, shell }) {
             ) : !item ? (
                 <Card className="border-0 shadow-sm"><Card.Body className="text-center py-5">
                     <CheckCircle2 size={40} className="text-success mb-3" aria-hidden="true" />
-                    <h3 className="h5">{t('dataReview.emptyTitle')}</h3>
+                    <h2 className="h5">{t('dataReview.emptyTitle')}</h2>
                     <p className="text-muted mb-0">{t('dataReview.emptyText')}</p>
                 </Card.Body></Card>
             ) : (
@@ -512,15 +518,15 @@ export default function DataReview({ associationId, shell }) {
                             <span className="small text-muted ms-auto" role="status">{t('dataReview.progress', { current: index + 1, total: items.length })}</span>
                         </div>
                         <ProgressBar now={((index + 1) / items.length) * 100} style={{ height: '4px' }} aria-hidden="true" />
-                        <h3 className="h5 mt-3 mb-1">{t(`dataReview.kind.${item.kind}.title`)}</h3>
+                        <h2 className="h5 mt-3 mb-1">{t(`dataReview.kind.${item.kind}.title`)}</h2>
                         <p className="small text-muted mb-0">{t(`dataReview.kind.${item.kind}.help`)}</p>
                     </Card.Header>
-                    <Card.Body>{renderStep()}</Card.Body>
+                    <Card.Body onInput={onInput}>{renderStep()}</Card.Body>
                     <Card.Footer className="bg-transparent d-flex justify-content-between">
-                        <Button variant="link" className="text-decoration-none" disabled={index === 0 || busy} onClick={() => setIndex(i => i - 1)}>
+                        <Button variant="link" className="text-decoration-none" disabled={index === 0 || busy} onClick={() => move(-1)}>
                             <ChevronLeft size={16} aria-hidden="true" /> {t('dataReview.previous')}
                         </Button>
-                        <Button variant="link" className="text-decoration-none" disabled={index >= items.length - 1 || busy} onClick={() => setIndex(i => i + 1)}>
+                        <Button variant="link" className="text-decoration-none" disabled={index >= items.length - 1 || busy} onClick={() => move(1)}>
                             {t('dataReview.later')} <ChevronRight size={16} aria-hidden="true" />
                         </Button>
                     </Card.Footer>
@@ -537,7 +543,7 @@ export default function DataReview({ associationId, shell }) {
                                 <tr key={r.id}>
                                     <td>{t(`dataReview.kind.${r.kind}.label`)}</td>
                                     <td>{t(`dataReview.resolution.${String(r.resolution || '').split(':')[0]}`, { defaultValue: r.resolution })}</td>
-                                    <td>{r.resolvedAt ? new Date(r.resolvedAt).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) : ''}</td>
+                                    <td>{r.resolvedAt ? new Date(`${r.resolvedAt}Z`).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) : ''}</td>
                                 </tr>
                             ))}
                         </tbody>

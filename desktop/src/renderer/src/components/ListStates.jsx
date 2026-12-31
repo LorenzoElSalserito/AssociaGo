@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Spinner } from 'react-bootstrap';
+import { Alert, Button, Spinner } from 'react-bootstrap';
 import { SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +11,17 @@ export function LoadingState() {
             <Spinner animation="border" variant="primary" aria-hidden="true" />
             <span className="visually-hidden">{t('app.loading')}</span>
         </div>
+    );
+}
+
+/** Why there is nothing to show, and how to try again: a list that could not be read must not look empty (DS-P5). */
+export function LoadErrorState({ onRetry }) {
+    const { t } = useTranslation();
+    return (
+        <Alert variant="danger" role="alert" className="mb-0">
+            <p>{t('list.loadError')}</p>
+            <Button type="button" variant="outline-primary" size="sm" onClick={onRetry}>{t('common.retry')}</Button>
+        </Alert>
     );
 }
 

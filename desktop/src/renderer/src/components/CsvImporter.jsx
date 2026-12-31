@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Alert, Badge, Button, Card, Form, ProgressBar, Table } from 'react-bootstrap'
+import { Alert, Badge, Button, Card, Form, ProgressBar } from 'react-bootstrap'
+import Table from './common/Table'
 import { CheckCircle2, FileSpreadsheet, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -56,7 +57,7 @@ const CsvImporter = ({ title, onPreview, onImport, onConfirm }) => {
       <Card.Body>
         <div className="d-flex justify-content-between align-items-center mb-3">
           <div>
-            <h5 className="mb-1">{title || t('common.csvImport')}</h5>
+            <h3 className="h5 mb-1">{title || t('common.csvImport')}</h3>
             <p className="text-muted small mb-0">{t('members.importStepsHint')}</p>
           </div>
           <FileSpreadsheet size={20} className="text-primary" />
@@ -121,7 +122,7 @@ const CsvImporter = ({ title, onPreview, onImport, onConfirm }) => {
             <tbody>
               <tr>
                 <td>{preview.fileName || '-'}</td>
-                <td>{preview.status || '-'}</td>
+                <td>{preview.status ? t(`statusCode.${preview.status}`, { defaultValue: preview.status }) : '-'}</td>
                 <td>{preview.totalRows || 0}</td>
                 <td className="text-break">{preview.errorsDetail || '-'}</td>
               </tr>

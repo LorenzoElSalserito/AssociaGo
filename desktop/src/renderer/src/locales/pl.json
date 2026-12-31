@@ -472,6 +472,7 @@
       "actor": "Kto"
     },
     "changedFields": "Zmienione pola: {{fields}}",
+    "otherFields": "inne dane",
     "empty": "Nie zarejestrowano jeszcze żadnych działań.",
     "emptyFiltered": "Żaden wpis nie pasuje do wybranych filtrów.",
     "error": "Nie można wczytać dziennika zmian.",
@@ -503,7 +504,13 @@
       "SUITE_EVENT": "Powiadomienie z powiązanej aplikacji",
       "SUITE_LAN_ON": "Sieć lokalna włączona",
       "SUITE_LAN_OFF": "Sieć lokalna wyłączona",
-      "SUITE_LAN_REGENERATE": "Nowy certyfikat pakietu"
+      "SUITE_LAN_REGENERATE": "Nowy certyfikat pakietu",
+      "AI_READ": "Odczyt przez asystenta AI",
+      "AI_WRITE": "Utworzenie przez asystenta AI",
+      "AI_DENIED": "Odmowa dla asystenta AI",
+      "AI_SETTINGS": "Ustawienia asystentów AI",
+      "AI_TOKEN_CREATED": "Utworzono połączenie AI",
+      "AI_TOKEN_REVOKED": "Unieważniono połączenie AI"
     },
     "area": {
       "MEMBERS": "Członkowie",
@@ -523,7 +530,8 @@
       "SETTINGS": "Ustawienia",
       "SIGNATURES": "Podpisy",
       "ACCESS": "Logowania i użytkownicy",
-      "SUITE": "Pakiet"
+      "SUITE": "Pakiet",
+      "ASSISTANTS": "Asystenci AI"
     },
     "entity": {
       "User": "Członek",
@@ -570,13 +578,16 @@
       "DatabaseConfig": "Ustawienia bazy danych",
       "InstitutionalSignature": "Podpis urzędowy",
       "AppAccount": "Użytkownik",
-      "SuitePeer": "Powiązana aplikacja"
+      "SuitePeer": "Powiązana aplikacja",
+      "AssistantToken": "Połączenie AI",
+      "AssistantSettings": "Asystenci AI"
     },
     "actorSystem": "System"
   },
   "memberForm": {
     "feeDescription": "Składka członkowska - {{name}}",
     "paymentFailed": "Członek został utworzony, ale nie udało się zarejestrować płatności.",
+    "medicalCertFailed": "Członek został zapisany, ale nie udało się zarejestrować orzeczenia lekarskiego.",
     "saveFailed": "Nie można zapisać członka: {{error}}",
     "notLoaded": "Dane członka nie zostały jeszcze wczytane",
     "taxCodeMissingData": "Do obliczenia kodu podatkowego potrzebne są: imię, nazwisko, data urodzenia, płeć i kod katastralny gminy (np. H501).",
@@ -991,6 +1002,9 @@
     "purchasePrice": "Cena zakupu"
   },
   "registryUi": {
+    "noLocations": "Brak zapisanych siedzib.",
+    "noDocuments": "Brak zapisanych dokumentów.",
+    "noDeadlines": "Brak zapisanych terminów.",
     "locationType": "Rodzaj siedziby",
     "documentFile": "Plik dokumentu",
     "dueDate": "Termin",
@@ -1052,6 +1066,11 @@
     "errorSummary_many": "Popraw {{count}} pól, aby zapisać:"
   },
   "confirm": {
+    "unsaved": {
+      "title": "Wyjść bez zapisywania?",
+      "message": "Treść wpisana w tym formularzu zostanie utracona.",
+      "action": "Wyjdź bez zapisywania"
+    },
     "activity": {
       "title": "Usunąć zajęcia „{{name}}”?",
       "action": "Usuń zajęcia"
@@ -1159,6 +1178,10 @@
     "registryDocument": {
       "title": "Usunąć dokument „{{name}}” z danych stowarzyszenia?",
       "action": "Usuń dokument"
+    },
+    "signatureImage": {
+      "title": "Usunąć obraz podpisu „{{name}}”?",
+      "action": "Usuń obraz"
     },
     "registryDeadline": {
       "title": "Usunąć termin „{{name}}”?",
@@ -1285,7 +1308,8 @@
     "rowsPerPage": "Wierszy na stronę",
     "range": "{{from}}–{{to}} z {{total}}",
     "previous": "Poprzednia strona",
-    "next": "Następna strona"
+    "next": "Następna strona",
+    "scroll": "Tabela przewijana w poziomie"
   },
   "suite": {
     "openPeer": "Otwórz LibrePM",
@@ -1409,6 +1433,7 @@
     }
   },
   "list": {
+    "loadError": "Nie można wczytać danych.",
     "noResults": "Brak wyników dla bieżącego wyszukiwania.",
     "clearFilters": "Wyczyść filtry",
     "count": "{{count}} z {{total}}"
@@ -1569,7 +1594,6 @@
     "dataManagement": "Zarządzanie danymi",
     "backupNow": "Utwórz kopię zapasową",
     "associationProfileUpdatedSuccessfully": "Profil stowarzyszenia zaktualizowany.",
-    "failedToLoadSettings": "Nie udało się wczytać ustawień.",
     "logoUploadedSuccessfully": "Logo wgrane.",
     "failedToUploadLogo": "Nie udało się wgrać logo.",
     "paymentMethods": "Metody płatności",
@@ -1888,7 +1912,7 @@
     "motions": "Uchwały",
     "addMotion": "Dodaj uchwałę",
     "noMotions": "Brak uchwał",
-    "noDocuments": "Brak dokumentów",
+    "noDocuments": "Brak zapisanych dokumentów.",
     "errorDownloadingMinutes": "Błąd podczas pobierania protokołu",
     "assemblyNotFound": "Nie znaleziono zgromadzenia",
     "errorDeletingAssembly": "Błąd podczas usuwania zgromadzenia",
@@ -1969,6 +1993,7 @@
     "sessionEnded": "Sesja wygasła: zaloguj się ponownie."
   },
   "statusCode": {
+    "PREVIEW": "Podgląd",
     "DRAFT": "Wersja robocza",
     "SENDING": "Wysyłanie",
     "SENT": "Wysłano",
@@ -2434,5 +2459,95 @@
   },
   "access": {
     "readOnlyBanner": "Twoja rola ({{role}}) pozwala przeglądać dane, ale nie zmieniać ich."
+  },
+  "assistants": {
+    "tab": "Asystenci AI",
+    "title": "Asystenci AI",
+    "intro": "Asystent AI na tym komputerze, na przykład Claude lub Codex, może czytać dane stowarzyszenia i przygotowywać szkice. AssociaGo nigdy nie uruchamia go samodzielnie.",
+    "state": {
+      "ON": "Włączeni",
+      "OFF": "Wyłączeni"
+    },
+    "enable": "Zezwól na asystentów AI w tym stowarzyszeniu",
+    "never": "Numery podatkowe, zaświadczenia lekarskie, wnioski dotyczące danych osobowych, pojedyncze operacje, głosy i obecności nigdy nie opuszczają AssociaGo.",
+    "provider": "To, co czyta asystent, trafia do firmy, która go prowadzi.",
+    "canRead": "Może czytać profil stowarzyszenia, zajęcia, wydarzenia, terminy, zgromadzenia, sumy przychodów i wydatków, budżet oraz liczbę członków.",
+    "onTitle": "Włączyć asystentów AI?",
+    "turnOn": "Włącz",
+    "turnedOn": "Asystenci AI włączeni",
+    "turnedOff": "Asystenci AI wyłączeni",
+    "people": "Zezwól także na nazwiska, dane kontaktowe i dowolne teksty",
+    "peopleHint": "Funkcje i dane kontaktowe stowarzyszenia, przewodniczący i sekretarz zgromadzenia, opisy i notatki.",
+    "peopleTitle": "Zezwolić także na dane osób?",
+    "peopleConfirm": "Zezwól",
+    "peopleOn": "Dane osób dostępne dla asystentów AI",
+    "peopleOff": "Dane osób niedostępne już dla asystentów AI",
+    "askAdministrator": "Administrator może tutaj włączyć asystentów AI.",
+    "connections": "Twoje połączenia",
+    "new": "Nowe połączenie",
+    "stopped": "Asystenci AI są wyłączeni: te połączenia nie działają.",
+    "empty": "Brak połączeń. Utwórz jedno dla każdego asystenta, którego używasz.",
+    "expires": "Wygasa {{date}}",
+    "lastUsed": "ostatnie użycie {{date}}",
+    "neverUsed": "nigdy nieużywane",
+    "revoke": "Unieważnij",
+    "revokeTitle": "Unieważnić „{{name}}”?",
+    "revokeMessage": "Asystent używający tego połączenia natychmiast przestaje czytać dane.",
+    "revoked": "Połączenie unieważnione",
+    "assistant": "Asystent",
+    "other": "Inny",
+    "name": "Nazwa połączenia",
+    "nameMissing": "Wpisz nazwę, po której rozpoznasz połączenie.",
+    "mayRead": "Może czytać",
+    "mayCreate": "Może tworzyć",
+    "nothingChosen": "Wybierz co najmniej jedną pozycję.",
+    "duration": "Czas trwania",
+    "scope": {
+      "association_read": "Profil stowarzyszenia",
+      "activities_read": "Zajęcia i wydarzenia",
+      "governance_read": "Terminy i zgromadzenia",
+      "finance_read": "Sumy przychodów i wydatków, budżet",
+      "members_read": "Liczba członków, bez nazwisk",
+      "people_read": "Nazwiska, dane kontaktowe i dowolne teksty",
+      "activities_write": "Wydarzenia, jako szkice",
+      "governance_write": "Terminy i szkice wiadomości"
+    },
+    "create": "Utwórz połączenie",
+    "launchFailed": "AssociaGo nie może przygotować plików dla asystenta. Uruchom program ponownie i spróbuj jeszcze raz.",
+    "copyNow": "Skopiuj teraz: klucza nie będzie można ponownie zobaczyć.",
+    "config": "Konfiguracja dla {{name}}",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "copyFailed": "Nie udało się skopiować: zaznacz tekst i skopiuj go z klawiatury.",
+    "where": {
+      "claude_code": "Uruchom to polecenie raz w terminalu. Zawiera klucz, a terminal może zachować go w historii. Jeśli odpowie, że associago już istnieje, uruchom najpierw „claude mcp remove --scope user associago”.",
+      "claude_desktop": "W Claude Desktop otwórz Settings → Developer → Edit Config, wstaw ten tekst do wskazanego pliku i uruchom Claude ponownie. Jeśli plik ma już część mcpServers, dodaj tam tylko associago.",
+      "codex": "Wstaw ten tekst na końcu pliku ~/.codex/config.toml. Jeśli jest już część mcp_servers.associago, zastąp ją.",
+      "gemini": "Wstaw ten tekst do pliku ~/.gemini/settings.json. Jeśli plik ma już część mcpServers, dodaj tam tylko associago.",
+      "other": "Wstaw ten tekst do pliku konfiguracyjnego MCP asystenta. Jeśli plik ma już część mcpServers, dodaj tam tylko associago."
+    },
+    "keepOpen": "AssociaGo musi być otwarte, gdy używasz asystenta.",
+    "done": "Gotowe",
+    "closeTitle": "Zamknąć bez kopiowania?",
+    "closeMessage": "Klucza nie będzie można ponownie zobaczyć: aby połączyć asystenta, trzeba będzie utworzyć inne połączenie.",
+    "closeAnyway": "Zamknij bez kopiowania",
+    "call": "{{tool}} ({{name}})",
+    "tool": {
+      "get_association_summary": "Profil stowarzyszenia",
+      "list_activities": "Lista zajęć",
+      "list_events": "Lista wydarzeń",
+      "list_deadlines": "Lista terminów",
+      "list_assemblies": "Lista zgromadzeń",
+      "get_financial_summary": "Sumy przychodów i wydatków",
+      "get_budget_comparison": "Porównanie z budżetem",
+      "get_membership_stats": "Liczba członków",
+      "create_event": "Szkic wydarzenia",
+      "create_deadline": "Nowy termin",
+      "draft_communication": "Szkic wiadomości"
+    },
+    "days_one": "{{count}} dzień",
+    "days_few": "{{count}} dni",
+    "days_many": "{{count}} dni",
+    "days_other": "{{count}} dnia"
   }
 }

@@ -458,6 +458,7 @@
       "actor": "Who"
     },
     "changedFields": "Changed fields: {{fields}}",
+    "otherFields": "other data",
     "empty": "No activity recorded yet.",
     "emptyFiltered": "No entries match the selected filters.",
     "error": "Unable to load the audit log.",
@@ -489,7 +490,13 @@
       "SUITE_EVENT": "Notice from paired app",
       "SUITE_LAN_ON": "Local network on",
       "SUITE_LAN_OFF": "Local network off",
-      "SUITE_LAN_REGENERATE": "New suite certificate"
+      "SUITE_LAN_REGENERATE": "New suite certificate",
+      "AI_READ": "Read by an AI assistant",
+      "AI_WRITE": "Created by an AI assistant",
+      "AI_DENIED": "AI assistant refused",
+      "AI_SETTINGS": "AI assistant settings",
+      "AI_TOKEN_CREATED": "AI connection created",
+      "AI_TOKEN_REVOKED": "AI connection revoked"
     },
     "area": {
       "MEMBERS": "Members",
@@ -509,7 +516,8 @@
       "SETTINGS": "Settings",
       "SIGNATURES": "Signatures",
       "ACCESS": "Sign-ins and users",
-      "SUITE": "Suite"
+      "SUITE": "Suite",
+      "ASSISTANTS": "AI assistants"
     },
     "entity": {
       "User": "Member",
@@ -556,13 +564,16 @@
       "DatabaseConfig": "Database settings",
       "InstitutionalSignature": "Institutional signature",
       "AppAccount": "User",
-      "SuitePeer": "Paired app"
+      "SuitePeer": "Paired app",
+      "AssistantToken": "AI connection",
+      "AssistantSettings": "AI assistants"
     },
     "actorSystem": "System"
   },
   "memberForm": {
     "feeDescription": "Membership fee - {{name}}",
     "paymentFailed": "Member created, but the payment could not be recorded.",
+    "medicalCertFailed": "Member saved, but the medical certificate could not be recorded.",
     "saveFailed": "Unable to save the member: {{error}}",
     "notLoaded": "Member data not loaded yet",
     "taxCodeMissingData": "To calculate the tax code you need: first name, last name, date of birth, sex and cadastral code (e.g. H501).",
@@ -971,6 +982,9 @@
     "purchasePrice": "Purchase Price"
   },
   "registryUi": {
+    "noLocations": "No locations recorded.",
+    "noDocuments": "No documents recorded.",
+    "noDeadlines": "No deadlines recorded.",
     "locationType": "Location type",
     "documentFile": "Document file",
     "dueDate": "Due date",
@@ -1026,6 +1040,11 @@
     "showPassword": "Show password"
   },
   "confirm": {
+    "unsaved": {
+      "title": "Leave without saving?",
+      "message": "What you wrote in this form will be lost.",
+      "action": "Leave without saving"
+    },
     "activity": {
       "title": "Delete the activity “{{name}}”?",
       "action": "Delete activity"
@@ -1133,6 +1152,10 @@
     "registryDocument": {
       "title": "Delete the document “{{name}}” from the registry?",
       "action": "Delete document"
+    },
+    "signatureImage": {
+      "title": "Delete the signature image of “{{name}}”?",
+      "action": "Delete image"
     },
     "registryDeadline": {
       "title": "Delete the deadline “{{name}}”?",
@@ -1259,7 +1282,8 @@
     "rowsPerPage": "Rows per page",
     "range": "{{from}}–{{to}} of {{total}}",
     "previous": "Previous page",
-    "next": "Next page"
+    "next": "Next page",
+    "scroll": "Table that scrolls sideways"
   },
   "suite": {
     "openPeer": "Open LibrePM",
@@ -1379,6 +1403,7 @@
     }
   },
   "list": {
+    "loadError": "Unable to load the data.",
     "noResults": "No results for the current search.",
     "clearFilters": "Clear filters",
     "count": "{{count}} of {{total}}"
@@ -1539,7 +1564,6 @@
     "dataManagement": "Data Management",
     "backupNow": "Backup Now",
     "associationProfileUpdatedSuccessfully": "Association profile updated successfully.",
-    "failedToLoadSettings": "Failed to load settings.",
     "logoUploadedSuccessfully": "Logo uploaded successfully.",
     "failedToUploadLogo": "Failed to upload logo.",
     "paymentMethods": "Payment Methods",
@@ -1856,7 +1880,7 @@
     "motions": "Motions",
     "addMotion": "Add Motion",
     "noMotions": "No motions",
-    "noDocuments": "No documents",
+    "noDocuments": "No documents recorded.",
     "errorDownloadingMinutes": "Error downloading minutes",
     "assemblyNotFound": "Assembly not found",
     "errorDeletingAssembly": "Error deleting assembly",
@@ -1937,6 +1961,7 @@
     "sessionEnded": "Your session has expired: sign in again."
   },
   "statusCode": {
+    "PREVIEW": "Preview",
     "DRAFT": "Draft",
     "SENDING": "Sending",
     "SENT": "Sent",
@@ -2394,5 +2419,93 @@
   },
   "access": {
     "readOnlyBanner": "Your role ({{role}}) lets you read the data, not change it."
+  },
+  "assistants": {
+    "tab": "AI assistants",
+    "title": "AI assistants",
+    "intro": "An AI assistant on this computer, such as Claude or Codex, can read the association’s data and prepare drafts. AssociaGo never starts one by itself.",
+    "state": {
+      "ON": "On",
+      "OFF": "Off"
+    },
+    "enable": "Allow AI assistants in this association",
+    "never": "Tax codes, medical certificates, personal data requests, single transactions, votes and attendance never leave AssociaGo.",
+    "provider": "What an assistant reads is sent to the company that runs it.",
+    "canRead": "It can read the association’s profile, activities, events, deadlines, assemblies, income and expense totals, the budget and the number of members.",
+    "onTitle": "Turn on AI assistants?",
+    "turnOn": "Turn on",
+    "turnedOn": "AI assistants turned on",
+    "turnedOff": "AI assistants turned off",
+    "people": "Also allow names, contacts and free texts",
+    "peopleHint": "The association’s officers and contacts, the chair and secretary of an assembly, descriptions and notes.",
+    "peopleTitle": "Also allow data about people?",
+    "peopleConfirm": "Allow",
+    "peopleOn": "Data about people allowed to AI assistants",
+    "peopleOff": "Data about people no longer allowed to AI assistants",
+    "askAdministrator": "An administrator can turn on AI assistants here.",
+    "connections": "Your connections",
+    "new": "New connection",
+    "stopped": "AI assistants are off: these connections do not work.",
+    "empty": "No connections. Create one for each assistant you use.",
+    "expires": "Expires on {{date}}",
+    "lastUsed": "last used {{date}}",
+    "neverUsed": "never used",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke “{{name}}”?",
+    "revokeMessage": "The assistant that uses this connection stops reading the data at once.",
+    "revoked": "Connection revoked",
+    "assistant": "Assistant",
+    "other": "Other",
+    "name": "Connection name",
+    "nameMissing": "Enter a name to recognise the connection.",
+    "mayRead": "Can read",
+    "mayCreate": "Can create",
+    "nothingChosen": "Choose at least one item.",
+    "duration": "Duration",
+    "scope": {
+      "association_read": "Association profile",
+      "activities_read": "Activities and events",
+      "governance_read": "Deadlines and assemblies",
+      "finance_read": "Income and expense totals, budget",
+      "members_read": "Number of members, without names",
+      "people_read": "Names, contacts and free texts",
+      "activities_write": "Events, as drafts",
+      "governance_write": "Deadlines and draft messages"
+    },
+    "create": "Create connection",
+    "launchFailed": "AssociaGo cannot prepare the files for the assistant. Restart it and try again.",
+    "copyNow": "Copy it now: the key cannot be shown again.",
+    "config": "Configuration for {{name}}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed: select the text and copy it with the keyboard.",
+    "where": {
+      "claude_code": "Run this command once in a terminal. It contains the key, and the terminal may keep it in its history. If it says that associago already exists, first run “claude mcp remove --scope user associago”.",
+      "claude_desktop": "In Claude Desktop open Settings → Developer → Edit Config, put this text in the file it shows and restart Claude. If the file already has an mcpServers part, add only associago to it.",
+      "codex": "Put this text at the end of the file ~/.codex/config.toml. If there is already an mcp_servers.associago part, replace it.",
+      "gemini": "Put this text in the file ~/.gemini/settings.json. If the file already has an mcpServers part, add only associago to it.",
+      "other": "Put this text in the assistant’s MCP configuration file. If the file already has an mcpServers part, add only associago to it."
+    },
+    "keepOpen": "AssociaGo has to be open while you use the assistant.",
+    "done": "Done",
+    "closeTitle": "Close without copying?",
+    "closeMessage": "The key cannot be shown again: to connect the assistant you will have to create another connection.",
+    "closeAnyway": "Close without copying",
+    "call": "{{tool}} ({{name}})",
+    "tool": {
+      "get_association_summary": "Association profile",
+      "list_activities": "List of activities",
+      "list_events": "List of events",
+      "list_deadlines": "List of deadlines",
+      "list_assemblies": "List of assemblies",
+      "get_financial_summary": "Income and expense totals",
+      "get_budget_comparison": "Comparison with the budget",
+      "get_membership_stats": "Number of members",
+      "create_event": "Draft event",
+      "create_deadline": "New deadline",
+      "draft_communication": "Draft message"
+    },
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days"
   }
 }

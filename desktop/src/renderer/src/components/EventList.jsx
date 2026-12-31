@@ -8,6 +8,7 @@ import RowActions from './common/RowActions';
 import { confirmAction, notify } from '../feedback';
 
 import StatusChip from './StatusChip';
+import { translateEventType } from '../utils/enumTranslations';
 import { statusLabel } from '../utils/status.js';
 import { ResultCount } from './ListStates';
 import DataTable from './DataTable';
@@ -16,6 +17,7 @@ const EventList = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     const [events, setEvents] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedEventId, setSelectedEventId] = useState(null);
 
@@ -35,11 +37,13 @@ const EventList = ({ associationId, shell }) => {
 
     const fetchEvents = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const data = await associago.events.getAll();
             setEvents(data);
         } catch (error) {
             console.error("Error fetching events:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -70,7 +74,7 @@ const EventList = ({ associationId, shell }) => {
                     </div>
                     <div>
                         <button type="button" className="ag-cell-link" onClick={() => setSelectedEventId(event.id)}>{event.name}</button>
-                        <div className="small text-muted">{event.type}</div>
+                        <div className="small text-muted">{translateEventType(event.type, t)}</div>
                     </div>
                 </div>
             ) },
@@ -141,7 +145,7 @@ const EventList = ({ associationId, shell }) => {
                 </Card.Header>
                 <Card.Body className="p-0">
                     <DataTable id="events" caption={t('events.events')} columns={columns} data={filteredEvents}
-                        getRowId={x => String(x.id)} loading={loading} initialSort={[{ id: 'date', desc: true }]} onRowClick={x => setSelectedEventId(x.id)}
+                        getRowId={x => String(x.id)} loading={loading} failed={failed} onRetry={fetchEvents} initialSort={[{ id: 'date', desc: true }]} onRowClick={x => setSelectedEventId(x.id)}
                         filtered={searchQuery !== ''} emptyText={t('events.noEventsFound')} onClearFilters={() => setSearchQuery('')} />
                 </Card.Body>
             </Card>

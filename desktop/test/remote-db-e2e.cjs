@@ -1,3 +1,4 @@
+require('./lib/virtual-display.cjs').moveToVirtualDisplay();
 /* Remote database journey: real Electron + real Spring Boot, SQLite -> MariaDB via Settings -> back to SQLite. No API mocks. */
 const { _electron: electron, expect } = require('@playwright/test');
 const { spawn, execFileSync } = require('node:child_process');

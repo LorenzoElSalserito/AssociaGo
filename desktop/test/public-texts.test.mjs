@@ -45,9 +45,9 @@ test('install instructions name the packages as the build produces them', () => 
     fs.readFileSync(path.join(docs, lang, '01_intro.md'), 'utf8')
   );
   for (const text of [readme, ...manuals]) {
-    // The .rpm is converted from the .deb and keeps the Debian package name.
-    assert.match(text, /associago-desktop-\*\.x86_64\.rpm/);
-    assert.doesNotMatch(text, /associago_v\*\.rpm/);
+    // The .rpm is named like the other packages.
+    assert.match(text, /associago_v\*\.rpm/);
+    assert.doesNotMatch(text, /associago-desktop-\*/);
     assert.match(text, /arm64/);
   }
 });

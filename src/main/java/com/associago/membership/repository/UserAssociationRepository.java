@@ -36,5 +36,6 @@ public interface UserAssociationRepository extends JpaRepository<UserAssociation
     long countAssemblyRecordsOfPerson(@org.springframework.data.repository.query.Param("userId") Long userId);
     long countByAssociationIdAndStatus(Long associationId, String status);
     long countByAssociationIdAndStatusNotIn(Long associationId, java.util.Collection<String> statuses);
+    long countByAssociationIdAndStatusIn(Long associationId, java.util.Collection<String> statuses);
     long countByAssociationIdAndJoinDateBetween(Long associationId, java.time.LocalDate from, java.time.LocalDate to);
 }

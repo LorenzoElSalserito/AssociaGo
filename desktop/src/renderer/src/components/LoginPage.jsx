@@ -414,7 +414,7 @@ export default function LoginPage({ onLogin }) {
     if (view === "loading") return <div className="ag-login d-flex vh-100 justify-content-center align-items-center"><div className="spinner-border text-light" role="status" aria-label={t("common.loading")}></div></div>;
 
     return (
-        <div className="ag-login min-vh-100 d-flex align-items-center justify-content-center">
+        <main className="ag-login min-vh-100 d-flex align-items-center justify-content-center">
             <div className={`card login-card ${view === "create" || view === "setup-account" ? "is-wide" : ""}`}>
                 {/* Sign-in as in LibrePM (suite): navy field, centred white card, the logo tile over the name,
                     the language as a globe button with a menu of the languages under their own names. */}
@@ -430,19 +430,19 @@ export default function LoginPage({ onLogin }) {
 
                     {view === "list" && (
                         <div key="list" className="ag-view">
-                            <h5 className="text-center mb-4 text-muted">{t("auth.selectAssociation")}</h5>
+                            <h2 className="h5 text-center mb-4 text-muted">{t("auth.selectAssociation")}</h2>
                             <div className="d-grid gap-2 mb-4 ag-stagger">
                                 {associations.map(assoc => (
-                                    <div key={assoc.id} className="ag-choice" role="button" tabIndex={0}
-                                         onClick={() => handleAssociationClick(assoc)}
-                                         onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); handleAssociationClick(assoc); } }}>
-                                        <div className="ag-choice-avatar">{assoc.nome ? assoc.nome.substring(0,2).toUpperCase() : "??"}</div>
-                                        <div className="text-truncate flex-grow-1">
-                                            <div className="fw-bold text-truncate">{assoc.nome}</div>
-                                            <div className="small text-muted text-truncate">{assoc.tipo} • {assoc.email}</div>
-                                        </div>
-                                        <button type="button" className="btn btn-link text-danger p-1 ag-choice-delete" onClick={(e) => handleDelete(e, assoc.id, assoc.nome || assoc.name)} aria-label={t("auth.removeAssociation")}>
-                                            <Trash2 size={16} />
+                                    <div key={assoc.id} className="ag-choice">
+                                        <button type="button" className="ag-choice-open" onClick={() => handleAssociationClick(assoc)}>
+                                            <span className="ag-choice-avatar" aria-hidden="true">{assoc.nome ? assoc.nome.substring(0,2).toUpperCase() : "??"}</span>
+                                            <span className="ag-choice-text">
+                                                <span className="d-block fw-bold">{assoc.nome}</span>
+                                                <span className="d-block small text-muted">{assoc.tipo} • {assoc.email}</span>
+                                            </span>
+                                        </button>
+                                        <button type="button" className="btn btn-link text-danger p-1 ag-choice-delete" onClick={(e) => handleDelete(e, assoc.id, assoc.nome || assoc.name)} aria-label={t("auth.removeAssociation")} title={t("auth.removeAssociation")}>
+                                            <Trash2 size={16} aria-hidden="true" />
                                         </button>
                                         <ChevronRight size={18} className="ag-choice-chevron" aria-hidden="true" />
                                     </div>
@@ -457,7 +457,7 @@ export default function LoginPage({ onLogin }) {
                     {view === "login-password" && (
                         <form key="login-password" onSubmit={handlePasswordSubmit} className="ag-view ag-stagger">
                             <div className="text-center mb-4">
-                                <h5 className="fw-bold">{selectedAssoc?.nome}</h5>
+                                <h2 className="h5 fw-bold">{selectedAssoc?.nome}</h2>
                                 <p className="text-muted small">{selectedAssoc?.email}</p>
                             </div>
                             {usesSinglePassword(selectedAssoc) ? (
@@ -506,7 +506,7 @@ export default function LoginPage({ onLogin }) {
                         <form key="setup-account" onSubmit={handleAccountSetupSubmit} className="ag-view ag-stagger" noValidate>
                             <div className="text-center mb-3">
                                 <UserCheck size={28} className="text-primary mb-2" aria-hidden="true" />
-                                <h5 className="fw-bold">{t("auth.setupAccountTitle")}</h5>
+                                <h2 className="h5 fw-bold">{t("auth.setupAccountTitle")}</h2>
                                 <p className="text-muted small mb-0">{t("auth.setupAccountIntro", { name: selectedAssoc?.nome })}</p>
                             </div>
                             <div className="mb-3">
@@ -548,7 +548,7 @@ export default function LoginPage({ onLogin }) {
                         <form key="change-password" onSubmit={handleForcedChangeSubmit} className="ag-view ag-stagger" noValidate>
                             <div className="text-center mb-3">
                                 <Lock size={28} className="text-primary mb-2" aria-hidden="true" />
-                                <h5 className="fw-bold">{t("auth.mustChangeTitle")}</h5>
+                                <h2 className="h5 fw-bold">{t("auth.mustChangeTitle")}</h2>
                                 <p className="text-muted small mb-0">{t("auth.mustChangeIntro")}</p>
                             </div>
                             <div className="mb-3">
@@ -575,7 +575,7 @@ export default function LoginPage({ onLogin }) {
                     {view === "create" && (
                         <form key="create" {...wizardValidation.formProps} onSubmit={handleCreateSubmit} className="ag-view ag-stagger">
                             <div className="text-center mb-3">
-                                <h5 className="fw-bold">{t("auth.setupNewAssociation")}</h5>
+                                <h2 className="h5 fw-bold">{t("auth.setupNewAssociation")}</h2>
                                 <p className="text-muted small mb-0">{t("auth.initializeYourLocalDatabase")}</p>
                                 <RequiredLegend />
                             </div>
@@ -704,9 +704,9 @@ export default function LoginPage({ onLogin }) {
                                     <ShieldCheck size={22} />
                                 </div>
                                 <div>
-                                    <h5 className="mb-0 fw-bold">
+                                    <h2 className="h5 mb-0 fw-bold">
                                         {recoveryReason === "too-many" ? t("auth.recoverAccessSecurely") : t("auth.passwordRecovery")}
-                                    </h5>
+                                    </h2>
                                     <div className="small text-muted">{t("auth.localDatabaseAccessRecovery")}</div>
                                 </div>
                             </div>
@@ -717,7 +717,7 @@ export default function LoginPage({ onLogin }) {
 
                             {recoveryStep === "ownership" && (
                                 <>
-                                    <h6 className="fw-bold mb-3">{t("auth.areTheseAssociationsYours")}</h6>
+                                    <h3 className="h6 fw-bold mb-3">{t("auth.areTheseAssociationsYours")}</h3>
                                     {recoveryLoading ? (
                                         <div className="text-center py-4"><span className="spinner-border spinner-border-sm" /></div>
                                     ) : (
@@ -749,7 +749,7 @@ export default function LoginPage({ onLogin }) {
 
                             {recoveryStep === "reset" && (
                                 <form onSubmit={handleRecoverySubmit} noValidate>
-                                    <h6 className="fw-bold mb-3">{t("auth.confirmTheAssociationFiscalCode")}</h6>
+                                    <h3 className="h6 fw-bold mb-3">{t("auth.confirmTheAssociationFiscalCode")}</h3>
                                     <div className="mb-3">
                                         <label htmlFor="login-page-field-5" className="form-label small fw-bold text-muted">{t("auth.fiscalCodeCF")}</label>
                                         <div className="input-group">
@@ -797,6 +797,6 @@ export default function LoginPage({ onLogin }) {
                     </div>
                 </div>
             )}
-        </div>
+        </main>
     );
 }

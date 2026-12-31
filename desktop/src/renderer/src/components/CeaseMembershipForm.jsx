@@ -8,6 +8,7 @@ import { fieldErrorProps } from '../utils/fieldError';
 import useFormValidation from '../utils/useFormValidation';
 
 import DateField from './DateField';
+import { localDay } from '../utils/localDate';
 const REASONS = ['RESIGNED', 'EXCLUDED', 'DECEASED'];
 
 /**
@@ -20,7 +21,7 @@ export default function CeaseMembershipForm({ membership, onSuccess, onCancel })
         exitDate: (validity) => (validity.rangeUnderflow ? t('form.validation.exitBeforeJoin')
             : validity.valueMissing ? t('form.validation.exitDate') : undefined),
     });
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDay();
     const [status, setStatus] = useState('RESIGNED');
     const [exitDate, setExitDate] = useState(today);
     const [exitReason, setExitReason] = useState('');

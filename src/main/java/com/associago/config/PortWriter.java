@@ -2,6 +2,7 @@ package com.associago.config;
 
 import com.associago.security.ApiTokenService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -58,33 +59,62 @@ public class PortWriter implements ApplicationListener<ApplicationReadyEvent> {
         int port = webServerContext.getWebServer().getPort();
         logger.info("AssociaGo ready on {}:{}", normalizeHost(configuredHost), port);
         writeConnectionJson(port);
+        writeLocalApiJson(port);
+    }
+
+    /** Where the AI assistants' server finds this backend (ADR-020 §5): no secret, and gone when the app closes. */
+    private void writeLocalApiJson(int port) {
+        Map<String, Object> config = new LinkedHashMap<>();
+        config.put("schema", 1);
+        config.put("port", port);
+        config.put("pid", currentPid());
+        write(localApiFile(), config);
+    }
+
+    @PreDestroy
+    void removeLocalApiJson() {
+        Path path = localApiFile();
+        try {
+            // Another instance on the same data folder may have written its own since.
+            if (Files.exists(path) && objectMapper.readTree(path.toFile()).path("pid").asLong() == currentPid()) {
+                Files.delete(path);
+            }
+        } catch (IOException e) {
+            logger.warn("Could not remove {}: {}", path, e.getMessage());
+        }
+    }
+
+    private Path localApiFile() {
+        return Paths.get(dataPath, "config", "local-api.json");
     }
 
     private void writeConnectionJson(int port) {
-        Path path = Paths.get(dataPath, "config", "connection.json");
+        String host = normalizeHost(configuredHost);
+        String baseUrl = PROTOCOL + "://" + host + ":" + port;
+
+        Map<String, Object> config = new LinkedHashMap<>();
+        config.put("schemaVersion", 1);
+        config.put("protocol", PROTOCOL);
+        config.put("host", host);
+        config.put("port", port);
+        config.put("baseUrl", baseUrl);
+        config.put("apiBaseUrl", baseUrl + "/api");
+        config.put("healthUrl", baseUrl + "/actuator/health");
+        config.put("pid", currentPid());
+        config.put("startedAt", Instant.now().toString());
+        // Per-launch API token (ADR-014): the file is readable by its owner only.
+        config.put("apiToken", apiTokenService.token());
+        write(Paths.get(dataPath, "config", "connection.json"), config);
+    }
+
+    private void write(Path path, Map<String, Object> config) {
         try {
             if (path.getParent() != null) {
                 Files.createDirectories(path.getParent());
                 restrictToOwner(path.getParent(), "rwx------");
             }
 
-            String host = normalizeHost(configuredHost);
-            String baseUrl = PROTOCOL + "://" + host + ":" + port;
-
-            Map<String, Object> config = new LinkedHashMap<>();
-            config.put("schemaVersion", 1);
-            config.put("protocol", PROTOCOL);
-            config.put("host", host);
-            config.put("port", port);
-            config.put("baseUrl", baseUrl);
-            config.put("apiBaseUrl", baseUrl + "/api");
-            config.put("healthUrl", baseUrl + "/actuator/health");
-            config.put("pid", currentPid());
-            config.put("startedAt", Instant.now().toString());
-            // Per-launch API token (ADR-014): the file is readable by its owner only.
-            config.put("apiToken", apiTokenService.token());
-
-            Path tmp = path.resolveSibling("connection.json.tmp-" + UUID.randomUUID());
+            Path tmp = path.resolveSibling(path.getFileName() + ".tmp-" + UUID.randomUUID());
             Files.createFile(tmp);
             restrictToOwner(tmp, "rw-------");
             objectMapper.writerWithDefaultPrettyPrinter().writeValue(tmp.toFile(), config);

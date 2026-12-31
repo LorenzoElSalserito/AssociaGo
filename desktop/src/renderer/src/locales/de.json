@@ -458,6 +458,7 @@
       "actor": "Wer"
     },
     "changedFields": "Geänderte Felder: {{fields}}",
+    "otherFields": "weitere Angaben",
     "empty": "Noch keine Aktivität protokolliert.",
     "emptyFiltered": "Keine Einträge entsprechen den gewählten Filtern.",
     "error": "Das Protokoll konnte nicht geladen werden.",
@@ -489,7 +490,13 @@
       "SUITE_EVENT": "Hinweis der gekoppelten App",
       "SUITE_LAN_ON": "Lokales Netzwerk eingeschaltet",
       "SUITE_LAN_OFF": "Lokales Netzwerk ausgeschaltet",
-      "SUITE_LAN_REGENERATE": "Neues Zertifikat des Servers der Suite"
+      "SUITE_LAN_REGENERATE": "Neues Zertifikat des Servers der Suite",
+      "AI_READ": "Von einem KI-Assistenten gelesen",
+      "AI_WRITE": "Von einem KI-Assistenten angelegt",
+      "AI_DENIED": "KI-Assistent abgewiesen",
+      "AI_SETTINGS": "Einstellungen der KI-Assistenten",
+      "AI_TOKEN_CREATED": "KI-Verbindung erstellt",
+      "AI_TOKEN_REVOKED": "KI-Verbindung widerrufen"
     },
     "area": {
       "MEMBERS": "Mitglieder",
@@ -509,7 +516,8 @@
       "SETTINGS": "Einstellungen",
       "SIGNATURES": "Unterschriften",
       "ACCESS": "Anmeldungen und Benutzer",
-      "SUITE": "Suite"
+      "SUITE": "Suite",
+      "ASSISTANTS": "KI-Assistenten"
     },
     "entity": {
       "User": "Mitglied",
@@ -556,13 +564,16 @@
       "DatabaseConfig": "Datenbankeinstellungen",
       "InstitutionalSignature": "Amtliche Unterschrift",
       "AppAccount": "Benutzer",
-      "SuitePeer": "Gekoppelte App"
+      "SuitePeer": "Gekoppelte App",
+      "AssistantToken": "KI-Verbindung",
+      "AssistantSettings": "KI-Assistenten"
     },
     "actorSystem": "System"
   },
   "memberForm": {
     "feeDescription": "Mitgliedsbeitrag - {{name}}",
     "paymentFailed": "Mitglied angelegt, aber die Zahlung konnte nicht erfasst werden.",
+    "medicalCertFailed": "Mitglied gespeichert, aber das ärztliche Attest konnte nicht erfasst werden.",
     "saveFailed": "Mitglied konnte nicht gespeichert werden: {{error}}",
     "notLoaded": "Mitgliedsdaten noch nicht geladen",
     "taxCodeMissingData": "Zur Berechnung der Steuernummer werden benötigt: Vorname, Nachname, Geburtsdatum, Geschlecht und Katastercode (z. B. H501).",
@@ -971,6 +982,9 @@
     "purchasePrice": "Kaufpreis"
   },
   "registryUi": {
+    "noLocations": "Keine Standorte erfasst.",
+    "noDocuments": "Keine Dokumente erfasst.",
+    "noDeadlines": "Keine Fristen erfasst.",
     "locationType": "Art des Standorts",
     "documentFile": "Dokumentdatei",
     "dueDate": "Fälligkeitsdatum",
@@ -1026,6 +1040,11 @@
     "showPassword": "Passwort anzeigen"
   },
   "confirm": {
+    "unsaved": {
+      "title": "Ohne Speichern verlassen?",
+      "message": "Was in diesem Formular geschrieben wurde, geht verloren.",
+      "action": "Ohne Speichern verlassen"
+    },
     "activity": {
       "title": "Aktivität „{{name}}“ löschen?",
       "action": "Aktivität löschen"
@@ -1133,6 +1152,10 @@
     "registryDocument": {
       "title": "Dokument „{{name}}“ aus dem Register löschen?",
       "action": "Dokument löschen"
+    },
+    "signatureImage": {
+      "title": "Unterschriftsbild von „{{name}}“ löschen?",
+      "action": "Bild löschen"
     },
     "registryDeadline": {
       "title": "Frist „{{name}}“ löschen?",
@@ -1259,7 +1282,8 @@
     "rowsPerPage": "Zeilen pro Seite",
     "range": "{{from}}–{{to}} von {{total}}",
     "previous": "Vorherige Seite",
-    "next": "Nächste Seite"
+    "next": "Nächste Seite",
+    "scroll": "Tabelle, seitlich scrollbar"
   },
   "suite": {
     "openPeer": "LibrePM öffnen",
@@ -1379,6 +1403,7 @@
     }
   },
   "list": {
+    "loadError": "Die Daten konnten nicht geladen werden.",
     "noResults": "Keine Ergebnisse für die aktuelle Suche.",
     "clearFilters": "Filter zurücksetzen",
     "count": "{{count}} von {{total}}"
@@ -1539,7 +1564,6 @@
     "dataManagement": "Datenverwaltung",
     "backupNow": "Jetzt sichern",
     "associationProfileUpdatedSuccessfully": "Vereinsprofil erfolgreich aktualisiert.",
-    "failedToLoadSettings": "Einstellungen konnten nicht geladen werden.",
     "logoUploadedSuccessfully": "Logo erfolgreich hochgeladen.",
     "failedToUploadLogo": "Logo-Upload fehlgeschlagen.",
     "editProfile": "Profil bearbeiten",
@@ -1856,7 +1880,7 @@
     "motions": "Anträge",
     "addMotion": "Antrag hinzufügen",
     "noMotions": "Keine Anträge",
-    "noDocuments": "Keine Dokumente",
+    "noDocuments": "Keine Dokumente erfasst.",
     "errorDownloadingMinutes": "Fehler beim Herunterladen des Protokolls",
     "assemblyNotFound": "Versammlung nicht gefunden",
     "errorDeletingAssembly": "Fehler beim Löschen der Versammlung",
@@ -2007,6 +2031,7 @@
     "eligibilityExcluded": "Ohne Bescheinigung: {{names}}"
   },
   "statusCode": {
+    "PREVIEW": "Vorschau",
     "DRAFT": "Entwurf",
     "SENDING": "Wird gesendet",
     "SENT": "Gesendet",
@@ -2394,5 +2419,93 @@
   },
   "access": {
     "readOnlyBanner": "Ihre Rolle ({{role}}) erlaubt das Einsehen der Daten, nicht das Ändern."
+  },
+  "assistants": {
+    "tab": "KI-Assistenten",
+    "title": "KI-Assistenten",
+    "intro": "Ein KI-Assistent auf diesem Computer, etwa Claude oder Codex, kann die Daten des Vereins lesen und Entwürfe vorbereiten. AssociaGo startet ihn nie von selbst.",
+    "state": {
+      "ON": "Ein",
+      "OFF": "Aus"
+    },
+    "enable": "KI-Assistenten in diesem Verein erlauben",
+    "never": "Steuernummern, ärztliche Atteste, Anfragen zu personenbezogenen Daten, einzelne Buchungen, Stimmen und Anwesenheiten verlassen AssociaGo nie.",
+    "provider": "Was ein Assistent liest, geht an das Unternehmen, das ihn betreibt.",
+    "canRead": "Er kann Vereinsprofil, Aktivitäten, Veranstaltungen, Fristen, Versammlungen, Summen der Einnahmen und Ausgaben, das Budget und die Zahl der Mitglieder lesen.",
+    "onTitle": "KI-Assistenten einschalten?",
+    "turnOn": "Einschalten",
+    "turnedOn": "KI-Assistenten eingeschaltet",
+    "turnedOff": "KI-Assistenten ausgeschaltet",
+    "people": "Auch Namen, Kontaktdaten und freie Texte erlauben",
+    "peopleHint": "Ämter und Kontaktdaten des Vereins, Leitung und Protokollführung einer Versammlung, Beschreibungen und Notizen.",
+    "peopleTitle": "Auch Daten über Personen erlauben?",
+    "peopleConfirm": "Erlauben",
+    "peopleOn": "Daten über Personen für KI-Assistenten erlaubt",
+    "peopleOff": "Daten über Personen für KI-Assistenten nicht mehr erlaubt",
+    "askAdministrator": "Die KI-Assistenten kann hier die Administration einschalten.",
+    "connections": "Ihre Verbindungen",
+    "new": "Neue Verbindung",
+    "stopped": "Die KI-Assistenten sind ausgeschaltet: Diese Verbindungen funktionieren nicht.",
+    "empty": "Keine Verbindungen. Erstellen Sie eine für jeden Assistenten, den Sie verwenden.",
+    "expires": "Läuft am {{date}} ab",
+    "lastUsed": "zuletzt verwendet am {{date}}",
+    "neverUsed": "nie verwendet",
+    "revoke": "Widerrufen",
+    "revokeTitle": "„{{name}}“ widerrufen?",
+    "revokeMessage": "Der Assistent mit dieser Verbindung kann die Daten sofort nicht mehr lesen.",
+    "revoked": "Verbindung widerrufen",
+    "assistant": "Assistent",
+    "other": "Anderer",
+    "name": "Name der Verbindung",
+    "nameMissing": "Geben Sie einen Namen ein, an dem Sie die Verbindung erkennen.",
+    "mayRead": "Darf lesen",
+    "mayCreate": "Darf anlegen",
+    "nothingChosen": "Wählen Sie mindestens einen Eintrag.",
+    "duration": "Dauer",
+    "scope": {
+      "association_read": "Vereinsprofil",
+      "activities_read": "Aktivitäten und Veranstaltungen",
+      "governance_read": "Fristen und Versammlungen",
+      "finance_read": "Summen der Einnahmen und Ausgaben, Budget",
+      "members_read": "Zahl der Mitglieder, ohne Namen",
+      "people_read": "Namen, Kontaktdaten und freie Texte",
+      "activities_write": "Veranstaltungen, als Entwurf",
+      "governance_write": "Fristen und Nachrichten im Entwurf"
+    },
+    "create": "Verbindung erstellen",
+    "launchFailed": "AssociaGo kann die Dateien für den Assistenten nicht vorbereiten. Starten Sie es neu und versuchen Sie es noch einmal.",
+    "copyNow": "Jetzt kopieren: Der Schlüssel wird nicht noch einmal angezeigt.",
+    "config": "Konfiguration für {{name}}",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen: Markieren Sie den Text und kopieren Sie ihn mit der Tastatur.",
+    "where": {
+      "claude_code": "Führen Sie diesen Befehl einmal in einem Terminal aus. Er enthält den Schlüssel, und das Terminal kann ihn im Verlauf behalten. Meldet er, dass associago schon vorhanden ist, führen Sie zuerst „claude mcp remove --scope user associago“ aus.",
+      "claude_desktop": "Öffnen Sie in Claude Desktop Settings → Developer → Edit Config, fügen Sie diesen Text in die angezeigte Datei ein und starten Sie Claude neu. Hat die Datei schon einen Teil mcpServers, ergänzen Sie dort nur associago.",
+      "codex": "Fügen Sie diesen Text am Ende der Datei ~/.codex/config.toml ein. Gibt es schon einen Teil mcp_servers.associago, ersetzen Sie ihn.",
+      "gemini": "Fügen Sie diesen Text in die Datei ~/.gemini/settings.json ein. Hat die Datei schon einen Teil mcpServers, ergänzen Sie dort nur associago.",
+      "other": "Fügen Sie diesen Text in die MCP-Konfigurationsdatei des Assistenten ein. Hat die Datei schon einen Teil mcpServers, ergänzen Sie dort nur associago."
+    },
+    "keepOpen": "AssociaGo muss geöffnet sein, während Sie den Assistenten verwenden.",
+    "done": "Fertig",
+    "closeTitle": "Ohne Kopieren schließen?",
+    "closeMessage": "Der Schlüssel wird nicht noch einmal angezeigt: Um den Assistenten zu verbinden, müssen Sie eine weitere Verbindung erstellen.",
+    "closeAnyway": "Ohne Kopieren schließen",
+    "call": "{{tool}} ({{name}})",
+    "tool": {
+      "get_association_summary": "Vereinsprofil",
+      "list_activities": "Liste der Aktivitäten",
+      "list_events": "Liste der Veranstaltungen",
+      "list_deadlines": "Liste der Fristen",
+      "list_assemblies": "Liste der Versammlungen",
+      "get_financial_summary": "Summen der Einnahmen und Ausgaben",
+      "get_budget_comparison": "Vergleich mit dem Budget",
+      "get_membership_stats": "Zahl der Mitglieder",
+      "create_event": "Entwurf einer Veranstaltung",
+      "create_deadline": "Neue Frist",
+      "draft_communication": "Entwurf einer Nachricht"
+    },
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage"
   }
 }

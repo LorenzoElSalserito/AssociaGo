@@ -20,7 +20,7 @@ export default function MemberDataTransfer({ associationId, onImported }) {
     saveBlob(blob, `${t(example ? 'dataTransfer.exampleFileName' : 'dataTransfer.exportFileName')}.${format}`);
   }
   return <Card className="border-0 shadow-sm" data-testid="member-data-transfer"><Card.Body>
-    <h5>{t('dataTransfer.title')}</h5>
+    <h2 className="h5">{t('dataTransfer.title')}</h2>
     <p className="text-muted small">{t('dataTransfer.description')}</p>
     {error && <Alert variant="danger" role="alert">{error}</Alert>}
     <div className="border rounded p-3 mb-3 bg-body-tertiary">

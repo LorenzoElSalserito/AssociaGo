@@ -1,3 +1,4 @@
+require('./lib/virtual-display.cjs').moveToVirtualDisplay();
 /* Real Electron renderer + real Spring Boot + isolated SQLite. No API mocks. */
 const { _electron: electron, expect } = require('@playwright/test');
 const { spawn } = require('node:child_process');
@@ -531,6 +532,19 @@ async function main() {
     await register.locator('#document-verify-file').setInputFiles(changed);
     await expect(register.locator('.alert-warning')).toContainText('ricevuta-modificata.pdf');
   });
+  await check('Una tabella più larga del suo spazio si scorre da tastiera', async () => {
+    const frame=page.locator('.ag-data-table-frame > .table-responsive').first();
+    await expect(frame).not.toHaveAttribute('tabindex');
+    const wide=await page.addStyleTag({ content:'.ag-data-table--wide { min-width: 120rem; }' });
+    await expect(frame).toHaveAttribute('tabindex','0');
+    await expect(frame).toHaveAccessibleName(t('table.scroll'));
+    await axe('tabella che scorre');
+    await frame.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(()=>frame.evaluate(node=>node.scrollLeft)).toBeGreaterThan(0);
+    await wide.evaluate(node=>node.remove());
+    await expect(frame).not.toHaveAttribute('tabindex');
+  });
   await check('Excel reali (libro soci, movimenti, registro attività) e solo dell\'ente attivo', async () => {
     const spreadsheet=async (label,locator)=>{
       await app.evaluate(()=>{globalThis.lastDownload=null;});
@@ -750,6 +764,40 @@ async function main() {
       await expect(page.locator('.jl-content input').first()).toBeVisible();
     }
   });
+  await check('Assistenti IA: scheda e finestre accessibili nei due temi e in una finestra stretta', async () => {
+    await nav('settings'); await page.locator('.jl-content .nav-link').filter({hasText:t('assistants.tab')}).click(); await ready();
+    const panel = page.getByTestId('assistants');
+    const dialog = page.locator('.modal.show:not(.ag-confirm)');
+    const size = value => app.evaluate(({BrowserWindow}, both) => BrowserWindow.getAllWindows()[0].setSize(...both), value);
+    const theme = await page.locator('html').getAttribute('data-bs-theme');
+    const each = async (where, scope) => {
+      for (const next of ['light', 'dark']) {
+        await page.evaluate(value => document.documentElement.setAttribute('data-bs-theme', value), next);
+        await axe(`${where} ${next}`, scope);
+        await page.screenshot({ animations: 'disabled', path: path.join(artifacts, `assistants-${where}-${next}.png`) });
+      }
+    };
+    await each('off');
+    await panel.getByLabel(t('assistants.enable')).click(); await confirmDialog('assistants.turnOn');
+    await panel.getByLabel(t('assistants.people'), { exact: true }).click(); await confirmDialog('assistants.peopleConfirm');
+    await button('assistants.new', panel).click();
+    await expect(dialog.getByLabel(t('assistants.scope.people_read'))).not.toBeChecked();
+    await each('form', '.modal.show');
+    await button('assistants.create', dialog).click();
+    await expect(dialog.getByTestId('assistants-config')).toHaveValue(/^claude mcp add --scope user associago .*ASSOCIAGO_TOKEN=ago_/);
+    await size([520, 720]);
+    await each('ready', '.modal.show');
+    assert.ok(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth), 'The command does not widen the dialog');
+    // Leaving without the key is asked for: it cannot be shown again.
+    await page.keyboard.press('Escape'); await confirmDialog('assistants.closeAnyway');
+    await expect(dialog).toHaveCount(0);
+    await each('list');
+    assert.ok(await page.locator('.jl-content').evaluate(element => element.scrollWidth <= element.clientWidth + 2), 'Horizontal page overflow');
+    await size([1440, 1000]);
+    await page.evaluate(value => document.documentElement.setAttribute('data-bs-theme', value), theme);
+    await panel.getByLabel(t('assistants.enable')).click();
+    await expect(panel).toContainText(t('assistants.stopped'));
+  });
   await check('Database: configurazione effettiva e credenziali protette', async () => {
     const state=await request('/v1/database'); assert.equal(state.activeType,remoteConfig?'mariadb':'sqlite'); assert.equal(state.dbPassword,'');
     await nav('settings'); await page.locator('.jl-content .nav-link').filter({hasText:t('settings.database')}).click(); await ready();
@@ -891,6 +939,14 @@ async function main() {
     await expect(page.locator('.jl-sidebar').getByRole('button', { name: t('navigation.expand') })).toBeFocused();
     await zoom(1); await win([1280, 720]);
     await expect(page.locator('[data-nav-id="dashboard"]')).toBeVisible();
+    // The manual has no table wider than a narrow window: long codes wrap instead of scrolling sideways.
+    await nav('manual');
+    await page.locator('.ag-manual-entry').filter({ hasText: t('manual.chapters.c15') }).click();
+    await expect(page.locator('.markdown-body table').first()).toBeVisible();
+    await win([600, 700]); await zoom(1.5);
+    await expect.poll(() => page.locator('.markdown-body table').evaluateAll(tables => tables.filter(table => table.scrollWidth > table.clientWidth).length)).toBe(0);
+    await axe('manuale stretto', '.markdown-body');
+    await zoom(1); await win([1280, 720]);
   });
   // B-37 (DS-FRM-003, AUD-17): a failed submit shows a summary with role="alert", gets the focus and links to the fields.
   await check('Moduli: riepilogo errori, obbligatori segnati, link ai campi', async () => {

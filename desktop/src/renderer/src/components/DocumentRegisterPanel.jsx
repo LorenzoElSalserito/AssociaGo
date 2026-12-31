@@ -67,7 +67,7 @@ export default function DocumentRegisterPanel({ associationId }) {
 
     return (
         <section className="mt-4" aria-labelledby="document-register-title">
-            <h3 id="document-register-title" className="h6 fw-bold mb-1">{t('documents.title')}</h3>
+            <h2 id="document-register-title" className="h6 fw-bold mb-1">{t('documents.title')}</h2>
             <p className="text-muted small mb-3">{t('documents.intro')}</p>
             <Card className="border-0 shadow-sm mb-3">
                 <Card.Body>

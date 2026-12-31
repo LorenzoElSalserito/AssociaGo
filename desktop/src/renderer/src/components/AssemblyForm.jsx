@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -7,6 +7,7 @@ import ErrorSummary from './ErrorSummary';
 import FieldError from './FieldError';
 import { fieldErrorProps } from '../utils/fieldError';
 import useFormValidation from '../utils/useFormValidation';
+import useStoredRecord from '../utils/useStoredRecord';
 
 const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
     const { t } = useTranslation();
@@ -34,31 +35,23 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
         notes: ''
     });
 
-    useEffect(() => {
-        if (isEditMode) {
-            associago.assemblies.getById(id)
-                .then(data => {
-                    const date = data.date ? new Date(data.date) : null;
-                    const formattedDate = date ? date.toISOString().slice(0, 16) : '';
-                    setFormData({
-                        title: data.title || '',
-                        description: data.description || '',
-                        date: formattedDate,
-                        startTime: data.startTime || '',
-                        endTime: data.endTime || '',
-                        location: data.location || '',
-                        type: data.type || 'ORDINARY',
-                        status: data.status || 'DRAFT',
-                        president: data.president || '',
-                        secretary: data.secretary || '',
-                        firstCallQuorum: data.firstCallQuorum ?? 50,
-                        secondCallQuorum: data.secondCallQuorum ?? 33,
-                        notes: data.notes || ''
-                    });
-                })
-                .catch(err => console.error(err));
-        }
-    }, [id, isEditMode]);
+    const waiting = useStoredRecord(id, associago.assemblies.getById, data => {
+        setFormData({
+            title: data.title || '',
+            description: data.description || '',
+            date: (data.date || '').slice(0, 16),
+            startTime: data.startTime || '',
+            endTime: data.endTime || '',
+            location: data.location || '',
+            type: data.type || 'ORDINARY',
+            status: data.status || 'DRAFT',
+            president: data.president || '',
+            secretary: data.secretary || '',
+            firstCallQuorum: data.firstCallQuorum ?? 50,
+            secondCallQuorum: data.secondCallQuorum ?? 33,
+            notes: data.notes || ''
+        });
+    });
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -90,6 +83,7 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
         }
     };
 
+    if (waiting) return waiting;
     return (
         <form {...formProps} onSubmit={handleSubmit} className="p-2">
             <ErrorSummary errors={errors} submitCount={submitCount} />
@@ -268,7 +262,7 @@ const AssemblyForm = ({ associationId, assemblyId, onSuccess, onCancel }) => {
                 <button
                     type="button"
                     onClick={onCancel || (() => navigate('/assemblies'))}
-                    className="btn btn-secondary"
+                    className="btn btn-outline-secondary"
                 >
                     {t('common.cancel')}
                 </button>

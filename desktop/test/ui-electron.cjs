@@ -17,6 +17,10 @@ ipcMain.handle('support:claim-reminder', () => {
   supportReminderClaimed = true;
   return 'month';
 });
+// As in src/main/index.js, with this suite's folders.
+ipcMain.handle('assistants:launch', async () => (await import('../src/main/assistant-launch.mjs')).assistantLaunch({
+  userData: app.getPath('userData'), dataPath: process.env.ASSOCIAGO_E2E_DATA_PATH, execPath: process.execPath, source: path.join(__dirname, '../assistant'), fs
+}));
 app.disableHardwareAcceleration();
 app.setPath('userData', process.env.ASSOCIAGO_E2E_USER_DATA);
 app.whenReady().then(async () => {

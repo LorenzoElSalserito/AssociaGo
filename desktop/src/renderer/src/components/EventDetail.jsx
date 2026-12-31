@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Card, Button, Table, Badge, Spinner, Nav, Form, InputGroup, Alert } from 'react-bootstrap';
+import { Card, Button, Badge, Spinner, Nav, Form, InputGroup, Alert } from 'react-bootstrap';
+import Table from './common/Table';
 import { ArrowLeft, Plus, Trash2, Edit, Users, Calendar, MapPin, Award, Upload, Search, UserCheck, CheckCircle2, Ticket } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -11,11 +12,13 @@ import { formatMoney } from '../utils/format';
 
 import StatusChip from './StatusChip';
 import DataTable from './DataTable';
+import { LoadErrorState } from './ListStates';
 const EventDetail = ({ eventId, shell, onBack }) => {
     const { t, i18n } = useTranslation();
     const [summary, setSummary] = useState(null);
     const [participants, setParticipants] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [activeTab, setActiveTab] = useState('participants');
     const [certificateTemplates, setCertificateTemplates] = useState([]);
     const [participantQuery, setParticipantQuery] = useState('');
@@ -28,6 +31,7 @@ const EventDetail = ({ eventId, shell, onBack }) => {
 
     const loadData = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const [sum, parts, templates] = await Promise.all([
                 associago.events.getSummary(eventId),
@@ -39,6 +43,7 @@ const EventDetail = ({ eventId, shell, onBack }) => {
             setCertificateTemplates(templates || []);
         } catch (error) {
             console.error("Error loading event details:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -160,25 +165,26 @@ const EventDetail = ({ eventId, shell, onBack }) => {
     ];
 
     if (loading) return <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>;
+    if (failed) return <LoadErrorState onRetry={loadData} />;
     if (!summary) return <div className="text-center p-5 text-muted">{t('events.eventNotFound')}</div>;
 
     const { event } = summary;
 
     return (
         <div className="fade-in">
-            <div className="d-flex align-items-center mb-4">
-                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 me-3 text-dark" onClick={onBack}>
+            <div className="ag-detail-heading">
+                <Button aria-label={t('common.back')} title={t('common.back')} variant="link" className="ag-icon-btn p-0 text-dark" onClick={onBack}>
                     <ArrowLeft aria-hidden="true" size={24} />
                 </Button>
-                <div>
+                <div className="ag-detail-title">
                     <h2 className="fw-bold text-dark mb-0">{event.name}</h2>
-                    <div className="text-muted small d-flex align-items-center gap-3 mt-1">
+                    <div className="text-muted small d-flex flex-wrap align-items-center gap-2 mt-1">
                         <Badge bg="info">{translateEventType(event.type, t)}</Badge>
                         <span className="d-flex align-items-center"><Calendar size={14} className="me-1"/> {new Date(event.startDatetime).toLocaleString(i18n.language)}</span>
                         {event.location && <span className="d-flex align-items-center"><MapPin size={14} className="me-1"/> {event.location}</span>}
                     </div>
                 </div>
-                <div className="ms-auto d-flex gap-2">
+                <div className="ag-detail-actions">
                     <Button variant="outline-secondary" onClick={() => shell.navigate('coupons', { eventId: event.id, name: event.name })}>
                         <Ticket size={18} className="me-2" aria-hidden="true" /> {t('couponList.applicableLink')}
                     </Button>
@@ -193,7 +199,7 @@ const EventDetail = ({ eventId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('events.registered')}</p>
+                            <p className="text-muted small fw-semibold mb-2">{t('events.registered')}</p>
                             <p className="ag-kpi-value fw-bold mb-0">{summary.registeredParticipants} <span className="text-muted fs-6">/ {event.maxParticipants || '∞'}</span></p>
                         </Card.Body>
                     </Card>
@@ -201,7 +207,7 @@ const EventDetail = ({ eventId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('events.checkedIn')}</p>
+                            <p className="text-muted small fw-semibold mb-2">{t('events.checkedIn')}</p>
                             <p className="ag-kpi-value fw-bold mb-0">{summary.checkedInParticipants}</p>
                         </Card.Body>
                     </Card>
@@ -209,7 +215,7 @@ const EventDetail = ({ eventId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('events.attendanceRate')}</p>
+                            <p className="text-muted small fw-semibold mb-2">{t('events.attendanceRate')}</p>
                             <p className="ag-kpi-value fw-bold text-primary mb-0">{(summary.attendanceRate ?? 0).toFixed(1)}%</p>
                         </Card.Body>
                     </Card>
@@ -217,7 +223,7 @@ const EventDetail = ({ eventId, shell, onBack }) => {
                 <div className="col-md-3">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body>
-                            <p className="text-muted text-uppercase small fw-bold mb-2">{t('common.revenue')}</p>
+                            <p className="text-muted small fw-semibold mb-2">{t('common.revenue')}</p>
                             <p className="ag-kpi-value fw-bold text-success mb-0">{formatMoney(summary.totalRevenue, i18n.language)}</p>
                         </Card.Body>
                     </Card>

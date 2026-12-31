@@ -120,7 +120,7 @@ Wystarczy zrobić to raz: od tej pory AssociaGo otwiera się normalnie. Po aktua
 ### Linux
 - **AppImage**: nadaj plikowi prawo wykonywania (*Właściwości › Uprawnienia* w menu pliku albo `chmod +x associago_v*.AppImage`) i uruchom go.
 - **Debian, Ubuntu i pochodne**: `sudo apt install ./associago_v*.deb`
-- **Fedora, openSUSE i pochodne**: `sudo dnf install ./associago-desktop-*.x86_64.rpm` (w openSUSE `sudo zypper install --allow-unsigned-rpm ./associago-desktop-*.x86_64.rpm`).
+- **Fedora, openSUSE i pochodne**: `sudo dnf install ./associago_v*.rpm` (w openSUSE `sudo zypper install --allow-unsigned-rpm ./associago_v*.rpm`).
 
 ### Aktualizacja
 Zainstaluj nową wersję na istniejącej: Twoje dane i ustawienia pozostają na miejscu. Zanim AssociaGo zmieni strukturę bazy danych, samo zapisuje jej kopię.

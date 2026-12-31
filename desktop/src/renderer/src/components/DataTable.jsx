@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button, Form, Table } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
+import Table from './common/Table';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable } from '@tanstack/react-table';
 import { PAGE_SIZES, compareText, pageRange, validPageSize } from '../utils/table';
-import { LoadingState, TableEmptyRow } from './ListStates';
+import { LoadErrorState, LoadingState, TableEmptyRow } from './ListStates';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' };
 const INTERACTIVE = 'button, a, input, select, textarea, label, [role="menu"], [role="menuitem"]';
@@ -17,11 +18,12 @@ const INTERACTIVE = 'button, a, input, select, textarea, label, [role="menu"], [
  * columns: TanStack column definitions. `header` is a plain string; `meta.align: 'end'` right-aligns
  * numbers (tabular figures); `meta.className` goes on header and cells; `enableSorting: false` for actions.
  * Text columns sort in the UI language, ignoring case and accents.
+ * failed, onRetry: the data could not be read; the table says so and offers to try again.
  * onRowClick: a mouse shortcut on the whole row; the keyboard path is the button in the primary cell, so
  * clicks on any control inside the row (actions, menus rendered in a portal) are left alone.
  */
 export default function DataTable({ id, caption, columns, data, initialSort = [], getRowId, loading = false,
-    filtered = false, emptyText, onClearFilters, onRowClick }) {
+    failed = false, onRetry, filtered = false, emptyText, onClearFilters, onRowClick }) {
     const { t, i18n } = useTranslation();
     const storageKey = `associago.table.${id}`;
     const remembered = useMemo(() => {
@@ -53,12 +55,13 @@ export default function DataTable({ id, caption, columns, data, initialSort = []
     const colSpan = columns.length;
 
     if (loading) return <LoadingState />;
+    if (failed) return <LoadErrorState onRetry={onRetry} />;
     return (
         <>
-            {/* Tables with more than four columns become one card per row when their space is narrow (a small
+            {/* Tables with more than three columns become one card per row when their space is narrow (a small
                 window, a large zoom): the headers stay as a row of sort buttons and each cell shows its label. */}
             <div className="ag-data-table-frame">
-                <Table hover responsive className={`mb-0 align-middle ag-data-table${columns.length > 4 ? ' ag-data-table--stack' : ''}`}>
+                <Table hover responsive className={`mb-0 align-middle ag-data-table${columns.length > 3 ? ' ag-data-table--stack' : ''}${columns.length > 5 ? ' ag-data-table--wide' : ''}`}>
                     {caption && <caption className="visually-hidden">{caption}</caption>}
                     <thead>
                         {table.getHeaderGroups().map(group => (

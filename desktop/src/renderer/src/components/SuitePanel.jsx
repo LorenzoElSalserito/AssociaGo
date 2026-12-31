@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import { confirmAction, notify } from '../feedback';
 import StatusChip from './StatusChip';
+import { useUnsavedForm } from '../utils/unsavedForms';
 
 const STEPS = ['intro', 'pair', 'import', 'done'];
 const CODE_PATTERN = /^[A-HJ-KMNP-Z2-9]{8}$/;
@@ -429,6 +430,7 @@ function SuiteLanSection() {
     };
 
     const on = Boolean(lan?.listening);
+    const { onInput } = useUnsavedForm(!on);
     return (
         <section className="border-top mt-4 pt-3" aria-labelledby="suite-lan-title" data-testid="suite-lan">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
@@ -464,7 +466,7 @@ function SuiteLanSection() {
             {lan && !on && (lan.candidates.length === 0 ? (
                 <Alert variant="info" className="small py-2" data-testid="suite-lan-no-address">{t('suite.lan.noAddress')}</Alert>
             ) : (
-                <Form onSubmit={turnOn} noValidate data-testid="suite-lan-form">
+                <Form onSubmit={turnOn} onInput={onInput} noValidate data-testid="suite-lan-form">
                     <div className="row g-3 mb-3">
                         <Form.Group controlId="suite-lan-address" className="col-sm-8">
                             <Form.Label className="fw-semibold small">{t('suite.lan.address')}</Form.Label>

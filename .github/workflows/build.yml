@@ -78,18 +78,21 @@ jobs:
         working-directory: ./desktop
         run: npm ci
 
-      # The rpm is the .deb converted with the owner's command, `fakeroot alien --to-rpm --scripts`,
-      # as in the local build (after-all-artifact-build.js); alien and rpmbuild come from Ubuntu.
-      - name: Install alien for the rpm
+      # The packages are read against the rules of the distributions while they are built (verify-linux-packages.js).
+      # The fpm electron-builder carries does not know the rpm of recent systems: the one of the system is used.
+      - name: Install Linux packaging tools
         if: matrix.os == 'ubuntu-latest'
-        run: sudo apt-get update && sudo apt-get install -y alien rpm fakeroot
+        run: |
+          sudo apt-get update && sudo apt-get install -y fakeroot dpkg-dev rpm cpio desktop-file-utils appstream lintian xvfb
+          sudo gem install --no-document fpm
+          fpm --version
 
       - name: Build for Linux
         if: matrix.os == 'ubuntu-latest'
         working-directory: ./desktop
         run: npm run build:linux
         env:
-          ASSOCIAGO_CI_RPM: '1'
+          USE_SYSTEM_FPM: 'true'
 
       - name: Build for Windows
         if: matrix.os == 'windows-latest'
@@ -106,6 +109,30 @@ jobs:
       - name: Verify packaging assets
         working-directory: ./desktop
         run: npm run verify:packaging
+
+      # The finished installer or disk image, installed and started with only its own Java runtime.
+      - name: Install and start the package
+        if: matrix.os != 'ubuntu-latest'
+        working-directory: ./desktop
+        timeout-minutes: 15
+        run: node scripts/installed-smoke.js
+
+      # Ubuntu lets only programs with an AppArmor profile isolate their processes: the limit stays on here.
+      - name: Install and start the deb
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: ./desktop
+        timeout-minutes: 15
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+          xvfb-run -a node scripts/installed-smoke.js
+
+      - name: Upload package start evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-start-${{ matrix.os }}
+          path: desktop/test-results/installed-smoke
+          if-no-files-found: ignore
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4

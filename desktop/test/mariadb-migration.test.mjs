@@ -192,6 +192,21 @@ function mariadbSchema(database) {
   return out;
 }
 
+test('MariaDB V21 lets notes and descriptions be longer than 255 characters, and keeps those already there', { skip }, () => withDatabase(async database => {
+  migrate(database, 1, 20);
+  const long = 'à'.repeat(3000);
+  sql(database, "INSERT INTO associations(id,name,slug,email) VALUES(1,'A','a','a@example.invalid'); INSERT INTO events(id,association_id,name,description) VALUES(1,1,'Festa','Già scritta');");
+  assert.throws(() => sql(database, `SET sql_mode='STRICT_ALL_TABLES'; UPDATE events SET description = '${long}' WHERE id = 1;`), /Data too long/);
+  const required = () => rows(database, "SELECT table_name, column_name, is_nullable FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name IN ('description','message','notes','skills','error_message','schedule_details','availability') ORDER BY 1, 2");
+  const before = required();
+  migrate(database, 21, 21);
+  assert.deepEqual(required(), before, 'what was required still is, and nothing else');
+  assert.deepEqual(rows(database, 'SELECT description FROM events'), [['Già scritta']]);
+  sql(database, `UPDATE events SET description = '${long}' WHERE id = 1;`);
+  assert.equal(rows(database, 'SELECT char_length(description) FROM events')[0][0], '3000');
+  assert.deepEqual(rows(database, "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND data_type = 'varchar' AND character_maximum_length = 255 AND column_name IN ('description','message','notes','skills','error_message','schedule_details','availability')"), []);
+}));
+
 test('MariaDB and SQLite series describe the same schema, apart from the known differences', { skip }, () => withDatabase(async database => {
   migrate(database, 1, Infinity);
   const lite = sqliteSchema();

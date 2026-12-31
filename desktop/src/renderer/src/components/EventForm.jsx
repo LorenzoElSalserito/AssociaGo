@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { associago } from '../api';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,7 @@ import { notify } from '../feedback';
 import ErrorSummary from './ErrorSummary';
 import FieldError from './FieldError';
 import { fieldErrorProps } from '../utils/fieldError';
+import useStoredRecord from '../utils/useStoredRecord';
 
 import DateField from './DateField';
 const EventForm = ({ associationId, eventId, onSuccess, onCancel }) => {
@@ -34,32 +35,24 @@ const EventForm = ({ associationId, eventId, onSuccess, onCancel }) => {
     }
   });
 
-  useEffect(() => {
-    if (isEditMode) {
-      associago.events.getById(eventId).then(data => {
-        const start = data.startDatetime ? new Date(data.startDatetime) : null;
-        const end = data.endDatetime ? new Date(data.endDatetime) : null;
-        reset({
-          name: data.name || '',
-          description: data.description || '',
-          type: data.type || 'MEETING',
-          startDate: start ? start.toISOString().split('T')[0] : '',
-          startTime: start ? start.toTimeString().slice(0, 5) : '',
-          endDate: end ? end.toISOString().split('T')[0] : '',
-          endTime: end ? end.toTimeString().slice(0, 5) : '',
-          location: data.location || '',
-          address: data.address || '',
-          maxParticipants: data.maxParticipants ?? '',
-          costMember: data.costMember ?? '',
-          costNonMember: data.costNonMember ?? '',
-          isPublic: data.public ?? data.isPublic ?? false,
-          status: data.status || 'PLANNED',
-          requireRegistration: data.requireRegistration ?? true,
-          generateInvoice: data.generateInvoice ?? false
-        });
-      }).catch(err => console.error('Error loading event:', err));
-    }
-  }, [eventId, isEditMode, reset]);
+  const waiting = useStoredRecord(eventId, associago.events.getById, data => reset({
+    name: data.name || '',
+    description: data.description || '',
+    type: data.type || 'MEETING',
+    startDate: (data.startDatetime || '').slice(0, 10),
+    startTime: (data.startDatetime || '').slice(11, 16),
+    endDate: (data.endDatetime || '').slice(0, 10),
+    endTime: (data.endDatetime || '').slice(11, 16),
+    location: data.location || '',
+    address: data.address || '',
+    maxParticipants: data.maxParticipants ?? '',
+    costMember: data.costMember ?? '',
+    costNonMember: data.costNonMember ?? '',
+    isPublic: data.public ?? data.isPublic ?? false,
+    status: data.status || 'PLANNED',
+    requireRegistration: data.requireRegistration ?? true,
+    generateInvoice: data.generateInvoice ?? false
+  }));
 
   const onSubmit = async (data) => {
     try {
@@ -94,6 +87,7 @@ const EventForm = ({ associationId, eventId, onSuccess, onCancel }) => {
     }
   };
 
+  if (waiting) return waiting;
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="p-2">
       <ErrorSummary errors={errors} submitCount={submitCount} />
@@ -137,6 +131,7 @@ const EventForm = ({ associationId, eventId, onSuccess, onCancel }) => {
             {...register('status')}
             className="form-select"
           >
+            <option value="DRAFT">{t('common.draft')}</option>
             <option value="PLANNED">{t('common.planned')}</option>
             <option value="CONFIRMED">{t('common.confirmed')}</option>
             <option value="IN_PROGRESS">{t('common.inProgress')}</option>
@@ -276,7 +271,7 @@ const EventForm = ({ associationId, eventId, onSuccess, onCancel }) => {
         <button
           type="button"
           onClick={onCancel}
-          className="btn btn-secondary"
+          className="btn btn-outline-secondary"
         >
           {t('common.cancel')}
         </button>

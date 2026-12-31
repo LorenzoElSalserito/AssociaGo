@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import keyboardKeys from '../utils/keyboardKeys';
 import { Card, Row, Col, Spinner, ListGroup } from 'react-bootstrap';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { fetchManualDocument } from './manualLoader.mjs';
+
+// The page already has its main heading: the chapters start one level below it.
+const HEADINGS = { h1: 'h2', h2: 'h3', h3: 'h4' };
 
 const ManualDashboard = () => {
     const { t, i18n } = useTranslation();
@@ -63,13 +67,13 @@ const ManualDashboard = () => {
                     <BookOpen size={24} />
                 </div>
                 <div>
-                    <h4 className="mb-0 fw-bold">{t('common.userManual')}</h4>
+                    <h2 className="h4 mb-0 fw-bold">{t('common.userManual')}</h2>
                     <p className="text-muted mb-0 small">{t('manual.completeGuideToAssociagoFeatures')}</p>
                 </div>
             </div>
 
             <Row>
-                <Col md={3} className="mb-4">
+                <Col md={4} xl={3} className="mb-4">
                     <Card className="border-0 shadow-sm h-100">
                         <Card.Body className="p-0">
                             <ListGroup variant="flush">
@@ -80,13 +84,13 @@ const ManualDashboard = () => {
                                         active={selectedDoc === doc.id}
                                         aria-current={selectedDoc === doc.id ? 'page' : undefined}
                                         onClick={() => setSelectedDoc(doc.id)}
-                                        className="border-0 py-3 px-4 d-flex justify-content-between align-items-center"
+                                        className="border-0 p-3 d-flex justify-content-between align-items-center gap-2"
                                         style={{ cursor: 'pointer' }}
                                     >
-                                        <span className={selectedDoc === doc.id ? 'fw-bold' : ''}>
+                                        <span className={`ag-manual-entry${selectedDoc === doc.id ? ' fw-bold' : ''}`}>
                                             {t(doc.title)}
                                         </span>
-                                        {selectedDoc === doc.id && <ChevronRight size={16} />}
+                                        {selectedDoc === doc.id && <ChevronRight size={16} className="flex-shrink-0" aria-hidden="true" />}
                                     </ListGroup.Item>
                                 ))}
                             </ListGroup>
@@ -94,7 +98,7 @@ const ManualDashboard = () => {
                     </Card>
                 </Col>
 
-                <Col md={9}>
+                <Col md={8} xl={9}>
                     <Card className="border-0 shadow-sm min-vh-100">
                         <Card.Body className="p-4 p-lg-5">
                             {loading ? (
@@ -103,7 +107,7 @@ const ManualDashboard = () => {
                                 </div>
                             ) : (
                                 <div className="markdown-body fade-in" key={`${selectedDoc}-${i18n.language}`}>
-                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                    <ReactMarkdown remarkPlugins={[remarkGfm, keyboardKeys]} components={HEADINGS}>
                                         {content}
                                     </ReactMarkdown>
                                 </div>
@@ -114,9 +118,9 @@ const ManualDashboard = () => {
             </Row>
 
             <style>{`
-                .markdown-body h1 { font-size: 2rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--text-color); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
-                .markdown-body h2 { font-size: 1.5rem; font-weight: 600; margin-top: 2rem; margin-bottom: 1rem; color: var(--text-color); }
-                .markdown-body h3 { font-size: 1.25rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.75rem; color: var(--text-muted); }
+                .markdown-body h2 { font-size: 2rem; font-weight: 700; margin-bottom: 1.5rem; color: var(--text-color); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+                .markdown-body h3 { font-size: 1.5rem; font-weight: 600; margin-top: 2rem; margin-bottom: 1rem; color: var(--text-color); }
+                .markdown-body h4 { font-size: 1.25rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.75rem; color: var(--text-muted); }
                 .markdown-body p { margin-bottom: 1rem; line-height: 1.6; color: var(--text-color); }
                 .markdown-body ul, .markdown-body ol { margin-bottom: 1rem; padding-left: 1.5rem; color: var(--text-color); }
                 .markdown-body li { margin-bottom: 0.5rem; }
@@ -124,8 +128,8 @@ const ManualDashboard = () => {
                 .markdown-body blockquote { border-left: 4px solid var(--primary-color); padding-left: 1rem; color: var(--text-muted); font-style: italic; margin-bottom: 1rem; }
                 .markdown-body { max-width: 860px; overflow-wrap: anywhere; }
                 .markdown-body a { color: var(--primary-color); }
-                .markdown-body code { background: var(--surface-muted); color: var(--text-color); padding: .1rem .35rem; border-radius: 4px; font-size: .875em; }
-                .markdown-body kbd { background: var(--surface-muted); color: var(--text-color); border: 1px solid var(--border-color); border-bottom-width: 2px; border-radius: 4px; padding: .05rem .4rem; font-size: .8125em; }
+                .markdown-body code { overflow-wrap: anywhere; background: var(--surface-muted); color: var(--text-color); padding: .1rem .35rem; border-radius: 4px; font-size: max(.875em, var(--ag-font-size-xs)); }
+                .markdown-body kbd { background: var(--surface-muted); color: var(--text-color); border: 1px solid var(--border-color); border-bottom-width: 2px; border-radius: 4px; padding: .05rem .4rem; font-size: max(.8125em, var(--ag-font-size-xs)); }
                 .markdown-body hr { border-color: var(--border-color); opacity: 1; margin: 2rem 0; }
                 .markdown-body table { display: block; overflow-x: auto; width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; font-size: .9rem; }
                 .markdown-body th, .markdown-body td { border: 1px solid var(--border-color); padding: .55rem .8rem; text-align: left; vertical-align: top; }

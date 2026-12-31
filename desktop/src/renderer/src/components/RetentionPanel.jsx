@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form } from 'react-bootstrap';
+import Table from './common/Table';
 import { Archive, UserX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -66,7 +67,7 @@ export default function RetentionPanel({ associationId }) {
         <Card className="border-0 shadow-sm" as="section" aria-labelledby="retention-title" data-testid="retention-panel">
             <Card.Body>
                 <div className="d-flex justify-content-between align-items-center mb-1">
-                    <h6 id="retention-title" className="mb-0"><Archive size={18} className="me-2" aria-hidden="true" />{t('retention.title')}</h6>
+                    <h2 id="retention-title" className="h6 mb-0"><Archive size={18} className="me-2" aria-hidden="true" />{t('retention.title')}</h2>
                     <Badge bg={people.length + guests > 0 ? 'warning' : 'secondary'} text={people.length + guests > 0 ? 'dark' : undefined}
                         title={t('retention.dueCount', { count: people.length + guests })}>{people.length + guests}</Badge>
                 </div>

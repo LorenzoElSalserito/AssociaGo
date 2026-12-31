@@ -88,6 +88,7 @@ run('Building renderer/main bundle (build)', npmCmd, ['run', 'build'], desktopDi
 run('Writing third-party notices', process.execPath, [path.join(__dirname, 'third-party-notices.js')], desktopDir);
 
 copyIcons();
+run('Writing the Linux application card', process.execPath, [path.join(__dirname, 'linux-files.js')], desktopDir);
 run('Verifying packaging assets', npmCmd, ['run', 'verify:packaging'], desktopDir);
 
 console.log('\n[package-prepare] All steps completed successfully.');

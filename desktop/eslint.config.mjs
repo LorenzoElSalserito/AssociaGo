@@ -58,7 +58,7 @@ export default [
   },
   {
     // Electron main process, preload, build scripts, tests and tool configs run in Node.
-    files: ['src/main/**', 'src/preload/**', 'scripts/**', 'test/**', 'e2e/**', '*.{js,cjs,mjs}'],
+    files: ['src/main/**', 'src/preload/**', 'assistant/**', 'scripts/**', 'test/**', 'e2e/**', '*.{js,cjs,mjs}'],
     languageOptions: { globals: { ...shared, ...nodeGlobals } }
   }
 ]

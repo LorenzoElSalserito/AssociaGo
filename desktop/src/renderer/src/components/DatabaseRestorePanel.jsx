@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, DatabaseBackup, FileDown } from 'lucide-react';
 import { associago } from '../api';
 import { saveBlob } from '../utils/download';
+import { localDay } from '../utils/localDate';
 
 // Database export and verified restore (B-10, TRD-SYN-003/004). The export is a consistent
 // snapshot made by the backend. The restore is checked by the backend first, confirmed by
@@ -21,7 +22,7 @@ export default function DatabaseRestorePanel({ local }) {
     setBusy(true); setError(null);
     try {
       const blob = await associago.exportDatabase();
-      const stamp = new Date().toISOString().slice(0, 10);
+      const stamp = localDay();
       saveBlob(blob, `${t('restore.exportFileName')}-${stamp}.${local ? 'db' : 'json'}`);
     } catch (e) {
       setError(e.message);
@@ -91,7 +92,7 @@ export default function DatabaseRestorePanel({ local }) {
         </>}
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={cancel} disabled={busy}>{t('common.cancel')}</Button>
+        <Button variant="outline-secondary" onClick={cancel} disabled={busy}>{t('common.cancel')}</Button>
         <Button variant="danger" onClick={apply} disabled={busy} data-testid="restore-confirm">
           {busy && <Spinner size="sm" className="me-2" aria-hidden="true" />}
           {t(busy ? 'restore.running' : 'restore.confirm')}

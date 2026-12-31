@@ -594,7 +594,14 @@ const privacyRequests = {
     anonymize: (id, erasure) => apiRequest(`/v1/privacy/requests/${id}/anonymize`, { method: 'POST', body: erasure }),
 };
 
-// Retention of personal data: who is due for anonymization, and the confirmed run.
+// AI assistants: the association's switches (administrators) and the personal connections of the signed-in account.
+const assistants = {
+    status: () => apiRequest('/v1/assistants'),
+    update: (settings) => apiRequest('/v1/assistants/settings', { method: 'PUT', body: settings }),
+    connect: (connection) => apiRequest('/v1/assistants/tokens', { method: 'POST', body: connection }),
+    revoke: (id) => apiRequest(`/v1/assistants/tokens/${id}`, { method: 'DELETE' }),
+};
+
 // Suite channel with LibrePM (administrators): pairing, state and the adoption wizard.
 const suite = {
     status: () => apiRequest('/v1/suite/status'),
@@ -609,6 +616,7 @@ const suite = {
     propose: (types) => apiRequest('/v1/suite/proposals', { method: 'POST', body: { types } }),
 };
 
+// Retention of personal data: who is due for anonymization, and the confirmed run.
 const privacyRetention = {
     overview: () => apiRequest('/v1/privacy/retention'),
     anonymize: (userIds) => apiRequest('/v1/privacy/retention/anonymize', { method: 'POST', body: { userIds } }),
@@ -967,6 +975,7 @@ export const associago = {
     privacyRequests,
     privacyRetention,
     suite,
+    assistants,
     signatures,
     communications,
     csvImport,

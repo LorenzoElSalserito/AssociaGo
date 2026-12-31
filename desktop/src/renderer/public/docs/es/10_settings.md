@@ -1,6 +1,6 @@
 # 10. Ajustes y base de datos
 
-Los **Ajustes** se abren desde la barra lateral o desde el menú del perfil, arriba a la derecha. Hay nueve pestañas: **Perfil de la asociación**, **Finanzas**, **General**, **Registro**, **Firmas**, **Base de datos**, **Registro de actividad**, **Usuarios** y **Mi cuenta**. Las pestañas que tu rol no puede usar no aparecen (consulta 10.7).
+Los **Ajustes** se abren desde la barra lateral o desde el menú del perfil, arriba a la derecha. Las pestañas son: **Perfil de la asociación**, **Finanzas**, **General**, **Registro**, **Firmas**, **Base de datos**, **Suite**, **Asistentes de IA**, **Registro de actividad**, **Usuarios** y **Mi cuenta**. Las pestañas que tu rol no puede usar no aparecen (consulta 10.7).
 
 ## 10.1 Perfil de la asociación
 
@@ -171,3 +171,25 @@ Si LibrePM está en otro ordenador de la misma red, una persona administradora a
 Para vincular, muestra el código como siempre: el recuadro muestra también la dirección y la **huella** del certificado de este ordenador, que se escriben y comparan en LibrePM. Si prefieres escribir aquí el código de LibrePM, introduce la dirección https que muestra LibrePM, pulsa **Leer la huella** y compárala grupo por grupo con la que muestra LibrePM: si un solo carácter es distinto, no vincules. Desde ese momento cada aplicación solo confía en el certificado comparado. Si el certificado de la otra aplicación cambia, el recuadro lo indica y no se intercambia nada hasta que desvincules y vuelvas a vincular.
 
 El certificado dura cinco años y un mes antes de caducar el recuadro te avisa. **Nuevo certificado** lo sustituye y termina los vínculos hechos en la red local con el anterior, que luego vuelves a hacer. La activación, la desactivación y cada nuevo certificado aparecen en el **Registro de actividad**.
+
+## 10.9 Asistentes de IA
+
+Un asistente de IA instalado en este ordenador (Claude Code, Claude Desktop, Codex, Gemini CLI u otro que use MCP) puede leer los datos de la asociación y preparar borradores. La función está **desactivada** hasta que un administrador la activa, y AssociaGo nunca inicia un asistente por su cuenta.
+
+> Lo que lee un asistente llega a la empresa que lo gestiona. Antes de activar la función comprueba que la asociación esté de acuerdo.
+
+### Activar la función
+Un administrador abre **Ajustes › Asistentes de IA** y activa **Permitir los asistentes de IA en esta asociación**. El interruptor **Permitir también nombres, contactos y textos libres** va aparte: sin él, un asistente ve fechas, lugares, estados, totales y el número de socios, pero no a las personas. Desactivar la función tiene efecto inmediato para todos y retira también el permiso sobre datos de personas.
+
+Códigos fiscales, certificados médicos, solicitudes sobre datos personales, movimientos concretos, votos y asistencias nunca salen de AssociaGo, elijas lo que elijas.
+
+### Conectar un asistente
+Cada usuario crea sus propias conexiones:
+1. Pulsa **Nueva conexión** y elige el asistente.
+2. Elige qué **Puede leer** y qué **Puede crear**. Solo aparecen las opciones que permite tu rol.
+3. Elige la **Duración** (7, 30, 90 o 365 días) y pulsa **Crear conexión**.
+4. Pulsa **Copiar** y pega el texto donde se indica. Contiene la clave, que no se podrá volver a ver: si la pierdes, revoca la conexión y crea otra.
+
+El asistente funciona mientras AssociaGo está abierto. Los eventos y las comunicaciones que crea son siempre **borradores**: revísalos tú y después confírmalos o envíalos. Un vencimiento creado por un asistente es un vencimiento abierto normal.
+
+**Revocar** cierra una conexión de inmediato. Un cambio de contraseña también las cierra todas; si cambia tu rol, los permisos que ya no tienes dejan de valer. Cada lectura, creación o solicitud rechazada aparece en el **Registro de actividad**, área **Asistentes de IA**, con el nombre de la conexión.

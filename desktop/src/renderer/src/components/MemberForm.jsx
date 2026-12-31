@@ -9,10 +9,11 @@ import ErrorSummary from './ErrorSummary';
 
 import DateField from './DateField';
 import MemberConsents from './MemberConsents';
+import { localDay } from '../utils/localDate';
 const MemberForm = ({ associationId, associationType, memberId, onSuccess, onCancel }) => {
   const { t } = useTranslation();
   const isASD = associationType === 'ASD';
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDay();
   const { register, handleSubmit, setValue, reset, getValues, watch, formState: { errors, isSubmitting, submitCount } } = useForm({
     mode: 'onBlur', // DS-FRM-002: validate on leaving the field and on submit
     shouldFocusError: false, // ErrorSummary takes the focus (DS-FRM-003)
@@ -108,7 +109,8 @@ const MemberForm = ({ associationId, associationType, memberId, onSuccess, onCan
             notes: data.medicalCertNotes
           });
         } catch (medError) {
-          console.warn('Member created but medical certificate save failed', medError);
+          console.warn('Member saved but medical certificate save failed', medError);
+          notify.error(t('memberForm.medicalCertFailed'));
         }
       }
 
@@ -415,7 +417,7 @@ const MemberForm = ({ associationId, associationType, memberId, onSuccess, onCan
         <button
           type="button"
           onClick={onCancel}
-          className="btn btn-secondary"
+          className="btn btn-outline-secondary"
         >
           {t('common.cancel')}
         </button>

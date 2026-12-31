@@ -7,7 +7,10 @@ const requiredFiles = [
   'out/main/index.js',
   'out/preload/index.js',
   'out/renderer/index.html',
-  'out/renderer/splash.html'
+  'out/renderer/splash.html',
+  'assistant/server.cjs',
+  'assistant/tools.cjs',
+  'assistant/catalog.cjs'
 ]
 
 const missing = requiredFiles.filter((relativePath) => {

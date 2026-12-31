@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Form, Modal, Spinner, Table } from 'react-bootstrap';
+import { Alert, Button, Form, Modal, Spinner } from 'react-bootstrap';
+import Table from './common/Table';
 import { KeyRound, Pencil, UserPlus, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
 import { confirmAction, notify } from '../feedback';
 import StatusChip from './StatusChip';
 import { ACCOUNT_PASSWORD_MIN, ROLES, USERNAME_PATTERN, normalizeUsername } from '../access';
+import FormModal from './FormModal';
 
 const EMPTY = { username: '', displayName: '', role: 'READ_ONLY', password: '', active: true };
 
@@ -113,7 +115,7 @@ const UsersPanel = ({ currentUser }) => {
                 <div className="d-flex align-items-start gap-2">
                     <Users size={20} className="text-muted mt-1 flex-shrink-0" aria-hidden="true" />
                     <div>
-                        <h5 className="fw-bold mb-1">{t('accounts.title')}</h5>
+                        <h2 className="h5 fw-bold mb-1">{t('accounts.title')}</h2>
                         <p className="text-muted small mb-0">{t('accounts.intro')}</p>
                     </div>
                 </div>
@@ -128,7 +130,7 @@ const UsersPanel = ({ currentUser }) => {
                 {loading ? (
                     <div className="text-center p-4"><Spinner animation="border" variant="primary" role="status"><span className="visually-hidden">{t('common.loading')}</span></Spinner></div>
                 ) : !error && (
-                    <Table responsive hover size="sm" className="align-middle mb-3">
+                    <div className="ag-data-table-frame"><Table responsive hover size="sm" className="align-middle mb-3 ag-data-table ag-data-table--wide">
                         <caption className="visually-hidden">{t('accounts.title')}</caption>
                         <thead>
                             <tr>
@@ -143,14 +145,14 @@ const UsersPanel = ({ currentUser }) => {
                         <tbody>
                             {accounts.map(account => (
                                 <tr key={account.id} className={account.active ? undefined : 'text-muted'}>
-                                    <td>{account.displayName}{isMe(account) && <span className="text-muted small"> {t('accounts.you')}</span>}</td>
-                                    <td><code>{account.username}</code></td>
-                                    <td>{t(`role.${account.role}`)}</td>
-                                    <td>
+                                    <td data-label={t('auth.fullName')}>{account.displayName}{isMe(account) && <span className="text-muted small"> {t('accounts.you')}</span>}</td>
+                                    <td data-label={t('auth.username')}><code>{account.username}</code></td>
+                                    <td data-label={t('accounts.col.role')}>{t(`role.${account.role}`)}</td>
+                                    <td data-label={t('accounts.col.status')}>
                                         <StatusChip domain="active" value={account.active} className="me-1">{t(account.active ? 'accounts.active' : 'accounts.inactive')}</StatusChip>
                                         {account.active && account.mustChangePassword && <StatusChip domain="account" value="MUST_CHANGE">{t('accounts.mustChange')}</StatusChip>}
                                     </td>
-                                    <td className="small text-nowrap">{formatDate(account.lastLoginAt)}</td>
+                                    <td data-label={t('accounts.col.lastLogin')} className="small text-nowrap">{formatDate(account.lastLoginAt)}</td>
                                     <td className="text-end text-nowrap">
                                         <Button size="sm" variant="outline-secondary" className="me-1" onClick={() => open('edit', account)}
                                             aria-label={t('accounts.editTitle', { name: account.displayName })}><Pencil size={14} aria-hidden="true" /></Button>
@@ -163,7 +165,7 @@ const UsersPanel = ({ currentUser }) => {
                                 </tr>
                             ))}
                         </tbody>
-                    </Table>
+                    </Table></div>
                 )}
             </div>
 
@@ -174,10 +176,10 @@ const UsersPanel = ({ currentUser }) => {
                 </dl>
             </details>
 
-            <Modal show={Boolean(dialog)} onHide={close} centered>
+            <FormModal show={Boolean(dialog)} onHide={close} centered aria-labelledby="user-form-title">
                 <Form onSubmit={submit} noValidate>
                     <Modal.Header closeButton closeLabel={t('common.close')}>
-                        <Modal.Title as="h2" className="h5">{title}</Modal.Title>
+                        <Modal.Title id="user-form-title" as="h2" className="h5">{title}</Modal.Title>
                     </Modal.Header>
                     <Modal.Body>
                         {formError && <div className="alert alert-danger py-2 small" role="alert">{formError}</div>}
@@ -215,7 +217,7 @@ const UsersPanel = ({ currentUser }) => {
                         <Button type="submit" disabled={saving}>{saving ? <Spinner size="sm" animation="border" /> : t('common.save')}</Button>
                     </Modal.Footer>
                 </Form>
-            </Modal>
+            </FormModal>
             <style>{`
                 .ag-role-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--ag-space-2) var(--ag-space-4); }
                 .ag-role-list dt { font-weight: 600; }

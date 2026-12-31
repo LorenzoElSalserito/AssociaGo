@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, Button, Form, Row, Col, Alert, Spinner, Image } from 'react-bootstrap';
 import { Upload, Trash2, Save, PenTool } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
+import { confirmAction, notify } from '../feedback';
+import { LoadErrorState } from './ListStates';
+import { useUnsavedChanges } from '../utils/unsavedForms';
 
 const ROLES = [
     { key: 'PRESIDENT', titleKey: 'common.president' },
@@ -14,6 +17,8 @@ const SignaturePanel = ({ associationId }) => {
     const { t } = useTranslation();
     const [signatures, setSignatures] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
+    const loaded = useRef(false);
     const [message, setMessage] = useState(null);
     const [imageUrls, setImageUrls] = useState({});
 
@@ -21,11 +26,13 @@ const SignaturePanel = ({ associationId }) => {
         if (associationId) loadSignatures();
     }, [associationId]);
 
+    // The cards stay on screen while the list is read again: the others may be being written.
     const loadSignatures = async () => {
-        setLoading(true);
+        setFailed(false);
         try {
             const data = await associago.signatures.getAll(associationId);
             setSignatures(data || []);
+            loaded.current = true;
             const urls = {};
             for (const sig of (data || [])) {
                 if (sig.signatureImage || sig.signatureMimeType) {
@@ -35,6 +42,8 @@ const SignaturePanel = ({ associationId }) => {
             setImageUrls(urls);
         } catch (e) {
             console.error(e);
+            if (loaded.current) notify.error(t('list.loadError'));
+            else setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -50,8 +59,10 @@ const SignaturePanel = ({ associationId }) => {
             });
             setMessage({ type: 'success', text: t('settings.signatureSavedSuccessfully') });
             loadSignatures();
+            return true;
         } catch (e) {
             setMessage({ type: 'danger', text: e.message });
+            return false;
         }
     };
 
@@ -65,7 +76,8 @@ const SignaturePanel = ({ associationId }) => {
         }
     };
 
-    const handleDeleteImage = async (sigId) => {
+    const handleDeleteImage = async (sigId, name) => {
+        if (!(await confirmAction({ title: t('confirm.signatureImage.title', { name }), message: t('confirm.cannotUndo'), confirmLabel: t('confirm.signatureImage.action'), danger: true }))) return;
         try {
             await associago.signatures.deleteImage(sigId);
             setMessage({ type: 'success', text: t('settings.signatureImageRemoved') });
@@ -76,6 +88,7 @@ const SignaturePanel = ({ associationId }) => {
     };
 
     if (loading) return <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>;
+    if (failed) return <LoadErrorState onRetry={() => { setLoading(true); loadSignatures(); }} />;
 
     return (
         <div>
@@ -111,12 +124,13 @@ const SignatureCard = ({ role, signature, imageUrl, onSave, onUploadImage, onDel
     const [name, setName] = useState(signature?.signerName || '');
     const [title, setTitle] = useState(signature?.signerTitle || t(role.titleKey));
     const [dirty, setDirty] = useState(false);
+    useUnsavedChanges(dirty);
 
     useEffect(() => {
         setName(signature?.signerName || '');
         setTitle(signature?.signerTitle || t(role.titleKey));
         setDirty(false);
-    }, [signature]);
+    }, [signature?.signerName, signature?.signerTitle]);
 
     const handleFileChange = (e) => {
         const file = e.target.files[0];
@@ -128,12 +142,12 @@ const SignatureCard = ({ role, signature, imageUrl, onSave, onUploadImage, onDel
     return (
         <Card className="border-0 shadow-sm h-100">
             <Card.Header className="bg-white border-bottom">
-                <h6 className="mb-0">{t(role.titleKey)}</h6>
+                <h2 className="h6 mb-0">{t(role.titleKey)}</h2>
             </Card.Header>
             <Card.Body>
                 <Form.Group className="mb-3">
-                    <Form.Label htmlFor="signature-panel-field" className="small fw-bold">{t('common.name')}</Form.Label>
-                    <Form.Control id="signature-panel-field"
+                    <Form.Label htmlFor={`signature-${role.key}-name`} className="small fw-bold">{t('common.name')}</Form.Label>
+                    <Form.Control id={`signature-${role.key}-name`}
                         size="sm"
                         value={name}
                         onChange={e => { setName(e.target.value); setDirty(true); }}
@@ -141,8 +155,8 @@ const SignatureCard = ({ role, signature, imageUrl, onSave, onUploadImage, onDel
                     />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                    <Form.Label htmlFor="signature-panel-field-2" className="small fw-bold">{t('common.title')}</Form.Label>
-                    <Form.Control id="signature-panel-field-2"
+                    <Form.Label htmlFor={`signature-${role.key}-title`} className="small fw-bold">{t('common.title')}</Form.Label>
+                    <Form.Control id={`signature-${role.key}-title`}
                         size="sm"
                         value={title}
                         onChange={e => { setTitle(e.target.value); setDirty(true); }}
@@ -150,7 +164,7 @@ const SignatureCard = ({ role, signature, imageUrl, onSave, onUploadImage, onDel
                 </Form.Group>
 
                 {dirty && (
-                    <Button variant="primary" size="sm" className="mb-3 w-100" onClick={() => { onSave(role.key, name, title); setDirty(false); }}>
+                    <Button variant="primary" size="sm" className="mb-3 w-100" onClick={async () => { if (await onSave(role.key, name, title)) setDirty(false); }}>
                         <Save size={14} className="me-1" /> {t('common.save')}
                     </Button>
                 )}
@@ -158,9 +172,9 @@ const SignatureCard = ({ role, signature, imageUrl, onSave, onUploadImage, onDel
                 <div className="border rounded p-3 text-center bg-light" style={{ minHeight: 100 }}>
                     {imageUrl ? (
                         <div>
-                            <Image src={imageUrl} fluid style={{ maxHeight: 80 }} className="mb-2" />
+                            <Image src={imageUrl} alt={signature.signerName || t(role.titleKey)} fluid style={{ maxHeight: 80 }} className="mb-2" />
                             <div>
-                                <Button variant="outline-danger" size="sm" onClick={() => onDeleteImage(signature.id)}>
+                                <Button variant="outline-danger" size="sm" onClick={() => onDeleteImage(signature.id, signature.signerName || t(role.titleKey))}>
                                     <Trash2 size={14} className="me-1" /> {t('common.delete')}
                                 </Button>
                             </div>
@@ -175,8 +189,8 @@ const SignatureCard = ({ role, signature, imageUrl, onSave, onUploadImage, onDel
 
                 {signature?.id && (
                     <div className="mt-2">
-                        <Form.Label htmlFor="signature-panel-field-3" className="small fw-bold">{t('settings.uploadSignatureImage')}</Form.Label>
-                        <Form.Control id="signature-panel-field-3" type="file" size="sm" accept="image/png,image/jpeg" onChange={handleFileChange} />
+                        <Form.Label htmlFor={`signature-${role.key}-image`} className="small fw-bold">{t('settings.uploadSignatureImage')}</Form.Label>
+                        <Form.Control id={`signature-${role.key}-image`} type="file" size="sm" accept="image/png,image/jpeg" onChange={handleFileChange} />
                         <Form.Text className="text-muted">{t('settings.pngOrJpgTransparentBackgroundRecommended')}</Form.Text>
                     </div>
                 )}

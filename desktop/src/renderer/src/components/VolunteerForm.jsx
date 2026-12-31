@@ -7,6 +7,7 @@ import ErrorSummary from './ErrorSummary';
 import FieldError from './FieldError';
 import { fieldErrorProps } from '../utils/fieldError';
 import useFormValidation from '../utils/useFormValidation';
+import useStoredRecord from '../utils/useStoredRecord';
 
 const VolunteerForm = ({ associationId, volunteerId, onSuccess, onCancel }) => {
     const { t } = useTranslation();
@@ -28,24 +29,18 @@ const VolunteerForm = ({ associationId, volunteerId, onSuccess, onCancel }) => {
     });
 
     useEffect(() => {
-        associago.members.getAll().then(setMembers).catch(console.error);
+        associago.members.getAll().then(setMembers).catch(() => notify.error(t('list.loadError')));
     }, []);
 
-    useEffect(() => {
-        if (isEditMode) {
-            associago.volunteers.getById(id)
-                .then(data => {
-                    setFormData({
-                        userId: data.userId ?? '',
-                        skills: data.skills || '',
-                        availability: data.availability || '',
-                        status: data.status || 'ACTIVE',
-                        notes: data.notes || ''
-                    });
-                })
-                .catch(err => console.error(err));
-        }
-    }, [id, isEditMode]);
+    const waiting = useStoredRecord(id, associago.volunteers.getById, data => {
+        setFormData({
+            userId: data.userId ?? '',
+            skills: data.skills || '',
+            availability: data.availability || '',
+            status: data.status || 'ACTIVE',
+            notes: data.notes || ''
+        });
+    });
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -76,6 +71,7 @@ const VolunteerForm = ({ associationId, volunteerId, onSuccess, onCancel }) => {
         }
     };
 
+    if (waiting) return waiting;
     return (
         <form {...formProps} onSubmit={handleSubmit} className="p-2">
             <ErrorSummary errors={errors} submitCount={submitCount} />
@@ -151,7 +147,7 @@ const VolunteerForm = ({ associationId, volunteerId, onSuccess, onCancel }) => {
                 <button
                     type="button"
                     onClick={onCancel || (() => navigate('/volunteers'))}
-                    className="btn btn-secondary"
+                    className="btn btn-outline-secondary"
                 >
                     {t('common.cancel')}
                 </button>

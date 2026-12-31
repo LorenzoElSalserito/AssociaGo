@@ -15,6 +15,7 @@ const CouponList = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     const [coupons, setCoupons] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [showForm, setShowForm] = useState(false);
     const [selectedCoupon, setSelectedCoupon] = useState(null);
     // Coupons valid for one activity or event, when opened from its page ("Valid coupons").
@@ -40,11 +41,13 @@ const CouponList = ({ associationId, shell }) => {
 
     const fetchCoupons = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const data = await associago.coupons.getByAssociation(associationId);
             setCoupons(data);
         } catch (error) {
             console.error("Error fetching coupons:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -110,7 +113,7 @@ const CouponList = ({ associationId, shell }) => {
         return (
             <Card className="border-0 shadow-sm">
                 <Card.Header className="bg-white border-bottom-0 pt-4 pb-0">
-                    <h5 className="mb-0">{selectedCoupon ? t('coupons.editCoupon') : t('coupons.newCoupon')}</h5>
+                    <h2 className="h5 mb-0">{selectedCoupon ? t('coupons.editCoupon') : t('coupons.newCoupon')}</h2>
                 </Card.Header>
                 <Card.Body>
                     <CouponForm
@@ -146,7 +149,7 @@ const CouponList = ({ associationId, shell }) => {
             <Card className="border-0 shadow-sm">
                 <Card.Body className="p-0">
                     <DataTable id="coupons" caption={t('coupons.manageDiscountCoupons')} columns={columns} data={shown}
-                        getRowId={c => String(c.id)} loading={loading} initialSort={[{ id: 'code', desc: false }]}
+                        getRowId={c => String(c.id)} loading={loading} failed={failed} onRetry={fetchCoupons} initialSort={[{ id: 'code', desc: false }]}
                         emptyText={scope ? t('couponList.noneApplicable') : t('coupons.noCouponsFound')} />
                 </Card.Body>
             </Card>

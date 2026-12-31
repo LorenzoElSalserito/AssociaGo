@@ -1,5 +1,6 @@
 package com.associago.security.account;
 
+import com.associago.assistant.AssistantTokens;
 import com.associago.compliance.AuditService;
 import com.associago.security.account.dto.AccountCreateDTO;
 import com.associago.security.account.dto.AccountUpdateDTO;
@@ -28,15 +29,17 @@ public class AccountService {
     private final PasswordEncoder encoder;
     private final AccountSessions sessions;
     private final AuditService audit;
+    private final AssistantTokens assistantTokens;
     // Compared against when the username does not exist, so a wrong name takes as long as a wrong password.
     private final String dummyHash;
 
     public AccountService(AppAccountRepository accounts, PasswordEncoder encoder, AccountSessions sessions,
-                          AuditService audit) {
+                          AuditService audit, AssistantTokens assistantTokens) {
         this.accounts = accounts;
         this.encoder = encoder;
         this.sessions = sessions;
         this.audit = audit;
+        this.assistantTokens = assistantTokens;
         this.dummyHash = encoder.encode("not-an-account-password");
     }
 
@@ -122,6 +125,7 @@ public class AccountService {
             sessions.refresh(saved);
         } else {
             sessions.closeAccount(saved.getId());
+            assistantTokens.revokeAll(saved.getId(), now());
         }
         audit.record(associationId, "ACCOUNT_UPDATE", "AppAccount", saved.getId(),
                 saved.getUsername() + " " + saved.getRole() + (saved.isActive() ? "" : " inactive"));
@@ -137,6 +141,7 @@ public class AccountService {
         account.setUpdatedAt(now());
         AppAccount saved = accounts.save(account);
         sessions.closeAccount(saved.getId());
+        assistantTokens.revokeAll(saved.getId(), now());
         audit.record(associationId, "ACCOUNT_PASSWORD_RESET", "AppAccount", saved.getId(), saved.getUsername());
         return saved;
     }
@@ -156,6 +161,7 @@ public class AccountService {
         account.setMustChangePassword(false);
         account.setUpdatedAt(now());
         AppAccount saved = accounts.save(account);
+        assistantTokens.revokeAll(saved.getId(), now());
         audit.record(saved.getAssociationId(), "PASSWORD_CHANGE", "AppAccount", saved.getId(), saved.getUsername());
         return saved;
     }
@@ -172,6 +178,7 @@ public class AccountService {
         account.setUpdatedAt(now());
         AppAccount saved = accounts.save(account);
         sessions.closeAccount(saved.getId());
+        assistantTokens.revokeAll(saved.getId(), now());
         audit.recordAs(saved.getId(), saved.getDisplayName(), associationId, "ACCOUNT_RECOVERY", "AppAccount", saved.getId(),
                 saved.getUsername());
         return saved;

@@ -84,6 +84,25 @@ class BackendStartupIT {
             HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(200);
     }
 
+    /** ADR-020: the AI assistants' server reads where the backend is from a file with no secret in it. */
+    @Test
+    void theAssistantsServerFindsTheBackendWithoutSecrets() throws Exception {
+        Path file = DATA_PATH.resolve("config").resolve("local-api.json");
+        JsonNode json = readConnectionJson(file);
+        java.util.List<String> names = new java.util.ArrayList<>();
+        json.fieldNames().forEachRemaining(names::add);
+        assertThat(names).containsExactlyInAnyOrder("schema", "port", "pid");
+        assertThat(json.path("port").asInt()).isEqualTo(port);
+        assertThat(json.path("pid").asLong()).isEqualTo(ProcessHandle.current().pid());
+        if (Files.getFileStore(file).supportsFileAttributeView("posix")) {
+            assertThat(java.nio.file.attribute.PosixFilePermissions.toString(Files.getPosixFilePermissions(file)))
+                .isEqualTo("rw-------");
+        }
+        URI api = URI.create("http://127.0.0.1:" + json.path("port").asInt() + "/api/local/v1/session");
+        assertThat(HttpClient.newHttpClient().send(HttpRequest.newBuilder(api).GET().build(),
+            HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(401);
+    }
+
     private JsonNode readConnectionJson(Path connectionFile) throws Exception {
         long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
         while (System.nanoTime() < deadline) {

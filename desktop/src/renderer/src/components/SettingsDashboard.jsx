@@ -23,8 +23,9 @@ import RetentionPanel from './RetentionPanel';
 import MyAccountPanel from './MyAccountPanel';
 import UsersPanel from './UsersPanel';
 import SuitePanel from './SuitePanel';
+import AssistantsPanel from './AssistantsPanel';
 import { canRead, canWrite } from '../access';
-import { KeyRound, Link2, Users } from 'lucide-react';
+import { Bot, KeyRound, Link2, Users } from 'lucide-react';
 import { confirmAction, notify } from '../feedback';
 import RequiredLegend from './RequiredLegend';
 import { formatMoney } from '../utils/format';
@@ -32,17 +33,21 @@ import { formatMoney } from '../utils/format';
 import DateField from './DateField';
 import StatusChip from './StatusChip';
 import { ZOOM_LEVELS } from '../zoom';
+import { LoadErrorState } from './ListStates';
+import { askToLeave, hasUnsavedForm, useUnsavedChanges, useUnsavedForm } from '../utils/unsavedForms';
 const SettingsDashboard = ({ shell }) => {
   const { t, i18n } = useTranslation();
 
   const role = shell.currentUser?.role;
   // What the role may open (the backend refuses the rest anyway): users, database and suite to administrators only.
-  const tabAllowed = (tab) => ({ users: canRead(role, 'ACCOUNTS'), database: canRead(role, 'SYSTEM'), suite: canRead(role, 'SYSTEM'), audit: canRead(role, 'AUDIT') }[tab] ?? true);
+  const system = canRead(role, 'SYSTEM');
+  const tabAllowed = (tab) => ({ users: canRead(role, 'ACCOUNTS'), database: system, suite: system, audit: canRead(role, 'AUDIT') }[tab] ?? true);
   const [activeTab, setActiveTab] = useState(() => {
     const wanted = shell.navTarget?.page === 'settings' ? shell.navTarget.tab : null;
     return wanted && tabAllowed(wanted) ? wanted : 'association';
   });
   const [isEditing, setIsEditing] = useState(false);
+  const { form: profileForm, onInput: onProfileInput } = useUnsavedForm(isEditing);
   const [appVersion, setAppVersion] = useState(''); // Loaded from Electron
   const [backendVersion, setBackendVersion] = useState('');
 
@@ -61,6 +66,8 @@ const SettingsDashboard = ({ shell }) => {
     useRemoteDb: false, dbType: 'sqlite', dbHost: '', dbPort: 3306,
     dbName: '', dbUser: '', dbPassword: '', dbSsl: false
   });
+  const [savedDbConfig, setSavedDbConfig] = useState(dbConfig);
+  const databaseForm = useUnsavedChanges(dbConfig !== savedDbConfig);
   const [logoUrl, setLogoUrl] = useState(null);
 
   // Finance State
@@ -70,6 +77,8 @@ const SettingsDashboard = ({ shell }) => {
 
   // General State
   const [loading, setLoading] = useState(false);
+  // Without what is saved there is no form: saving empty fields would erase it.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [message, setMessage] = useState(null);
   // A remote database puts the registry on someone else's server: the privacy duty is restated every time.
   const [privacyPrompt, setPrivacyPrompt] = useState(false);
@@ -79,21 +88,24 @@ const SettingsDashboard = ({ shell }) => {
   const currentTheme = shell?.theme || localTheme;
   const setTheme = shell?.setTheme || setLocalTheme;
 
+  // Read once per association, not at every tab: what is being written in the profile or in the database settings stays.
   useEffect(() => {
-    if (shell.currentAssociationId) {
-        loadData();
-        if (activeTab === 'finance') loadPaymentMethods();
-    }
+    if (shell.currentAssociationId) loadData();
     if (window.api && window.api.getAppVersion) {
         window.api.getAppVersion().then(v => setAppVersion(v));
     }
     associago.getBackendInfo().then(info => {
         if (info?.version) setBackendVersion(info.version);
     }).catch(() => {});
+  }, [shell.currentAssociationId]);
+
+  useEffect(() => {
+    if (shell.currentAssociationId && activeTab === 'finance') loadPaymentMethods();
   }, [shell.currentAssociationId, activeTab]);
 
-  const loadData = async () => {
+  const loadData = async ({ database = system } = {}) => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const assocData = await associago.getAssociationProfile(shell.currentAssociationId);
       if (assocData) {
@@ -119,13 +131,16 @@ const SettingsDashboard = ({ shell }) => {
             regolamento_path: assocData.regulationPath || '',
             data_fondazione: assocData.foundationDate || ''
         });
-        setDbConfig(await associago.database.get());
-        const url = await associago.getLogoUrl(shell.currentAssociationId);
-        setLogoUrl(url);
+        if (database) {
+            const config = await associago.database.get();
+            setDbConfig(config);
+            setSavedDbConfig(config);
+        }
+        setLogoUrl(await associago.getLogoUrl(shell.currentAssociationId));
       }
     } catch (error) {
       console.error("Error loading settings:", error);
-      setMessage({ type: 'error', text: t('settings.failedToLoadSettings') });
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -137,6 +152,7 @@ const SettingsDashboard = ({ shell }) => {
           setPaymentMethods(methods);
       } catch (error) {
           console.error("Error loading payment methods:", error);
+          notify.error(t('list.loadError'));
       }
   };
 
@@ -240,8 +256,11 @@ const SettingsDashboard = ({ shell }) => {
       }
   };
 
-  const renderAssociationTab = () => (
-    <Form onSubmit={handleSaveProfile}>
+  // What was typed in the database form and not saved stays.
+  const readAgain = () => loadData({ database: system && dbConfig === savedDbConfig });
+
+  const renderAssociationTab = () => loadFailed ? <LoadErrorState onRetry={readAgain} /> : (
+    <Form onSubmit={handleSaveProfile} onInput={onProfileInput}>
         <RequiredLegend />
         <div className="d-flex justify-content-end mb-3">
             {!isEditing ? (
@@ -250,7 +269,7 @@ const SettingsDashboard = ({ shell }) => {
                 </Button>
             ) : (
                 <div className="d-flex gap-2">
-                    <Button variant="outline-secondary" onClick={() => { setIsEditing(false); loadData(); }}>
+                    <Button variant="outline-secondary" onClick={() => { setIsEditing(false); loadData({ database: false }); }}>
                         <X size={16} className="me-2" /> {t('common.cancel')}
                     </Button>
                     <Button variant="primary" type="submit" disabled={loading}>
@@ -277,12 +296,13 @@ const SettingsDashboard = ({ shell }) => {
                         </div>
                     </div>
                     <div>
-                        <h6 className="mb-2">{t('common.associationLogo')}</h6>
+                        <h2 className="h6 mb-2">{t('common.associationLogo')}</h2>
                         {isEditing && (
                             <div className="d-flex gap-2">
                                 <Button variant="outline-primary" size="sm" className="position-relative">
                                     <Upload size={14} className="me-2" /> {t('settings.uploadNew')}
-                                    <input type="file" accept="image/*" onChange={handleLogoUpload}
+                                    {/* The logo is saved at once: it does not count as something written. */}
+                                    <input type="file" accept="image/*" onChange={handleLogoUpload} onInput={e => e.stopPropagation()}
                                            className="position-absolute top-0 start-0 w-100 h-100 opacity-0 cursor-pointer" />
                                 </Button>
                             </div>
@@ -299,7 +319,7 @@ const SettingsDashboard = ({ shell }) => {
 
             {/* Dati Identificativi */}
             <Col md={12}>
-                <h6 className="text-primary mb-3 text-uppercase fw-bold small">{t('settings.identity')}</h6>
+                <h2 className="h6 text-primary mb-3 fw-bold">{t('settings.identity')}</h2>
                 <Row>
                     <Col md={6}>
                         <Form.Group className="mb-3">
@@ -374,7 +394,7 @@ const SettingsDashboard = ({ shell }) => {
 
             {/* Documenti */}
             <Col md={12}>
-                <h6 className="text-primary mb-3 text-uppercase fw-bold small">{t('common.documents')}</h6>
+                <h2 className="h6 text-primary mb-3 fw-bold">{t('common.documents')}</h2>
                 <Row>
                     <Col md={6}>
                         <Form.Group className="mb-3">
@@ -401,7 +421,7 @@ const SettingsDashboard = ({ shell }) => {
 
             {/* Organigramma */}
             <Col md={12}>
-                <h6 className="text-primary mb-3 text-uppercase fw-bold small">{t('settings.organizationChart')}</h6>
+                <h2 className="h6 text-primary mb-3 fw-bold">{t('settings.organizationChart')}</h2>
                 <Row>
                     <Col md={6}>
                         <Form.Group className="mb-3">
@@ -434,7 +454,7 @@ const SettingsDashboard = ({ shell }) => {
 
             {/* Configurazione */}
             <Col md={12}>
-                <h6 className="text-primary mb-3 text-uppercase fw-bold small">{t('settings.configuration')}</h6>
+                <h2 className="h6 text-primary mb-3 fw-bold">{t('settings.configuration')}</h2>
                 <Row>
                     <Col md={4}>
                         <Form.Group className="mb-3">
@@ -464,10 +484,10 @@ const SettingsDashboard = ({ shell }) => {
   const renderGeneralTab = () => (
     <Row className="g-4">
         <Col xs={12}><MemberDataTransfer associationId={shell.currentAssociationId} /></Col>
-        <Col md={6}>
+        <Col md={system ? 6 : 12}>
             <Card className="h-100 border-0 shadow-sm">
                 <Card.Body>
-                    <h6 className="mb-3">{t('settings.appearance')}</h6>
+                    <h2 className="h6 mb-3">{t('settings.appearance')}</h2>
                     <Form.Group className="mb-3" controlId="interface-zoom">
                         <Form.Label>{t('settings.interfaceZoom')}</Form.Label>
                         <Form.Select value={shell.zoom} onChange={e => shell.setZoom(Number(e.target.value))}>
@@ -505,12 +525,12 @@ const SettingsDashboard = ({ shell }) => {
                 </Card.Body>
             </Card>
         </Col>
-        <Col md={6}>
+        {system && <Col md={6}>
             <Card className="h-100 border-0 shadow-sm">
                 <Card.Body>
-                    <h6 className="mb-3">{t('settings.dataManagement')}</h6>
+                    <h2 className="h6 mb-3">{t('settings.dataManagement')}</h2>
                     <p className="text-muted small">{t('settings.backupScope')}</p>
-                    <Button variant="info" className="text-white w-100 mb-3" onClick={handleBackup} disabled={loading}>
+                    <Button variant="outline-primary" className="w-100 mb-3" onClick={handleBackup} disabled={loading}>
                         <Download size={18} className="me-2" /> {t('settings.backupNow')}
                     </Button>
                     {backupPath && <Alert variant="success" className="small py-2">{t('settings.savedTo')} {backupPath}</Alert>}
@@ -519,12 +539,12 @@ const SettingsDashboard = ({ shell }) => {
                     <DatabaseRestorePanel local={dbConfig.activeType !== 'mariadb'} />
                 </Card.Body>
             </Card>
-        </Col>
+        </Col>}
         <Col md={12}>
             <Card className="ag-support-panel">
                 <Card.Body className="d-flex flex-wrap justify-content-between align-items-center gap-3">
                     <div>
-                        <h6 className="mb-2"><Heart size={18} className="me-2 text-success" />{t('support.title')}</h6>
+                        <h2 className="h6 mb-2"><Heart size={18} className="me-2 text-success" />{t('support.title')}</h2>
                         <p className="text-muted mb-0 small">{t('support.description')}</p>
                     </div>
                     <Button as="a" href={DONATION_URL} target="_blank" rel="noopener noreferrer" variant="outline-primary" data-testid="support-associago">
@@ -536,8 +556,8 @@ const SettingsDashboard = ({ shell }) => {
         <Col md={12}>
             <Card className="border-0 shadow-sm">
                 <Card.Body>
-                    <h6 className="mb-3">{t('common.appInfo')}</h6>
-                    <div className="d-flex justify-content-between align-items-start">
+                    <h2 className="h6 mb-3">{t('common.appInfo')}</h2>
+                    <div className="d-flex flex-wrap justify-content-between align-items-start gap-3">
                         <div>
                             <p className="mb-1"><strong>AssociaGo</strong> v{appVersion || backendVersion}</p>
                             {backendVersion && backendVersion !== appVersion && (
@@ -546,7 +566,7 @@ const SettingsDashboard = ({ shell }) => {
                             <p className="mb-1 text-muted small">Copyright © Lorenzo De Marco (Lorenzo DM)</p>
                             <p className="mb-1 text-muted small">{t('common.license')}: AGPLv3</p>
                             <p className="mb-3 text-muted small">
-                                <a href="https://www.lorenzodm.it" target="_blank" rel="noopener noreferrer" className="text-decoration-none">
+                                <a href="https://www.lorenzodm.it" target="_blank" rel="noopener noreferrer" className="text-decoration-none d-inline-block py-1">
                                     www.lorenzodm.it
                                 </a>
                             </p>
@@ -555,7 +575,7 @@ const SettingsDashboard = ({ shell }) => {
                                 <strong>{t('about.appInfoNoticeLabel')}:</strong> {t('about.appInfoNotice')}
                             </p>
                         </div>
-                        <Button variant="warning" className="text-dark" onClick={handleReportBug}>
+                        <Button variant="outline-secondary" className="text-nowrap" onClick={handleReportBug}>
                             <Bug size={18} className="me-2" /> {t('settings.reportBug')}
                         </Button>
                     </div>
@@ -565,12 +585,17 @@ const SettingsDashboard = ({ shell }) => {
     </Row>
   );
 
+  /** What is written in the profile and in the database settings is still there on the way back; the rest is not. */
+  const openTab = async (tab) => {
+    if (tab !== activeTab && (!hasUnsavedForm(profileForm, databaseForm) || await askToLeave(t))) setActiveTab(tab);
+  };
+
   const renderFinanceTab = () => {
       if (showPaymentForm) {
           return (
               <Card className="border-0 shadow-sm">
                   <Card.Header className="bg-white border-bottom-0 pt-4 pb-0">
-                      <h5 className="mb-0">{selectedMethod ? t('settings.editPaymentMethod') : t('settings.newPaymentMethod')}</h5>
+                      <h2 className="h5 mb-0">{selectedMethod ? t('settings.editPaymentMethod') : t('settings.newPaymentMethod')}</h2>
                   </Card.Header>
                   <Card.Body>
                       <PaymentMethodForm
@@ -587,7 +612,7 @@ const SettingsDashboard = ({ shell }) => {
       return (
         <div>
             <div className="d-flex justify-content-between align-items-center mb-4">
-                <h6 className="mb-0">{t('settings.paymentMethods')}</h6>
+                <h2 className="h6 mb-0">{t('settings.paymentMethods')}</h2>
                 <Button variant="outline-primary" size="sm" onClick={() => { setSelectedMethod(null); setShowPaymentForm(true); }}>
                     <Plus size={16} className="me-2" /> {t('settings.addMethod')}
                 </Button>
@@ -645,6 +670,7 @@ const SettingsDashboard = ({ shell }) => {
       setMessage(null);
       try {
           await associago.database.save({...dbConfig, dbType: dbConfig.useRemoteDb ? 'MARIADB' : 'SQLITE', dbPort: String(dbConfig.dbPort)});
+          setSavedDbConfig(dbConfig);
           setMessage({ type: 'success', text: t('databaseUi.saved') });
       } catch (error) {
           setMessage({ type: 'error', text: error.message });
@@ -653,7 +679,7 @@ const SettingsDashboard = ({ shell }) => {
       }
   };
 
-  const renderDatabaseTab = () => (
+  const renderDatabaseTab = () => loadFailed ? <LoadErrorState onRetry={readAgain} /> : (
     <div>
         <Alert variant="warning" className="small mb-4">
             {t('databaseUi.restartNotice')}
@@ -667,7 +693,7 @@ const SettingsDashboard = ({ shell }) => {
                 onChange={e => setDbConfig({...dbConfig, useRemoteDb:e.target.checked, dbType:e.target.checked ? "mariadb" : "sqlite"})}
                 className="mb-0"
             />
-            <Badge bg="warning" text="dark" className="px-3 py-2" style={{ fontSize: '0.8rem' }}>
+            <Badge bg="secondary" className="px-3 py-2">
                 {t(dbConfig.activeType === 'mariadb' ? 'databaseUi.activeRemote' : 'databaseUi.activeLocal')}
             </Badge>
         </div>
@@ -754,7 +780,7 @@ const SettingsDashboard = ({ shell }) => {
 
       <Card className="border-0 shadow-sm">
         <Card.Header className="bg-white border-bottom-0 pt-0 px-0">
-            <Nav variant="tabs" className="px-3 pt-3" activeKey={activeTab} onSelect={k => setActiveTab(k)}>
+            <Nav variant="tabs" className="px-3 pt-3" activeKey={activeTab} onSelect={openTab}>
                 <Nav.Item>
                     <Nav.Link eventKey="association" className="d-flex align-items-center gap-2">
                         <Building size={18} /> {t('settings.associationProfile')}
@@ -790,6 +816,11 @@ const SettingsDashboard = ({ shell }) => {
                         <Link2 size={18} aria-hidden="true" /> {t('suite.tab')}
                     </Nav.Link>
                 </Nav.Item>}
+                <Nav.Item>
+                    <Nav.Link eventKey="assistants" className="d-flex align-items-center gap-2">
+                        <Bot size={18} aria-hidden="true" /> {t('assistants.tab')}
+                    </Nav.Link>
+                </Nav.Item>
                 {tabAllowed('audit') && <Nav.Item>
                     <Nav.Link eventKey="audit" className="d-flex align-items-center gap-2">
                         <History size={18} /> {t('auditLog.tab')}
@@ -822,6 +853,7 @@ const SettingsDashboard = ({ shell }) => {
             {activeTab === 'database' && tabAllowed('database') && renderDatabaseTab()}
             {activeTab === 'users' && tabAllowed('users') && <UsersPanel currentUser={shell.currentUser} />}
             {activeTab === 'suite' && tabAllowed('suite') && <SuitePanel navigate={shell.navigate} />}
+            {activeTab === 'assistants' && <AssistantsPanel />}
             {activeTab === 'account' && <MyAccountPanel user={shell.currentUser} />}
             {activeTab === 'audit' && tabAllowed('audit') && (
                 <>

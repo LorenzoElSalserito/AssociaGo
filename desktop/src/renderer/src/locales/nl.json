@@ -458,6 +458,7 @@
       "actor": "Wie"
     },
     "changedFields": "Gewijzigde velden: {{fields}}",
+    "otherFields": "andere gegevens",
     "empty": "Nog geen activiteit geregistreerd.",
     "emptyFiltered": "Geen regels komen overeen met de gekozen filters.",
     "error": "Kan het auditlogboek niet laden.",
@@ -489,7 +490,13 @@
       "SUITE_EVENT": "Melding van gekoppelde app",
       "SUITE_LAN_ON": "Lokaal netwerk aan",
       "SUITE_LAN_OFF": "Lokaal netwerk uit",
-      "SUITE_LAN_REGENERATE": "Nieuw certificaat van de suite"
+      "SUITE_LAN_REGENERATE": "Nieuw certificaat van de suite",
+      "AI_READ": "Gelezen door een AI-assistent",
+      "AI_WRITE": "Aangemaakt door een AI-assistent",
+      "AI_DENIED": "AI-assistent geweigerd",
+      "AI_SETTINGS": "Instellingen AI-assistenten",
+      "AI_TOKEN_CREATED": "AI-koppeling gemaakt",
+      "AI_TOKEN_REVOKED": "AI-koppeling ingetrokken"
     },
     "area": {
       "MEMBERS": "Leden",
@@ -509,7 +516,8 @@
       "SETTINGS": "Instellingen",
       "SIGNATURES": "Handtekeningen",
       "ACCESS": "Aanmeldingen en gebruikers",
-      "SUITE": "Suite"
+      "SUITE": "Suite",
+      "ASSISTANTS": "AI-assistenten"
     },
     "entity": {
       "User": "Lid",
@@ -556,13 +564,16 @@
       "DatabaseConfig": "Database-instellingen",
       "InstitutionalSignature": "Officiële handtekening",
       "AppAccount": "Gebruiker",
-      "SuitePeer": "Gekoppelde app"
+      "SuitePeer": "Gekoppelde app",
+      "AssistantToken": "AI-koppeling",
+      "AssistantSettings": "AI-assistenten"
     },
     "actorSystem": "Systeem"
   },
   "memberForm": {
     "feeDescription": "Contributie - {{name}}",
     "paymentFailed": "Lid aangemaakt, maar de betaling kon niet worden geregistreerd.",
+    "medicalCertFailed": "Lid opgeslagen, maar de medische verklaring kon niet worden geregistreerd.",
     "saveFailed": "Kan het lid niet opslaan: {{error}}",
     "notLoaded": "Gegevens van het lid nog niet geladen",
     "taxCodeMissingData": "Om de fiscale code te berekenen heb je nodig: voornaam, achternaam, geboortedatum, geslacht en kadastrale code (bijv. H501).",
@@ -971,6 +982,9 @@
     "purchasePrice": "Aankoopprijs"
   },
   "registryUi": {
+    "noLocations": "Geen locaties vastgelegd.",
+    "noDocuments": "Geen documenten vastgelegd.",
+    "noDeadlines": "Geen termijnen vastgelegd.",
     "locationType": "Type locatie",
     "documentFile": "Documentbestand",
     "dueDate": "Vervaldatum",
@@ -1026,6 +1040,11 @@
     "showPassword": "Wachtwoord tonen"
   },
   "confirm": {
+    "unsaved": {
+      "title": "Verlaten zonder op te slaan?",
+      "message": "Wat in dit formulier is geschreven, gaat verloren.",
+      "action": "Verlaten zonder opslaan"
+    },
     "activity": {
       "title": "De activiteit “{{name}}” verwijderen?",
       "action": "Activiteit verwijderen"
@@ -1133,6 +1152,10 @@
     "registryDocument": {
       "title": "Het document “{{name}}” uit de verenigingsgegevens verwijderen?",
       "action": "Document verwijderen"
+    },
+    "signatureImage": {
+      "title": "De afbeelding van de handtekening van “{{name}}” verwijderen?",
+      "action": "Afbeelding verwijderen"
     },
     "registryDeadline": {
       "title": "De termijn “{{name}}” verwijderen?",
@@ -1259,7 +1282,8 @@
     "rowsPerPage": "Rijen per pagina",
     "range": "{{from}}–{{to}} van {{total}}",
     "previous": "Vorige pagina",
-    "next": "Volgende pagina"
+    "next": "Volgende pagina",
+    "scroll": "Tabel, horizontaal te scrollen"
   },
   "suite": {
     "openPeer": "LibrePM openen",
@@ -1316,9 +1340,9 @@
         "codeFieldHint": "8 tekens; streepjes en spaties tellen niet.",
         "address": "Adres van LibrePM",
         "addressField": "Adres van de suite",
-        "addressHint": "Wordt vanzelf ingevuld als LibrePM op deze computer open is. Voor LibrePM op een andere computer typt u het https-adres dat het toont.",
+        "addressHint": "Wordt vanzelf ingevuld als LibrePM op deze computer open is. Voor LibrePM op een andere computer typ je het https-adres dat het toont.",
         "submit": "Koppelen",
-        "lanHint": "Voor LibrePM op een andere computer typt u daar ook dit adres en vergelijkt u deze vingerafdruk:",
+        "lanHint": "Voor LibrePM op een andere computer typ je daar ook dit adres en vergelijk je deze vingerafdruk:",
         "lanAddress": "Adres",
         "lanFingerprint": "Vingerafdruk",
         "readFingerprint": "Vingerafdruk lezen",
@@ -1347,7 +1371,7 @@
     "connectionLan": "In het lokale netwerk",
     "connectionLocal": "Op deze computer",
     "peerFingerprint": "Vingerafdruk van de andere app",
-    "certChanged": "Sinds {{time}} toont de andere app een ander certificaat: er wordt niets uitgewisseld totdat u ontkoppelt en opnieuw koppelt, met de nieuwe vingerafdruk.",
+    "certChanged": "Sinds {{time}} toont de andere app een ander certificaat: er wordt niets uitgewisseld totdat je ontkoppelt en opnieuw koppelt, met de nieuwe vingerafdruk.",
     "lan": {
       "title": "Lokaal netwerk",
       "intro": "Om te koppelen met LibrePM op een andere computer in hetzelfde netwerk. Het blijft uit totdat een beheerder het aanzet, en geldt voor deze hele installatie.",
@@ -1359,8 +1383,8 @@
       "port": "Poort",
       "portHint": "Tussen 1024 en 65535. Aanbevolen: 47811.",
       "noAddress": "Deze computer heeft nu geen adres in een lokaal netwerk: verbind hem met het netwerk en open deze pagina opnieuw.",
-      "warningTitle": "Voordat u het aanzet",
-      "warning": "AssociaGo antwoordt dan de andere computers in het netwerk, alleen voor de suite en alleen aan een app die met een code is gekoppeld. De verbinding is versleuteld en elke app herkent de andere aan de vingerafdruk van zijn certificaat. Zet het alleen aan in een netwerk dat u vertrouwt, zoals dat van het kantoor van de vereniging.",
+      "warningTitle": "Voordat je het aanzet",
+      "warning": "AssociaGo antwoordt dan de andere computers in het netwerk, alleen voor de suite en alleen aan een app die met een code is gekoppeld. De verbinding is versleuteld en elke app herkent de andere aan de vingerafdruk van zijn certificaat. Zet het alleen aan in een netwerk dat je vertrouwt, zoals dat van het kantoor van de vereniging.",
       "acknowledge": "Ik heb de waarschuwing gelezen",
       "turnOn": "Lokaal netwerk aanzetten",
       "turnOff": "Uitzetten",
@@ -1374,11 +1398,12 @@
       "startFailed": "Bij het starten is het lokale netwerk uit gebleven: controleer het adres en zet het opnieuw aan.",
       "regenerate": "Nieuw certificaat",
       "regenerateTitle": "Een nieuw certificaat maken?",
-      "regenerateMessage": "De koppelingen in het lokale netwerk eindigen: de andere app herkent deze computer niet meer, en u koppelt opnieuw met de nieuwe vingerafdruk.",
+      "regenerateMessage": "De koppelingen in het lokale netwerk eindigen: de andere app herkent deze computer niet meer, en je koppelt opnieuw met de nieuwe vingerafdruk.",
       "regenerated": "Nieuw certificaat gemaakt. Beëindigde koppelingen in het lokale netwerk: {{count}}."
     }
   },
   "list": {
+    "loadError": "Kan de gegevens niet laden.",
     "noResults": "Geen resultaten voor de huidige zoekopdracht.",
     "clearFilters": "Filters wissen",
     "count": "{{count}} van {{total}}"
@@ -1539,7 +1564,6 @@
     "dataManagement": "Gegevensbeheer",
     "backupNow": "Nu back-up maken",
     "associationProfileUpdatedSuccessfully": "Verenigingsprofiel bijgewerkt.",
-    "failedToLoadSettings": "Kan de instellingen niet laden.",
     "logoUploadedSuccessfully": "Logo geüpload.",
     "failedToUploadLogo": "Kan het logo niet uploaden.",
     "paymentMethods": "Betaalmethoden",
@@ -1856,7 +1880,7 @@
     "motions": "Moties",
     "addMotion": "Motie toevoegen",
     "noMotions": "Geen moties",
-    "noDocuments": "Geen documenten",
+    "noDocuments": "Geen documenten vastgelegd.",
     "errorDownloadingMinutes": "Fout bij het downloaden van de notulen",
     "assemblyNotFound": "Vergadering niet gevonden",
     "errorDeletingAssembly": "Fout bij het verwijderen van de vergadering",
@@ -1937,6 +1961,7 @@
     "sessionEnded": "De sessie is verlopen: log opnieuw in."
   },
   "statusCode": {
+    "PREVIEW": "Voorbeeld",
     "DRAFT": "Concept",
     "SENDING": "Bezig met verzenden",
     "SENT": "Verzonden",
@@ -2277,7 +2302,7 @@
   },
   "remoteStorage": {
     "title": "Externe kopie",
-    "intro": "Een kopie van back-ups en geëxporteerde documenten op uw WebDAV-server of in een map die de app van uw cloud gesynchroniseerd houdt. De kopie start na de lokale handeling en vertraagt die niet.",
+    "intro": "Een kopie van back-ups en geëxporteerde documenten op je WebDAV-server of in een map die de app van je cloud gesynchroniseerd houdt. De kopie start na de lokale handeling en vertraagt die niet.",
     "provider": "Waarheen kopiëren",
     "providers": {
       "webdav": "WebDAV-server (Nextcloud, ownCloud, NAS, pCloud, Koofr…)",
@@ -2286,16 +2311,16 @@
     "preset": "Dienst",
     "customServer": "Andere WebDAV-server",
     "url": "WebDAV-adres",
-    "urlHint": "Vervang de delen tussen < > door uw gegevens.",
+    "urlHint": "Vervang de delen tussen < > door je gegevens.",
     "username": "Gebruikersnaam",
     "password": "App-wachtwoord",
     "passwordKept": "Leeg laten om het opgeslagen wachtwoord te behouden",
-    "passwordHint": "Gebruik liever een wachtwoord dat in de serverinstellingen voor de app is aangemaakt, niet uw accountwachtwoord.",
+    "passwordHint": "Gebruik liever een wachtwoord dat in de serverinstellingen voor de app is aangemaakt, niet je accountwachtwoord.",
     "foundFolders": "Mappen gevonden op deze computer",
     "chooseFound": "Kiezen…",
     "path": "Pad van de gesynchroniseerde map",
     "browse": "Bladeren…",
-    "pathHint": "De map die de app van uw cloud synchroniseert, bijvoorbeeld Google Drive, OneDrive, Dropbox of iCloud Drive.",
+    "pathHint": "De map die de app van je cloud synchroniseert, bijvoorbeeld Google Drive, OneDrive, Dropbox of iCloud Drive.",
     "folder": "Doelmap",
     "folderHint": "AssociaGo schrijft alleen in {{folder}}/AssociaGo, met één map per vereniging.",
     "copyBackups": "Back-ups kopiëren",
@@ -2305,7 +2330,7 @@
     "testOk": "Verbinding geslaagd: de map bestaat en is beschrijfbaar.",
     "nextcloudFound": "Dit lijkt een Nextcloud-server.",
     "useAddress": "{{url}} gebruiken",
-    "fingerprint": "Vingerafdruk van het certificaat dat de server toonde. Vergelijk die met de vingerafdruk op de server voordat u het vertrouwt.",
+    "fingerprint": "Vingerafdruk van het certificaat dat de server toonde. Vergelijk die met de vingerafdruk op de server voordat je het vertrouwt.",
     "trust": "Ik vertrouw dit certificaat",
     "test": "Verbinding testen",
     "save": "Opslaan en inschakelen",
@@ -2325,7 +2350,7 @@
       "forbidden": "De server staat schrijven in deze map niet toe.",
       "notWebdav": "Het adres is geen WebDAV-map.",
       "untrustedCertificate": "Het servercertificaat wordt niet herkend.",
-      "certificateChanged": "Het servercertificaat is anders dan het certificaat dat u vertrouwde.",
+      "certificateChanged": "Het servercertificaat is anders dan het certificaat dat je vertrouwde.",
       "insecureHttp": "Met http:// zijn alleen servers op deze computer of het lokale netwerk toegestaan: gebruik https://.",
       "quotaExceeded": "Geen ruimte meer.",
       "timeout": "De server heeft niet op tijd geantwoord.",
@@ -2394,5 +2419,93 @@
   },
   "access": {
     "readOnlyBanner": "Je rol ({{role}}) laat je de gegevens bekijken, niet wijzigen."
+  },
+  "assistants": {
+    "tab": "AI-assistenten",
+    "title": "AI-assistenten",
+    "intro": "Een AI-assistent op deze computer, zoals Claude of Codex, kan de gegevens van de vereniging lezen en concepten voorbereiden. AssociaGo start er nooit zelf een.",
+    "state": {
+      "ON": "Aan",
+      "OFF": "Uit"
+    },
+    "enable": "AI-assistenten toestaan in deze vereniging",
+    "never": "Fiscale nummers, medische verklaringen, verzoeken over persoonsgegevens, afzonderlijke boekingen, stemmen en aanwezigheid verlaten AssociaGo nooit.",
+    "provider": "Wat een assistent leest, gaat naar het bedrijf dat hem beheert.",
+    "canRead": "Hij kan het profiel van de vereniging, activiteiten, evenementen, termijnen, vergaderingen, totalen van inkomsten en uitgaven, de begroting en het aantal leden lezen.",
+    "onTitle": "AI-assistenten aanzetten?",
+    "turnOn": "Aanzetten",
+    "turnedOn": "AI-assistenten staan aan",
+    "turnedOff": "AI-assistenten staan uit",
+    "people": "Ook namen, contactgegevens en vrije teksten toestaan",
+    "peopleHint": "Functies en contactgegevens van de vereniging, voorzitter en secretaris van een vergadering, beschrijvingen en notities.",
+    "peopleTitle": "Ook gegevens over personen toestaan?",
+    "peopleConfirm": "Toestaan",
+    "peopleOn": "Gegevens over personen toegestaan voor AI-assistenten",
+    "peopleOff": "Gegevens over personen niet meer toegestaan voor AI-assistenten",
+    "askAdministrator": "Een beheerder kan de AI-assistenten hier aanzetten.",
+    "connections": "Jouw koppelingen",
+    "new": "Nieuwe koppeling",
+    "stopped": "De AI-assistenten staan uit: deze koppelingen werken niet.",
+    "empty": "Geen koppelingen. Maak er een voor elke assistent die je gebruikt.",
+    "expires": "Verloopt op {{date}}",
+    "lastUsed": "laatst gebruikt op {{date}}",
+    "neverUsed": "nooit gebruikt",
+    "revoke": "Intrekken",
+    "revokeTitle": "“{{name}}” intrekken?",
+    "revokeMessage": "De assistent met deze koppeling kan de gegevens meteen niet meer lezen.",
+    "revoked": "Koppeling ingetrokken",
+    "assistant": "Assistent",
+    "other": "Andere",
+    "name": "Naam van de koppeling",
+    "nameMissing": "Voer een naam in om de koppeling te herkennen.",
+    "mayRead": "Mag lezen",
+    "mayCreate": "Mag aanmaken",
+    "nothingChosen": "Kies minstens één onderdeel.",
+    "duration": "Duur",
+    "scope": {
+      "association_read": "Profiel van de vereniging",
+      "activities_read": "Activiteiten en evenementen",
+      "governance_read": "Termijnen en vergaderingen",
+      "finance_read": "Totalen van inkomsten en uitgaven, begroting",
+      "members_read": "Aantal leden, zonder namen",
+      "people_read": "Namen, contactgegevens en vrije teksten",
+      "activities_write": "Evenementen, als concept",
+      "governance_write": "Termijnen en berichten in concept"
+    },
+    "create": "Koppeling maken",
+    "launchFailed": "AssociaGo kan de bestanden voor de assistent niet voorbereiden. Start de app opnieuw en probeer het nog eens.",
+    "copyNow": "Kopieer nu: de sleutel wordt niet opnieuw getoond.",
+    "config": "Configuratie voor {{name}}",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "copyFailed": "Kopiëren mislukt: selecteer de tekst en kopieer die met het toetsenbord.",
+    "where": {
+      "claude_code": "Voer deze opdracht één keer uit in een terminal. Hij bevat de sleutel, en de terminal kan die in de geschiedenis bewaren. Meldt hij dat associago al bestaat, voer dan eerst “claude mcp remove --scope user associago” uit.",
+      "claude_desktop": "Open in Claude Desktop Settings → Developer → Edit Config, zet deze tekst in het getoonde bestand en start Claude opnieuw. Heeft het bestand al een deel mcpServers, voeg daar dan alleen associago toe.",
+      "codex": "Zet deze tekst aan het einde van het bestand ~/.codex/config.toml. Is er al een deel mcp_servers.associago, vervang dat dan.",
+      "gemini": "Zet deze tekst in het bestand ~/.gemini/settings.json. Heeft het bestand al een deel mcpServers, voeg daar dan alleen associago toe.",
+      "other": "Zet deze tekst in het MCP-configuratiebestand van de assistent. Heeft het bestand al een deel mcpServers, voeg daar dan alleen associago toe."
+    },
+    "keepOpen": "AssociaGo moet open zijn terwijl je de assistent gebruikt.",
+    "done": "Klaar",
+    "closeTitle": "Sluiten zonder te kopiëren?",
+    "closeMessage": "De sleutel wordt niet opnieuw getoond: om de assistent te koppelen moet je een andere koppeling maken.",
+    "closeAnyway": "Sluiten zonder te kopiëren",
+    "call": "{{tool}} ({{name}})",
+    "tool": {
+      "get_association_summary": "Profiel van de vereniging",
+      "list_activities": "Lijst van activiteiten",
+      "list_events": "Lijst van evenementen",
+      "list_deadlines": "Lijst van termijnen",
+      "list_assemblies": "Lijst van vergaderingen",
+      "get_financial_summary": "Totalen van inkomsten en uitgaven",
+      "get_budget_comparison": "Vergelijking met de begroting",
+      "get_membership_stats": "Aantal leden",
+      "create_event": "Concept van evenement",
+      "create_deadline": "Nieuwe termijn",
+      "draft_communication": "Conceptbericht"
+    },
+    "days_one": "{{count}} dag",
+    "days_other": "{{count}} dagen"
   }
 }

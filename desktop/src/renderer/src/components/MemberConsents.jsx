@@ -4,6 +4,7 @@ import { associago } from '../api';
 import { confirmAction, notify } from '../feedback';
 import { formatDate } from '../utils/format';
 import StatusChip from './StatusChip';
+import Table from './common/Table';
 import DateField from './DateField';
 import { CONSENT_TYPES, LAWFUL_BASES, consentState } from '../utils/consents';
 
@@ -56,10 +57,12 @@ const MemberConsents = ({ personId }) => {
         if (event.key === 'Enter' && event.target.tagName === 'INPUT') event.preventDefault();
     };
 
+    // Consents are recorded at once, apart from the member's form: what is written here does not make that form unsaved.
     return (
-        <section className="ag-consents card mb-3" aria-labelledby={headingId} onKeyDown={keepFormClosed}>
+        <section className="ag-consents card mb-3" aria-labelledby={headingId} onKeyDown={keepFormClosed}
+            onInput={(event) => event.stopPropagation()}>
             <div className="card-header">
-                <h3 id={headingId} className="h6 mb-0">{t('consents.title')}</h3>
+                <h2 id={headingId} className="h6 mb-0">{t('consents.title')}</h2>
             </div>
             <div className="card-body">
                 <p className="text-muted small">{t('consents.intro')}</p>
@@ -68,43 +71,41 @@ const MemberConsents = ({ personId }) => {
                 ) : consents.length === 0 ? (
                     <p className="text-muted small">{t('consents.none')}</p>
                 ) : (
-                    <div className="table-responsive">
-                        <table className="table table-sm align-middle ag-consents-table">
-                            <caption className="visually-hidden">{t('consents.title')}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">{t('consents.typeLabel')}</th>
-                                    <th scope="col">{t('consents.basisLabel')}</th>
-                                    <th scope="col">{t('consents.givenOn')}</th>
-                                    <th scope="col">{t('consents.expiresOn')}</th>
-                                    <th scope="col">{t('common.status')}</th>
-                                    <th scope="col"><span className="visually-hidden">{t('common.actions')}</span></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {consents.map(consent => {
-                                    const state = consentState(consent);
-                                    return (
-                                        <tr key={consent.id}>
-                                            <td>{label(t, 'consents.type', consent.consentType)}</td>
-                                            <td>{label(t, 'consents.basis', consent.lawfulBasis)}</td>
-                                            <td>{consent.grantedAt ? formatDate(consent.grantedAt, i18n.language) : '–'}</td>
-                                            <td>{consent.expiresAt ? formatDate(new Date(new Date(consent.expiresAt).getTime() - 1), i18n.language) : t('consents.noEnd')}</td>
-                                            <td><StatusChip domain="consent" value={state}>{t(`consents.state.${state}`)}</StatusChip></td>
-                                            <td className="text-end">
-                                                {state === 'ACTIVE' && (
-                                                    <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => revoke(consent)}
-                                                        aria-label={`${t('consents.revokeAction')}: ${label(t, 'consents.type', consent.consentType)}`}>
-                                                        {t('consents.revoke')}
-                                                    </button>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
+                    <Table responsive size="sm" className="align-middle ag-consents-table">
+                        <caption className="visually-hidden">{t('consents.title')}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{t('consents.typeLabel')}</th>
+                                <th scope="col">{t('consents.basisLabel')}</th>
+                                <th scope="col">{t('consents.givenOn')}</th>
+                                <th scope="col">{t('consents.expiresOn')}</th>
+                                <th scope="col">{t('common.status')}</th>
+                                <th scope="col"><span className="visually-hidden">{t('common.actions')}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {consents.map(consent => {
+                                const state = consentState(consent);
+                                return (
+                                    <tr key={consent.id}>
+                                        <td>{label(t, 'consents.type', consent.consentType)}</td>
+                                        <td>{label(t, 'consents.basis', consent.lawfulBasis)}</td>
+                                        <td>{consent.grantedAt ? formatDate(consent.grantedAt, i18n.language) : '–'}</td>
+                                        <td>{consent.expiresAt ? formatDate(new Date(new Date(consent.expiresAt).getTime() - 1), i18n.language) : t('consents.noEnd')}</td>
+                                        <td><StatusChip domain="consent" value={state}>{t(`consents.state.${state}`)}</StatusChip></td>
+                                        <td className="text-end">
+                                            {state === 'ACTIVE' && (
+                                                <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => revoke(consent)}
+                                                    aria-label={`${t('consents.revokeAction')}: ${label(t, 'consents.type', consent.consentType)}`}>
+                                                    {t('consents.revoke')}
+                                                </button>
+                                            )}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </Table>
                 )}
                 <fieldset className="ag-consents-new">
                     <legend className="h6 fs-6 fw-semibold">{t('consents.add')}</legend>

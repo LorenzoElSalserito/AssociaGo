@@ -1,6 +1,6 @@
 # 10. Einstellungen und Datenbank
 
-Die **Einstellungen** öffnen Sie über die Seitenleiste oder über das Profilmenü oben rechts. Es gibt neun Registerkarten: **Vereinsprofil**, **Finanzen**, **Allgemein**, **Register**, **Unterschriften**, **Datenbank**, **Protokoll**, **Benutzer** und **Mein Konto**. Registerkarten, die Ihre Rolle nicht nutzen darf, erscheinen nicht (siehe 10.7).
+Die **Einstellungen** öffnen Sie über die Seitenleiste oder über das Profilmenü oben rechts. Die Registerkarten sind: **Vereinsprofil**, **Finanzen**, **Allgemein**, **Register**, **Unterschriften**, **Datenbank**, **Suite**, **KI-Assistenten**, **Protokoll**, **Benutzer** und **Mein Konto**. Registerkarten, die Ihre Rolle nicht nutzen darf, erscheinen nicht (siehe 10.7).
 
 ## 10.1 Vereinsprofil
 
@@ -171,3 +171,25 @@ Läuft LibrePM auf einem anderen Computer im selben Netzwerk, schaltet eine Admi
 Zum Koppeln zeigen Sie wie gewohnt den Code an: Der Bereich zeigt auch die Adresse und den **Fingerabdruck** dieses Computers, die Sie in LibrePM eingeben und vergleichen. Wenn Sie stattdessen hier den Code von LibrePM eingeben, tragen Sie die https-Adresse ein, die LibrePM anzeigt, drücken **Fingerabdruck lesen** und vergleichen ihn Gruppe für Gruppe mit dem in LibrePM angezeigten: Weicht auch nur ein Zeichen ab, koppeln Sie nicht. Von da an vertraut jede App nur dem verglichenen Fingerabdruck. Ändert er sich bei der anderen App, meldet der Bereich das, und es wird nichts ausgetauscht, bis Sie die Kopplung aufheben und erneut koppeln.
 
 Das Zertifikat des Servers gilt fünf Jahre; einen Monat vor Ablauf weist der Bereich darauf hin. **Neues Zertifikat des Servers** ersetzt es und beendet die Kopplungen im lokalen Netzwerk, die mit dem alten gemacht wurden; Sie koppeln dann erneut. Ein- und Ausschalten sowie jedes neue Zertifikat des Servers erscheinen im **Protokoll**.
+
+## 10.9 KI-Assistenten
+
+Ein KI-Assistent auf diesem Computer (Claude Code, Claude Desktop, Codex, Gemini CLI oder ein anderer, der MCP verwendet) kann die Daten des Vereins lesen und Entwürfe vorbereiten. Die Funktion ist **aus**, bis die Administration sie einschaltet, und AssociaGo startet nie von selbst einen Assistenten.
+
+> Was ein Assistent liest, geht an das Unternehmen, das ihn betreibt. Klären Sie vor dem Einschalten, ob der Verein einverstanden ist.
+
+### Die Funktion einschalten
+Die Administration öffnet **Einstellungen › KI-Assistenten** und aktiviert **KI-Assistenten in diesem Verein erlauben**. Der Schalter **Auch Namen, Kontaktdaten und freie Texte erlauben** ist getrennt: Ohne ihn sieht ein Assistent Daten, Orte, Zustände, Summen und die Zahl der Mitglieder, aber keine Personen. Das Ausschalten gilt sofort für alle und hebt auch die Erlaubnis für Daten über Personen auf.
+
+Steuernummern, ärztliche Atteste, Anfragen zu personenbezogenen Daten, einzelne Buchungen, Stimmen und Anwesenheiten verlassen AssociaGo nie, was auch immer Sie wählen.
+
+### Einen Assistenten verbinden
+Jede Person erstellt ihre eigenen Verbindungen:
+1. Klicken Sie auf **Neue Verbindung** und wählen Sie den Assistenten.
+2. Wählen Sie, was er **lesen** und was er **anlegen** darf. Angezeigt wird nur, was Ihre Rolle erlaubt.
+3. Wählen Sie die **Dauer** (7, 30, 90 oder 365 Tage) und klicken Sie auf **Verbindung erstellen**.
+4. Klicken Sie auf **Kopieren** und fügen Sie den Text an der angegebenen Stelle ein. Er enthält den Schlüssel, der nicht noch einmal angezeigt wird: Geht er verloren, widerrufen Sie die Verbindung und erstellen Sie eine andere.
+
+Der Assistent arbeitet, solange AssociaGo geöffnet ist. Veranstaltungen und Nachrichten, die er anlegt, sind immer **Entwürfe**: Prüfen Sie sie selbst und bestätigen oder senden Sie sie dann. Eine von einem Assistenten angelegte Frist ist eine normale offene Frist.
+
+**Widerrufen** beendet eine Verbindung sofort. Auch eine Passwortänderung beendet alle; ändert sich Ihre Rolle, gelten die weggefallenen Rechte nicht mehr. Jedes Lesen, jedes Anlegen und jede abgewiesene Anfrage erscheint im **Protokoll**, Bereich **KI-Assistenten**, mit dem Namen der Verbindung.

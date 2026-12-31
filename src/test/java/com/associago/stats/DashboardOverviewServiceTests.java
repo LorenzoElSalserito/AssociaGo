@@ -41,4 +41,22 @@ class DashboardOverviewServiceTests {
         verify(members).findByAssociationId(7L); verify(events).findByAssociationId(7L); verify(transactions).findByAssociationId(7L);
         verifyNoMoreInteractions(members, events, transactions);
     }
+
+    @Test
+    void draftsAndCancelledEventsAreNotTheNextOne() {
+        var events = mock(EventRepository.class);
+        when(events.findByAssociationId(7L)).thenReturn(List.of(event("Bozza", 1, "DRAFT"), event("Annullato", 2, "CANCELLED"), event("Festa", 3, null)));
+        var result = new DashboardOverviewService(mock(UserAssociationRepository.class), events, mock(TransactionRepository.class)).overview(7L);
+        var stats = (Map<?, ?>) result.get("events");
+        assertThat(stats.get("upcoming")).isEqualTo(1);
+        assertThat(((Map<?, ?>) stats.get("nextEvent")).get("title")).isEqualTo("Festa");
+    }
+
+    private Event event(String name, int days, String status) {
+        var event = new Event();
+        event.setName(name);
+        event.setStartDatetime(LocalDateTime.now().plusDays(days));
+        event.setStatus(status);
+        return event;
+    }
 }

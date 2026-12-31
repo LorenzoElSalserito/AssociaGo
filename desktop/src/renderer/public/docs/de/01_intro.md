@@ -120,7 +120,7 @@ Das ist nur einmal nötig: Danach öffnet sich AssociaGo normal. Nach einer Aktu
 ### Linux
 - **AppImage**: Machen Sie die Datei ausführbar (*Eigenschaften › Berechtigungen* im Menü der Datei, oder `chmod +x associago_v*.AppImage`) und starten Sie sie.
 - **Debian, Ubuntu und Derivate**: `sudo apt install ./associago_v*.deb`
-- **Fedora, openSUSE und Derivate**: `sudo dnf install ./associago-desktop-*.x86_64.rpm` (unter openSUSE `sudo zypper install --allow-unsigned-rpm ./associago-desktop-*.x86_64.rpm`).
+- **Fedora, openSUSE und Derivate**: `sudo dnf install ./associago_v*.rpm` (unter openSUSE `sudo zypper install --allow-unsigned-rpm ./associago_v*.rpm`).
 
 ### Aktualisieren
 Installieren Sie die neue Version über die bestehende: Daten und Einstellungen bleiben erhalten. Bevor sich die Struktur der Datenbank ändert, speichert AssociaGo selbst eine Kopie davon.

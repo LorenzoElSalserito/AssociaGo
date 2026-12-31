@@ -15,6 +15,7 @@ const AssemblyList = ({ associationId, shell }) => {
     const { t, i18n } = useTranslation();
     const [assemblies, setAssemblies] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedAssemblyId, setSelectedAssemblyId] = useState(null);
 
@@ -26,11 +27,13 @@ const AssemblyList = ({ associationId, shell }) => {
 
     const fetchAssemblies = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const data = await associago.assemblies.getAll();
             setAssemblies(data);
         } catch (error) {
             console.error("Error fetching assemblies:", error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -128,7 +131,7 @@ const AssemblyList = ({ associationId, shell }) => {
                 </Card.Header>
                 <Card.Body className="p-0">
                     <DataTable id="assemblies" caption={t('assemblies.assemblies')} columns={columns} data={filteredAssemblies}
-                        getRowId={x => String(x.id)} loading={loading} initialSort={[{ id: 'date', desc: true }]} onRowClick={x => setSelectedAssemblyId(x.id)}
+                        getRowId={x => String(x.id)} loading={loading} failed={failed} onRetry={fetchAssemblies} initialSort={[{ id: 'date', desc: true }]} onRowClick={x => setSelectedAssemblyId(x.id)}
                         filtered={searchQuery !== ''} emptyText={t('assemblies.noAssembliesFound')} onClearFilters={() => setSearchQuery('')} />
                 </Card.Body>
             </Card>

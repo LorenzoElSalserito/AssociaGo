@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Card, Button, Table, Badge, Spinner, Row, Col, Modal, Form, Nav, Tab } from 'react-bootstrap';
+import { Card, Button, Badge, Spinner, Row, Col, Modal, Form, Nav, Tab } from 'react-bootstrap';
+import Table from './common/Table';
 import { Plus, Trash2, Download, Award, FileText, Edit, Eye, Type, Layout, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { associago } from '../api';
@@ -14,6 +15,8 @@ import DataTable from './DataTable';
 import { saveBlob } from '../utils/download';
 import CertificateDetail from './CertificateDetail';
 import CertificateVerify from './CertificateVerify';
+import { LoadErrorState } from './ListStates';
+import FormModal from './FormModal';
 
 const MERGE_FIELDS = [
     '{{firstName}}', '{{lastName}}', '{{fiscalCode}}',
@@ -49,6 +52,7 @@ const CertificateList = ({ associationId }) => {
     const [templates, setTemplates] = useState([]);
     const [issued, setIssued] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [showTemplateForm, setShowTemplateForm] = useState(false);
     const [showIssueForm, setShowIssueForm] = useState(false);
     const [editingTemplate, setEditingTemplate] = useState(null);
@@ -81,6 +85,7 @@ const CertificateList = ({ associationId }) => {
 
     const fetchData = async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const [tpls, iss] = await Promise.all([
                 associago.certificates.getTemplates(associationId),
@@ -88,7 +93,7 @@ const CertificateList = ({ associationId }) => {
             ]);
             setTemplates(tpls || []);
             setIssued(iss || []);
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error(e); setFailed(true); }
         finally { setLoading(false); }
     };
 
@@ -102,7 +107,7 @@ const CertificateList = ({ associationId }) => {
             setActivities(acts || []);
             setEvents(evts || []);
             setMembers((mems || []).filter(m => m.user));
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error(e); notify.error(t('list.loadError')); }
     };
 
     // Issued certificates reference the user behind each membership.
@@ -263,6 +268,8 @@ const CertificateList = ({ associationId }) => {
                 <Card.Body className="p-0">
                     {loading ? (
                         <div className="text-center p-5"><Spinner animation="border" variant="primary" /></div>
+                    ) : failed ? (
+                        <LoadErrorState onRetry={fetchData} />
                     ) : tab === 'templates' ? (
                         <Table hover responsive className="mb-0 align-middle">
                             <thead className="bg-light">
@@ -312,9 +319,9 @@ const CertificateList = ({ associationId }) => {
             </Card>
 
             {/* ===== TEMPLATE FORM MODAL (Enhanced) ===== */}
-            <Modal show={showTemplateForm} onHide={() => setShowTemplateForm(false)} size="xl" centered>
+            <FormModal show={showTemplateForm} onHide={() => setShowTemplateForm(false)} size="xl" centered aria-labelledby="certificate-template-form-title">
                 <Modal.Header closeButton>
-                    <Modal.Title>{editingTemplate ? t('common.editTemplate') : t('common.newTemplate')}</Modal.Title>
+                    <Modal.Title id="certificate-template-form-title">{editingTemplate ? t('common.editTemplate') : t('common.newTemplate')}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Row>
@@ -454,7 +461,7 @@ const CertificateList = ({ associationId }) => {
                             <div className="border rounded p-3 h-100" style={{ backgroundColor: 'var(--bs-tertiary-bg)', minHeight: 300 }}>
                                 <div className="d-flex align-items-center gap-2 mb-3">
                                     <Eye size={16} className="text-muted" />
-                                    <span className="fw-semibold text-muted small text-uppercase">{t('certificates.preview')}</span>
+                                    <span className="fw-semibold text-muted small">{t('certificates.preview')}</span>
                                 </div>
                                 <div
                                     className="ag-paper rounded p-3 shadow-sm"
@@ -462,7 +469,7 @@ const CertificateList = ({ associationId }) => {
                                         aspectRatio: templateForm.orientation === 'LANDSCAPE' ? '297/210' : '210/297',
                                         maxHeight: 400,
                                         overflow: 'auto',
-                                        fontSize: '0.8rem',
+                                        fontSize: 'var(--ag-font-size-xs)',
                                         lineHeight: 1.5
                                     }}
                                 >
@@ -495,17 +502,17 @@ const CertificateList = ({ associationId }) => {
                     </Row>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowTemplateForm(false)}>{t('common.cancel')}</Button>
+                    <Button variant="outline-secondary" onClick={() => setShowTemplateForm(false)}>{t('common.cancel')}</Button>
                     <Button variant="primary" onClick={handleSaveTemplate} disabled={!templateForm.name}>
                         {editingTemplate ? t('common.save') : t('common.create')}
                     </Button>
                 </Modal.Footer>
-            </Modal>
+            </FormModal>
 
             {/* ===== ISSUE FORM MODAL ===== */}
-            <Modal show={showIssueForm} onHide={() => setShowIssueForm(false)}>
+            <FormModal show={showIssueForm} onHide={() => setShowIssueForm(false)} aria-labelledby="certificate-issue-form-title">
                 <Modal.Header closeButton>
-                    <Modal.Title>{t('certificates.issueCertificate')}</Modal.Title>
+                    <Modal.Title id="certificate-issue-form-title">{t('certificates.issueCertificate')}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <Form.Group className="mb-3">
@@ -567,10 +574,10 @@ const CertificateList = ({ associationId }) => {
                     </Row>
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={() => setShowIssueForm(false)}>{t('common.cancel')}</Button>
+                    <Button variant="outline-secondary" onClick={() => setShowIssueForm(false)}>{t('common.cancel')}</Button>
                     <Button variant="primary" onClick={handleIssue} disabled={!issueForm.templateId || !issueForm.memberId}>{t('certificates.issue')}</Button>
                 </Modal.Footer>
-            </Modal>
+            </FormModal>
 
             {selectedCertificate && (
                 <CertificateDetail certificate={selectedCertificate} recipient={recipientName(selectedCertificate.userId)}
